@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>How Modusys Works</title>
+<style>
+@font-face{font-family:Manrope;font-weight:300;src:url("../../mobile/assets/fonts/Manrope-Light.ttf")}
+@font-face{font-family:Manrope;font-weight:400;src:url("../../mobile/assets/fonts/Manrope-Regular.ttf")}
+@font-face{font-family:Manrope;font-weight:500;src:url("../../mobile/assets/fonts/Manrope-Medium.ttf")}
+@font-face{font-family:Manrope;font-weight:600;src:url("../../mobile/assets/fonts/Manrope-SemiBold.ttf")}
+@font-face{font-family:Manrope;font-weight:700;src:url("../../mobile/assets/fonts/Manrope-Bold.ttf")}
+:root{--forest:#288AB8;--cream:#FFFFFF;--brass:#2D9CCF;--navy:#182634;--sky:#ADDEF5;--ink:#262626;--ink2:#5D6772;--stone:#E2E4E8;--mist:#EAF7FC;--warn:#8C5A12;--warnbg:#FBF1DE}
+@page{size:A4;margin:16mm 15mm 18mm}
+@page:first{margin:0}
+*{box-sizing:border-box}
+html{font-family:Manrope,sans-serif;color:var(--ink);font-size:10pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0}
+h1,h2,h3{font-weight:700;color:var(--forest);line-height:1.2;margin:0}
+h2{font-size:19pt;margin:0 0 4pt}
+h3{font-size:11.5pt;margin:14pt 0 5pt}
+p{margin:0 0 7pt}
+ul{margin:0 0 8pt;padding-left:14pt}li{margin:0 0 3pt}
+b{font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.eyebrow{font-size:7.5pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);margin:0 0 4pt}
+.lead{font-size:10.5pt;color:var(--ink2);margin:0 0 10pt}
+section{break-before:page}
+/* cover */
+.cover{height:297mm;background:var(--forest);color:var(--cream);padding:30mm 22mm;display:flex;flex-direction:column;justify-content:space-between}
+.cover h1{color:var(--cream);font-size:40pt;font-weight:700;letter-spacing:-.01em;margin:6pt 0 10pt}
+.cover p{color:#EAF7FC;font-size:12pt;max-width:120mm}
+.cover .meta{font-size:9pt;color:#D6EFFA;line-height:1.7}
+.cover .logo{display:flex;align-items:center;gap:10pt;font-size:24pt;font-weight:700;color:var(--cream)}
+/* flow chips */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:4pt 3pt;margin:6pt 0 10pt}
+.flow span{background:var(--mist);color:var(--navy);border:1px solid var(--sky);border-radius:5pt;padding:3pt 7pt;font-size:8.5pt;font-weight:600;white-space:nowrap}
+.flow i{font-style:normal;color:var(--brass);font-weight:700;font-size:9pt}
+.flow span.end{background:var(--forest);color:var(--cream);border-color:var(--forest)}
+.flow span.alt{background:#F6E9E6;color:#8C2A2A;border-color:#E8C9C2}
+/* big process diagram */
+.journey{display:grid;grid-template-columns:repeat(4,1fr);gap:6pt;margin:8pt 0 12pt}
+.step{border:1px solid var(--stone);border-radius:7pt;padding:8pt;background:#fff;break-inside:avoid}
+.step .n{font-size:7.5pt;font-weight:700;color:var(--brass);letter-spacing:.1em}
+.step .t{font-weight:700;color:var(--forest);font-size:10pt;margin:2pt 0 3pt}
+.step .d{font-size:8.5pt;color:var(--ink2);line-height:1.4}
+.step.f{border-style:dashed}
+table{width:100%;border-collapse:collapse;font-size:8.8pt;margin:4pt 0 10pt;break-inside:auto}
+th{text-align:left;font-weight:700;color:var(--forest);border-bottom:1.5px solid var(--forest);padding:4pt 6pt}
+td{border-bottom:1px solid var(--stone);padding:4pt 6pt;vertical-align:top}
+tr{break-inside:avoid}
+td.c{text-align:center}
+.yes{color:var(--forest);font-weight:700}.no{color:#B0A89A}
+.note{background:var(--warnbg);border-left:3pt solid #D9A441;padding:6pt 9pt;font-size:8.8pt;color:var(--warn);margin:6pt 0 10pt;break-inside:avoid}
+.note b{color:#6B4409}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12pt}
+.box{border:1px solid var(--stone);border-radius:7pt;padding:9pt 10pt;break-inside:avoid}
+.box h3{margin-top:0}
+.formula{background:var(--mist);border-radius:6pt;padding:8pt 10pt;font-weight:600;color:var(--forest);font-size:9.5pt;margin:4pt 0 10pt}
+.toc{columns:2;column-gap:14mm;padding:0;list-style:none;font-size:10.5pt}
+.toc li{display:flex;gap:8pt;margin-bottom:6pt;break-inside:avoid}.toc li b{color:var(--brass);min-width:16pt}
+.small{font-size:8.5pt;color:var(--ink2)}
+.cover .eyebrow{color:var(--sky)}
+h2,h3{color:var(--navy)}h2{color:var(--forest)}
+</style></head><body>
+
+<div class="cover">
+  <div class="logo"><svg width="46" height="38" viewBox="0 0 12 10"><path d="M2.2 0H5.8A2.2 2.2 0 0 1 8 2.2V5.8A2.2 2.2 0 0 1 5.8 8H2.2A2.2 2.2 0 0 1 0 5.8V2.2A2.2 2.2 0 0 1 2.2 0Z M6.2 2H9.8A2.2 2.2 0 0 1 12 4.2V7.8A2.2 2.2 0 0 1 9.8 10H6.2A2.2 2.2 0 0 1 4 7.8V4.2A2.2 2.2 0 0 1 6.2 2Z" fill="#FFFFFF" fill-rule="evenodd"/><rect x="9.7" y="4.8" width=".5" height="2.6" rx=".25" fill="#288AB8"/></svg>modusys</div>
+  <div>
+    <p class="eyebrow">System guide</p>
+    <h1>How Modusys works</h1>
+    <p>Every flow in the website and the phone app, from the first enquiry to the final installation, plus attendance, payroll, accounts and who can do what.</p>
+  </div>
+  <div class="meta">THE FURN PROJECTS LLP · Surat, Gujarat<br>Written from the system as of 01/12/2026 · website modusys.co.in, app version 1.0.1<br>Status names in this guide are the exact names used on screen.</div>
+</div>
+
+<section>
+  <p class="eyebrow">Contents</p><h2>What’s inside</h2>
+  <ol class="toc">
+    <li><b>1</b>The big picture: one customer’s journey</li>
+    <li><b>2</b>Who can do what (roles)</li>
+    <li><b>3</b>CRM: enquiries, stages, chat and tasks</li>
+    <li><b>4</b>Quotes and pricing</li>
+    <li><b>5</b>Purchase: requirement and purchase orders</li>
+    <li><b>6</b>Own factory: proforma to dispatch</li>
+    <li><b>7</b>Templates: the lists everything uses</li>
+    <li><b>8</b>Attendance, leaves and payroll</li>
+    <li><b>9</b>Accounts</li>
+    <li><b>10</b>Notifications</li>
+    <li><b>11</b>The phone app</li>
+    <li><b>12</b>Behind the scenes and releases</li>
+    <li><b>13</b>Open points to check</li>
+  </ol>
+  <h3>The system in one paragraph</h3>
+  <p>Modusys is one website (modusys.co.in) and one phone app that share the same data. A customer enters as an enquiry in the <b>CRM</b>, moves through stages as the team designs, quotes, measures and installs. When they buy, their <b>quote</b> turns into a <b>requirement order</b>, which turns into <b>purchase orders</b> for vendors, and, for a company with its own factory, into <b>proforma invoices</b> that run through production, manufacturing and dispatch. Alongside this, staff mark <b>attendance</b> with a selfie, apply for <b>leave</b>, and the owner runs <b>payroll</b> and the <b>accounts</b> book.</p>
+</section>
+
+<section>
+  <p class="eyebrow">1 · The big picture</p><h2>One customer’s journey</h2>
+  <p class="lead">This is the whole business on one page. Dashed boxes only apply when Templates has “We have our own factory” ticked.</p>
+  <div class="journey">
+    <div class="step"><div class="n">STEP 1</div><div class="t">Enquiry</div><div class="d">Arrives from the thefurn.co website form (Website Inquiry) or is added by staff (Upcoming Inquiry).</div></div>
+    <div class="step"><div class="n">STEP 2</div><div class="t">Design &amp; quote</div><div class="d">CRM stages Inquiry In Process → Design → Quotation. Admin makes a Draft quote, then Confirmed.</div></div>
+    <div class="step"><div class="n">STEP 3</div><div class="t">Measure &amp; mark</div><div class="d">Onsite Measurements and Onsite Marking at the site.</div></div>
+    <div class="step"><div class="n">STEP 4</div><div class="t">Requirement Order</div><div class="d">Setting the quote to Requirement Order creates an editable copy for buying.</div></div>
+    <div class="step"><div class="n">STEP 5</div><div class="t">Purchase Orders</div><div class="d">Lines are sent to vendors. Quote moves to In Purchase on its own.</div></div>
+    <div class="step f"><div class="n">STEP 6 · FACTORY</div><div class="t">Proforma &amp; production</div><div class="d">Proforma Invoice → Work Order → Manufacturing. Quote moves to In Production.</div></div>
+    <div class="step f"><div class="n">STEP 7 · FACTORY</div><div class="t">Packing &amp; dispatch</div><div class="d">Pieces packed, transport and LR number recorded.</div></div>
+    <div class="step"><div class="n">STEP 8</div><div class="t">Install &amp; close</div><div class="d">CRM Installation → Services → Site Completed. Quote Dispatched → Completed.</div></div>
+  </div>
+  <h3>Two tracks that move together</h3>
+  <p>The <b>CRM stage</b> tracks the customer relationship (what the team is doing with them). The <b>quote status</b> tracks the order (what is being bought and made). They are separate: moving one does not move the other.</p>
+  <div class="flow"><span>CRM stage</span><i>·</i><span>Upcoming Inquiry</span><i>→</i><span>Design</span><i>→</i><span>Quotation</span><i>→</i><span>Production</span><i>→</i><span>Installation</span><i>→</i><span class="end">Site Completed</span></div>
+  <div class="flow"><span>Quote status</span><i>·</i><span>Draft</span><i>→</i><span>Confirmed</span><i>→</i><span>Requirement Order</span><i>→</i><span>In Purchase</span><i>→</i><span>Dispatched</span><i>→</i><span class="end">Completed</span></div>
+</section>
+
+<section>
+  <p class="eyebrow">2 · Roles</p><h2>Who can do what</h2>
+  <p class="lead">There are four roles. New users start with no role and see the same as staff. If someone opens a page their role can’t use, the system sends them back to the CRM.</p>
+  <table>
+    <tr><th>Area</th><th class="c">Staff / no role</th><th class="c">Admin</th><th class="c">Super admin</th></tr>
+    <tr><td>CRM, Customer Master, Architect Master</td><td class="c yes">Yes</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>My attendance, my leaves, own attendance report</td><td class="c yes">Yes</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Quotes, Requirement Orders, Purchase Orders, Panel Calculator, Vendors, Templates</td><td class="c no">No</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Factory pages and Dealer Master (only with own factory)</td><td class="c no">No</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Business Dashboard, Accounts</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+    <tr><td>Team attendance, attendance dashboard, leave approvals, salary, employees</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+    <tr><td>Users, users ↔ employees, logs, pipeline stages</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+    <tr><td>Give tasks to others, see everyone’s tasks</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+    <tr><td>Delete customers and architects, set user passwords</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+  </table>
+  <p class="small">Admins see all customers’ tasks on the CRM board, but only their own in the Tasks tab.</p>
+</section>
+
+<section>
+  <p class="eyebrow">3 · CRM</p><h2>Enquiries, stages, chat and tasks</h2>
+  <h3>The 14 pipeline stages, in order</h3>
+  <div class="flow"><span>Website Inquiry</span><i>→</i><span>Upcoming Inquiry</span><i>→</i><span>Inquiry In Process</span><i>→</i><span>Design</span><i>→</i><span>Quotation</span><i>→</i><span>Onsite Measurements</span><i>→</i><span>Onsite Marking</span><i>→</i><span>Production</span><i>→</i><span>Material Requirement Slip</span><i>→</i><span>Ready To Dispatch</span><i>→</i><span>Installation</span><i>→</i><span>Services</span><i>→</i><span class="end">Site Completed</span><span class="alt">Cancel Order</span></div>
+  <p class="small">A super admin can add, rename, recolour or retire stages under Pipeline Stages.</p>
+  <div class="cols">
+    <div class="box"><h3>How a customer comes in</h3><ul>
+      <li><b>From the website:</b> the thefurn.co contact form creates a Website Inquiry card automatically.</li>
+      <li><b>Added by staff:</b> on the website or the phone (+ button). New customers start in Upcoming Inquiry.</li>
+      <li>Each customer gets a code, e.g. PADE for “Patel… Demo”, with a serial number added on save.</li></ul></div>
+    <div class="box"><h3>Moving through stages</h3><ul>
+      <li>Drag a card on the board, use the list, or pick from the stage menu on the customer page.</li>
+      <li><b>Mark stage done</b> is a tick per stage. Going back to a stage shows its tick again.</li>
+      <li>Every stage change is written into the customer’s chat.</li></ul></div>
+    <div class="box"><h3>Chat, photos and links</h3><ul>
+      <li>Each customer has a team chat with photos, PDFs and voice notes, plus a gallery of photos, videos and documents.</li>
+      <li>A customer can be linked to an <b>architect</b> and a <b>site manager</b>.</li></ul></div>
+    <div class="box"><h3>Tasks</h3><ul>
+      <li><b>@mention someone in a chat</b> and a follow-up task is created for them, with a bell notification and a phone alert.</li>
+      <li>Tasks have a priority (low, normal, high, urgent) and are pending or completed. On the phone, swipe a task to complete it.</li></ul></div>
+  </div>
+  <h3>Masters</h3>
+  <p><b>Customer Master</b> is the full customer list with code, mobile, GST, address and birthday. <b>Architect Master</b> holds architects with their partners, site engineers, office, company and Instagram.</p>
+</section>
+
+<section>
+  <p class="eyebrow">4 · Quotes</p><h2>Making a quote</h2>
+  <p class="lead">Quotes are made on the website by admins and super admins. The phone shows quote figures only.</p>
+  <div class="flow"><span>Pick customer &amp; team</span><i>→</i><span>Add units</span><i>→</i><span>Add cabinets</span><i>→</i><span>Material spec</span><i>→</i><span>Auto Populate sizes</span><i>→</i><span>Price</span><i>→</i><span class="end">Print / PDF</span></div>
+  <ul>
+    <li><b>Team on the quote:</b> customer, architect, property type, product type, sales executive, designer and site engineer.</li>
+    <li><b>Material spec:</b> shutter finish, handles, hinges, tandem drawer and what the client provides.</li>
+    <li><b>Import a drawing:</b> upload a kitchen drawing PDF and the AI (Claude) reads it into a draft. A person checks the draft before the quote is made.</li>
+    <li><b>Print / Save as PDF</b> uses the logo, address, terms and bank details from the Quote Template. A zip export is also available.</li>
+  </ul>
+  <h3>Pricing waterfall</h3>
+  <div class="formula">Raw total (line → group → cabinet → unit) × markup − Special Discount % + Installation &amp; Freight (when not “Included”) → rounded = <span style="color:var(--brass)">Final Offer</span></div>
+  <p class="small">The discount is taken on the marked-up figure. GST is not part of the waterfall.</p>
+  <h3>Quote statuses</h3>
+  <div class="flow"><span>Draft</span><i>→</i><span>Confirmed</span><i>→</i><span>Requirement Order</span><i>→</i><span>In Purchase</span><i>→</i><span>In Production</span><i>→</i><span>Dispatched</span><i>→</i><span class="end">Completed</span><span class="alt">Cancelled</span></div>
+  <table>
+    <tr><th>Status</th><th>How it is set</th><th>What happens</th></tr>
+    <tr><td>Draft, Confirmed</td><td>By hand</td><td>Confirming alone creates nothing.</td></tr>
+    <tr><td>Requirement Order</td><td>By hand</td><td>Creates the Requirement Order for buying.</td></tr>
+    <tr><td>In Purchase</td><td>Automatic</td><td>When the first Purchase Order is made.</td></tr>
+    <tr><td>In Production</td><td>Automatic (factory only)</td><td>When the first Proforma Invoice is made.</td></tr>
+    <tr><td>Dispatched</td><td>Automatic</td><td>When every order is dispatched and the Requirement Order is Full Complete.</td></tr>
+    <tr><td>Completed</td><td>By hand</td><td>Job closed.</td></tr>
+    <tr><td>Cancelled</td><td>By hand, from any step, with a reason</td><td>Can be reopened later.</td></tr>
+  </table>
+  <p class="small">By hand you can move forward one step at a time, or back to any earlier step. Each change adds a dated note to the quote’s remark. <b>Customer History</b> shows a quote’s full journey with dates and every order under it.</p>
+</section>
+
+<section>
+  <p class="eyebrow">5 · Purchase</p><h2>Requirement orders and purchase orders</h2>
+  <div class="flow"><span>Quote → Requirement Order</span><i>→</i><span>Send to PO</span><i>→</i><span>Purchase Order per vendor</span><i>→</i><span class="end">Dispatched</span></div>
+  <div class="cols">
+    <div class="box"><h3>Requirement Order</h3><ul>
+      <li>A working copy of the sold quote, so buying can be adjusted without changing the quote.</li>
+      <li>Progress: <b>Pending</b> → <b>Part Complete</b> → <b>Full Complete</b>, based on how many lines are on POs.</li></ul></div>
+    <div class="box"><h3>Purchase Orders</h3><ul>
+      <li>Made from the Requirement Order (“Send to PO”) or straight from a quote. <b>Direct POs</b> are made without a quote.</li>
+      <li>Statuses: <b>Pending → Confirmed → In Production → Dispatched</b>. Extra statuses can be added in the Purchase Material Library.</li>
+      <li>A status named “Delivery Done” opens Invoice &amp; Transport Details.</li></ul></div>
+  </div>
+  <ul>
+    <li><b>Vendor Master:</b> vendor contacts and state. The state decides GST type (within Gujarat or inter-state).</li>
+    <li><b>Panel Calculator:</b> holds panel specifications and a history of calculations; Purchase Orders can import its results.</li>
+  </ul>
+</section>
+
+<section>
+  <p class="eyebrow">6 · Own factory</p><h2>From proforma to dispatch</h2>
+  <p class="lead">These pages only appear when Templates has “We have our own factory” ticked. Without it, orders stop at the Purchase Order and the vendor makes and dispatches the goods.</p>
+  <div class="flow"><span>PO lines</span><i>→</i><span>Proforma Invoice</span><i>→</i><span>Production Work Order</span><i>→</i><span>Manufacturing</span><i>→</i><span class="end">Packing &amp; Dispatch</span></div>
+  <table>
+    <tr><th>Step</th><th>What happens</th><th>Statuses or checkpoints</th></tr>
+    <tr><td><b>Proforma Invoice</b></td><td>Made from PO lines (“Send to PI”), addressed to a dealer from Dealer Master.</td><td>Pending, Confirmed, In Production, Dispatched, plus any added in the Proforma library. Each change saves a date and note.</td></tr>
+    <tr><td><b>Production Work Order</b></td><td>Cut lists, edge band, stickers, and material stock: boards, edge band and hardware with receipts and balance.</td><td>Pending → Material Procurement → Send to Manufacturing</td></tr>
+    <tr><td><b>Manufacturing</b></td><td>Each piece is ticked through the shop floor, with a date per step.</td><td>Pressing → Cutting → Edge Band → Drilling → Manual Work → Assembly → Quality Check → Packing</td></tr>
+    <tr><td><b>Packing &amp; Dispatch</b></td><td>Each piece ticked as packed; transport and LR number recorded.</td><td>Proforma set to Dispatched</td></tr>
+  </table>
+  <p><b>Dealer Master</b> holds dealers with category, area and sales person.</p>
+</section>
+
+<section>
+  <p class="eyebrow">7 · Templates</p><h2>The lists everything uses</h2>
+  <p class="lead">Templates is where admins keep the lists and prices that quotes, orders and PDFs pull from. Every list can be exported, downloaded as an empty template, or filled from a CSV or Excel file.</p>
+  <table>
+    <tr><th>Tab</th><th>What it holds</th></tr>
+    <tr><td><b>Material Spec</b></td><td>Dropdown lists: product and property types, spaces, cabinet descriptions, handles, hinges, tandem drawers, client responsibility, sales executives, designers, site engineers; components, raw materials, colours, thickness, categories, brands, units; the purchase and proforma libraries (PO statuses, finish rules, dealer categories and areas, transport).</td></tr>
+    <tr><td><b>Pricing List</b></td><td>Furniture and hardware selling prices, and purchase furniture prices.</td></tr>
+    <tr><td><b>Unit Type, Cabinet Type</b></td><td>The building blocks of a quote and the size formulas Auto Populate uses.</td></tr>
+    <tr><td><b>Template</b></td><td>Quote Template and Purchase Template: logo, company name, tagline, address, email, phone, default markup, installation and freight text, validity text, cheque payable to, bank details, signature, notes, terms and payment terms. The “own factory” switch also lives here.</td></tr>
+    <tr><td><b>Colour Palette</b></td><td>Colours offered for finishes.</td></tr>
+  </table>
+</section>
+
+<section>
+  <p class="eyebrow">8 · People</p><h2>Attendance, leaves and payroll</h2>
+  <h3>Checking in</h3>
+  <div class="flow"><span>Tap Check in</span><i>→</i><span>Selfie</span><i>→</i><span>Location + address</span><i>→</i><span class="end">Day recorded</span></div>
+  <ul>
+    <li>Check-in and check-out happen in the phone app (or My Attendance on the website), with a selfie and GPS location. If location fails, the person can still check in.</li>
+    <li>Selfies are deleted after 90 days.</li>
+    <li>Default office hours are 10:00 to 18:30. After 10:15 the day is marked <b>Late</b> (for information only). Under 4.5 hours worked counts as a <b>half day</b>.</li>
+    <li>The office face-scan door (UniFi) is kept as a door security log and does not count as attendance.</li>
+    <li>Someone who forgot to check in or out can ask a super admin to correct the times.</li>
+  </ul>
+  <h3>Leaves</h3>
+  <div class="flow"><span>Apply</span><i>→</i><span>Pending</span><i>→</i><span class="end">Approved</span><span class="alt">Rejected</span><span>Cancelled</span></div>
+  <p>Types: Sick, Casual, Annual, Comp Off, Maternity, Paternity, Unpaid, Other. Half days are allowed. Every super admin is notified when someone applies; the person is notified of the decision.</p>
+  <h3>Payroll</h3>
+  <p>Each employee has their own schedule: start and end time, unpaid break, late grace, weekly offs, holidays, and a monthly salary or hourly rate.</p>
+  <div class="formula">Final salary = earned pay (hours worked, capped at the required day) + overtime (approved hours × rate × multiplier) + additions − deductions</div>
+  <p class="small">Once a month is finalised it is frozen. Super admins can also edit check-in and check-out times on the Salary page.</p>
+</section>
+
+<section>
+  <p class="eyebrow">9 · Money</p><h2>Accounts</h2>
+  <p class="lead">A daily income and expense book, for super admins only.</p>
+  <div class="cols">
+    <div class="box"><h3>Entries</h3><ul>
+      <li>Each entry is <b>Income</b>, <b>Expense</b> or <b>Transfer</b>, numbered TXN-000001, TXN-000002…</li>
+      <li>The party can be a customer, vendor, dealer or employee.</li>
+      <li>Entries are cancelled, never deleted, so the book stays complete.</li></ul></div>
+    <div class="box"><h3>Setup and reports</h3><ul>
+      <li><b>Account Heads</b>: income and expense categories, plus payment modes (cash, UPI, cheque…).</li>
+      <li><b>Payment Accounts</b>: cash, bank, petty cash, card or other, each with an opening balance.</li>
+      <li><b>Reports</b>: totals by head, party, payment mode or day, and a ledger per account.</li></ul></div>
+  </div>
+  <div class="formula">Closing balance = opening balance + income − expense ± transfers</div>
+</section>
+
+<section>
+  <p class="eyebrow">10 · Notifications</p><h2>What alerts people</h2>
+  <table>
+    <tr><th>Event</th><th class="c">Bell</th><th class="c">Phone alert</th></tr>
+    <tr><td>Task given to you / your task completed</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Someone @mentions you in a chat</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Leave applied (to super admins) / leave approved or rejected</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Attendance correction requested</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Quote untouched for 7+ days in Draft or Confirmed</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>Quote status changed recently</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+    <tr><td>New enquiry in the last 3 days</td><td class="c yes">Yes</td><td class="c no">No</td></tr>
+  </table>
+  <p class="small">Phone alerts work on Android. iPhone alerts wait for the Apple developer account.</p>
+</section>
+
+<section>
+  <p class="eyebrow">11 · Phone app</p><h2>What’s on the phone</h2>
+  <p class="lead">The Modusys app (Android through Google Play internal testing; iPhone pending Apple) uses the same accounts and data as the website.</p>
+  <table>
+    <tr><th>Feature</th><th class="c">Phone</th><th class="c">Website</th></tr>
+    <tr><td>Sign in, change password, Face ID / fingerprint sign-in</td><td class="c yes">Yes</td><td class="c">Sign in only</td></tr>
+    <tr><td>Home, notifications, search</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Attendance check-in with selfie and location, reports</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Team attendance, calendar, employees, salary (super admin)</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>CRM board, tasks, customers, chat, photos, voice notes, architects</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Leaves: apply, and approve (super admin)</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+    <tr><td>Business dashboard (super admin), quote figures (admin and up)</td><td class="c yes">View</td><td class="c yes">Yes</td></tr>
+    <tr><td>Create or edit quotes, purchase and requirement orders, factory, templates, accounts</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+  </table>
+  <ul>
+    <li><b>Biometric sign-in:</b> turning it on asks for the password once and keeps it locked in the phone’s secure storage behind Face ID or fingerprint. Changing the password turns it off.</li>
+    <li><b>Update check:</b> if the installed app is older than the minimum version set on the website, it shows “Please update Modusys” with a link to Google Play.</li>
+    <li><b>Updates reach staff</b> only through a new app build uploaded to Google Play. Website deploys don’t change the app.</li>
+  </ul>
+</section>
+
+<section>
+  <p class="eyebrow">12 · Behind the scenes</p><h2>Where it runs and how changes go live</h2>
+  <div class="cols">
+    <div class="box"><h3>Where it runs</h3><ul>
+      <li>The website and its database (PostgreSQL) run on the company’s own server, with files (photos, PDFs, selfies) in Garage storage on the same server.</li>
+      <li><b>Staging</b> is a separate test copy with older data, used for trying changes safely.</li>
+      <li>Privacy policy: modusys.co.in/privacy</li></ul></div>
+    <div class="box"><h3>How a change goes live</h3>
+      <div class="flow" style="margin-top:2pt"><span>Work branch</span><i>→</i><span>Checks pass</span><i>→</i><span>Tested</span><i>→</i><span>Merge to garage-migration</span><i>→</i><span class="end">Deploy in Coolify</span></div>
+      <ul><li>The live site changes only when someone presses <b>Deploy</b> in Coolify.</li>
+      <li>Database changes are added only (never removed), tried on staging first, and applied to live after a backup.</li>
+      <li>If a deploy goes wrong, Coolify can switch back to the previous version.</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">13 · Open points</p><h2>Things to check</h2>
+  <p class="lead">While mapping the system, these came up where the system and its notes disagree or a feature isn’t finished. None is urgent, but each is worth a decision.</p>
+  <div class="note"><b>Credits page is empty.</b> “Credits” appears in the admin menu but the page is a placeholder and nothing uses credits. Decide whether to build it or hide it.</div>
+  <div class="note"><b>Requirement Order timing.</b> The system creates the Requirement Order when a quote is set to Requirement Order. One note in the code says it happens at In Purchase. The behaviour described in this guide is what the system actually does.</div>
+  <div class="note"><b>Office face scan.</b> Door scans no longer count as attendance, but a manual “sync logs” button can still write attendance from them. Check whether anyone uses it.</div>
+  <div class="note"><b>Demo account sees real customers.</b> The Google Play review account (staff role) can see some real customers. Decide whether staff should see all customers or only their own.</div>
+  <div class="note"><b>Old setup notes.</b> One internal document still describes the previous hosting (Neon and Vercel). The live setup is the company server described in section 12.</div>
+</section>
+
+</body></html>
