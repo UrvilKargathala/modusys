@@ -1,12 +1,12 @@
+import { BrandSymbol } from "@/components/shared/brand-logo";
+
 const miniBars = [40, 65, 50, 80, 60, 90];
 
 export function AuthShowcasePanel() {
   return (
     <div className="hidden flex-1 flex-col items-center justify-center gap-10 bg-gradient-to-br from-primary to-indigo px-12 py-10 lg:flex">
       <div className="flex max-w-md flex-col items-center gap-3 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 font-heading text-xl font-bold text-white backdrop-blur">
-          M
-        </div>
+        <BrandSymbol className="h-11 text-white" />
         <h2 className="font-heading text-2xl font-semibold text-white">
           One Platform for Quotes, Customers &amp; Production
         </h2>

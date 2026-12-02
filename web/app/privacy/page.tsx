@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 // Public page (outside the (app) group, so no sign-in): the privacy policy and the account-deletion
 // instructions Google Play asks for. Play Console links: https://modusys.co.in/privacy and
@@ -38,9 +39,7 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-light px-5 py-10 font-body">
       <article className="mx-auto max-w-2xl space-y-8 rounded-lg bg-white p-6 shadow-sm sm:p-10">
         <header className="space-y-2">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary font-heading text-xl font-bold text-white">
-            M
-          </div>
+          <BrandLogo className="mb-4 h-8 text-primary" />
           <h1 className="font-heading text-2xl font-semibold text-grey-900">Privacy policy</h1>
           <p className="text-sm text-grey-500">Modusys app and website · Last updated {UPDATED}</p>
         </header>

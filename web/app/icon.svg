@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="18" fill="#B08B8B"/>
-  <path
-    fill="#FFFFFF"
-    d="M18 82V18h16l16 38 16-38h16v64h-14V40l-14 34h-8L32 40v42z"
-  />
+  <!-- Modusys favicon: the brand symbol in white on Modusys blue (docs/brand/kit). -->
+  <rect width="100" height="100" rx="22" fill="#288AB8"/>
+  <path transform="translate(17 23.5) scale(0.55)" fill="#FFFFFF" fill-rule="evenodd" d="M22 0H58A22 22 0 0 1 80 22V58A22 22 0 0 1 58 80H22A22 22 0 0 1 0 58V22A22 22 0 0 1 22 0Z M62 20H98A22 22 0 0 1 120 42V78A22 22 0 0 1 98 100H62A22 22 0 0 1 40 78V42A22 22 0 0 1 62 20Z M99.5 48A2.5 2.5 0 0 1 102 50.5V71.5A2.5 2.5 0 0 1 97 71.5V50.5A2.5 2.5 0 0 1 99.5 48Z"/>
 </svg>

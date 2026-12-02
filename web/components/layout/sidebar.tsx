@@ -17,6 +17,7 @@ import { useCurrentUser, signOut } from "@/lib/session";
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { NotificationPanel } from "@/components/layout/notification-panel";
+import { BrandLogo, BrandSymbol } from "@/components/shared/brand-logo";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
 
 // The desktop navigation: a left sidebar that collapses to icons and expands again. Groups (the order stages, Masters, Attendance, Admin) open
@@ -172,8 +173,7 @@ export function Sidebar() {
 
       <div className={cn("flex items-center px-3 pt-3", collapsed ? "flex-col gap-2" : "justify-between")}>
         <Link href="/dashboard" className="flex items-center gap-2 px-1" aria-label="Modusys">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sb-accent)] font-heading text-sm font-bold text-[var(--sb-1)]">M</span>
-          {!collapsed && <span className="font-heading text-lg font-semibold text-white">Modusys</span>}
+          {collapsed ? <BrandSymbol className="h-7 text-white" /> : <BrandLogo className="h-6 text-white" />}
         </Link>
         <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} inSidebar />
       </div>
