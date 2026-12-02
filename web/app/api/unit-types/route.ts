@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
-import { replaceCollection, toDate } from "@backend/server/bulk";
+import { readBulkRows, replaceCollection, toDate } from "@backend/server/bulk";
 import { requireUser, requireRole } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 
@@ -23,7 +23,8 @@ export async function GET() {
 export async function PUT(req: Request) {
   const auth = await requireRole(["super-admin", "admin"]);
   if (auth.response) return auth.response;
-  const rows = (await req.json()) as Array<Record<string, unknown>>;
+  const rows = await readBulkRows(req);
+  if (rows instanceof Response) return rows;
   await replaceCollection(prisma.unitType, rows.map((r) => ({
     id: String(r.id), name: String(r.name), shortCode: String(r.shortCode), active: Boolean(r.active),
     brandId: String(r.brandId ?? ""), description: String(r.description ?? ""),

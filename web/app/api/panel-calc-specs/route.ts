@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
-import { replaceCollection, toDate } from "@backend/server/bulk";
+import { readBulkRows, replaceCollection, toDate } from "@backend/server/bulk";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import type { PanelFormula } from "@shared/mock/panel-calc-spec";
@@ -43,7 +43,8 @@ export async function PUT(req: Request) {
   const oldRows = await prisma.panelCalcSpec.findMany();
   const oldMap = new Map(oldRows.map((r) => [r.id, r]));
 
-  const rows = (await req.json()) as Array<Record<string, unknown>>;
+  const rows = await readBulkRows(req);
+  if (rows instanceof Response) return rows;
   const mapped = rows.map((r) => ({
     id: String(r.id),
     brand: String(r.brand),

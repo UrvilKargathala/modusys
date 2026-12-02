@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
-import { replaceCollection, toDate } from "@backend/server/bulk";
+import { readBulkRows, replaceCollection, toDate } from "@backend/server/bulk";
 import { requireRole } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { normalizeVariantId, variantIdFormatError } from "@shared/variant-id";
@@ -40,7 +40,8 @@ export async function PUT(req: Request) {
   const oldItems = await prisma.purchaseFurniturePriceItem.findMany();
   const oldMap = new Map(oldItems.map((i) => [i.id, i]));
 
-  const rows = (await req.json()) as Array<Record<string, unknown>>;
+  const rows = await readBulkRows(req);
+  if (rows instanceof Response) return rows;
   const mapped = rows.map((r) => ({
     id: String(r.id),
     thicknessId: String(r.thicknessId),

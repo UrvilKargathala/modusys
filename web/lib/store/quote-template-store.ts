@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { mockQuoteTemplateSettings, type QuoteTemplateSettings } from "@shared/mock/quote-template";
-import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
+import { makeDebouncedPut } from "@/lib/store/api-sync";
 import { setPoStatusSettings } from "@shared/purchase-order";
 
 function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
@@ -34,12 +34,19 @@ function createTemplateStore(url: string) {
   function ensureHydrated() {
     if (hydrated || typeof window === "undefined") return;
     hydrated = true;
-    loading = fetchJson<QuoteTemplateSettings>(url).then((data) => {
-      if (data) {
-        settings = data;
-        emit();
-      }
-    });
+    // GET answers null until settings are first saved, so "loaded" means the
+    // request succeeded, not that it returned data.
+    loading = fetch(url, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        putSettings.markLoaded();
+        const data = (await res.json()) as QuoteTemplateSettings | null;
+        if (data) {
+          settings = data;
+          emit();
+        }
+      })
+      .catch(() => {});
   }
 
   return {

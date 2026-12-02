@@ -27,7 +27,10 @@ function ensureHydrated() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   loadedPromise = fetchJson<MaterialItem[]>("/api/material-items").then((data) => {
-    if (data) loaded = true;
+    if (data) {
+      loaded = true;
+      putAll.markLoaded();
+    }
     if (data && data.length > 0) {
       items = data;
       emit();

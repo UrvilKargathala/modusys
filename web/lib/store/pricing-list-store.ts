@@ -38,14 +38,20 @@ function ensureHydrated() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   void fetchJson<FurniturePriceItem[]>("/api/pricing/furniture").then((data) => {
-    if (data) furnitureLoaded = true;
+    if (data) {
+      furnitureLoaded = true;
+      putFurniture.markLoaded();
+    }
     if (data && data.length > 0) {
       furnitureItems = data;
       emit();
     }
   });
   void fetchJson<HardwarePriceItem[]>("/api/pricing/hardware").then((data) => {
-    if (data) hardwareLoaded = true;
+    if (data) {
+      hardwareLoaded = true;
+      putHardware.markLoaded();
+    }
     if (data && data.length > 0) {
       hardwareItems = data;
       emit();

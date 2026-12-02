@@ -32,8 +32,9 @@ export const toastStore = {
     options?: { action?: Toast["action"]; durationMs?: number }
   ) {
     const id = `toast-${Date.now()}-${Math.random()}`;
-    // Every toast goes after 2 seconds (each has a close button); one with a button to press (Undo, Open) keeps its own time.
-    const durationMs = options?.action ? (options.durationMs ?? 4000) : 2000;
+    // A toast goes after 2 seconds (each has a close button) unless the caller asks for longer; one with a button to
+    // press (Undo, Open) gets 4 seconds by default.
+    const durationMs = options?.durationMs ?? (options?.action ? 4000 : 2000);
     toasts = [...toasts, { id, message, variant, action: options?.action, durationMs }];
     emit();
     setTimeout(() => {

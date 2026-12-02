@@ -28,6 +28,7 @@ function ensureHydrated() {
   hydrated = true;
   void fetchJson<PanelCalcSpec[]>("/api/panel-calc-specs").then((data) => {
     if (data) {
+      putAll.markLoaded();
       loaded = true;
       specs = data;
       emit();
