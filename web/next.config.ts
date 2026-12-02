@@ -9,9 +9,6 @@ import type { NextConfig } from "next";
 const repoRoot = path.resolve(__dirname, "..");
 loadEnvConfig(repoRoot, process.env.NODE_ENV !== "production", console, true);
 
-// UniFi Access controller uses a self-signed certificate
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
 // Browser protections sent with every response.
 // - SAMEORIGIN: other sites can't put the app in a hidden frame (clickjacking).
 // - HSTS: browsers always use HTTPS. No includeSubDomains, so other subdomains
