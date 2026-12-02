@@ -2,4 +2,6 @@
 <resources>
     <!-- Brand primary (src/theme/tokens.ts colors.primary): tints the push notification icon. -->
     <color name="notification_color">#288AB8</color>
+    <!-- The app background (tokens.ts colors.background) behind the launch-screen logo. -->
+    <color name="launch_background">#F7F8F9</color>
 </resources>

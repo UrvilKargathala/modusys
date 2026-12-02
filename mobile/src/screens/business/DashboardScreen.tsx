@@ -71,6 +71,9 @@ export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnTy
       {dash.error ? <Notice text={(dash.error as Error).message} /> : null}
       {d ? <Hero d={d} /> : <SkeletonCard />}
 
+      {/* The day's work before the analytics: the open tasks due soonest. */}
+      <UpcomingTasks />
+
       <View style={styles.section}>
         <Text style={type.heading} accessibilityRole="header">Overview</Text>
         <View style={styles.range}>
@@ -81,6 +84,7 @@ export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnTy
             <DateField label="To" value={range.to} min={range.from} max={istToday()} onChange={(to) => setRange({ ...range, to })} />
           </View>
         </View>
+        <Text style={type.small}>Everything below covers this date range.</Text>
       </View>
 
       {!d ? (
@@ -99,7 +103,6 @@ export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnTy
         <Sections d={d} step={step} setStep={setStep} />
       )}
 
-      <UpcomingTasks />
       {d ? <Birthdays d={d} /> : null}
     </>
   );
@@ -123,6 +126,7 @@ function Hero({ d }: { d: Dashboard }) {
   ];
   return (
     <Card style={styles.gap}>
+      <Text style={type.label}>Today and this month</Text>
       <View style={styles.heroRow}>
         {stats.map((s) => (
           <View key={s.label} style={styles.heroStat} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
@@ -131,7 +135,10 @@ function Hero({ d }: { d: Dashboard }) {
           </View>
         ))}
       </View>
-      <StatusSplit data={d.statusDistribution} bar />
+      <View style={styles.gapSm}>
+        <Text style={type.small}>Quotes by status, {formatDate(d.range.from)} – {formatDate(d.range.to)}</Text>
+        <StatusSplit data={d.statusDistribution} compact />
+      </View>
     </Card>
   );
 }
@@ -162,7 +169,7 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
         />
         <KpiTile label="Total quotes" value={String(k.totalQuotes)} />
         <KpiTile label="Overdue tasks" value={String(k.overdueTasks)} tone={k.overdueTasks > 0 ? 'alert' : undefined} />
-        <KpiTile label="Conversion rate" value={`${k.conversionRatePct.toFixed(1)}%`} ring={k.conversionRatePct} />
+        <KpiTile label="Conversion rate" value={`${k.conversionRatePct.toFixed(1)}%`} />
       </KpiGrid>
 
       <Card style={styles.gap}>
@@ -194,8 +201,9 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
         <Text style={type.heading}>Conversion</Text>
         <Text style={styles.big}>{k.conversionRatePct.toFixed(1)}%</Text>
         <DotMeter pct={k.conversionRatePct} />
+        <Text style={type.small}>Share of customers who reached Site Completed.</Text>
         <Text style={type.small}>
-          {conversion.won} won · {conversion.open} open (Draft) · {conversion.wonPct.toFixed(0)}% of decided quotes won
+          Quotes: {conversion.won} won, {conversion.open} still in Draft ({conversion.wonPct.toFixed(0)}% of these won).
         </Text>
       </Card>
 
@@ -358,6 +366,7 @@ function Birthdays({ d }: { d: Dashboard }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   gap: { gap: space.md },
+  gapSm: { gap: space.sm },
   section: { gap: space.md },
   list: { gap: space.sm },
   range: { flexDirection: 'row', gap: space.md },

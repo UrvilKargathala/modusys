@@ -2,6 +2,7 @@
 // a left-aligned title and pill-shaped fields and button (TextField and Button turn into pills in here).
 // Used by Sign In and by the forced "Set a new password" screen.
 import React, { createContext, useCallback, useEffect, useRef } from 'react';
+import { BrandSymbol } from './BrandSymbol';
 import { Keyboard, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,7 +61,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       >
         <View style={styles.brand} accessibilityElementsHidden importantForAccessibility="no">
           <View style={styles.logo}>
-            <Text style={styles.logoText}>M</Text>
+            <BrandSymbol height={24} color={colors.white} />
           </View>
           <View>
             <Text style={styles.wordmark}>Modusys</Text>
@@ -87,7 +88,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoText: { color: colors.white, fontSize: 24, fontWeight: '700', fontFamily: fonts.body },
   wordmark: { color: colors.text, fontSize: 18, fontWeight: '700', fontFamily: fonts.body },
   company: { color: colors.textSecondary, fontSize: 12, fontFamily: fonts.body },
 });

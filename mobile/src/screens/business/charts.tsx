@@ -16,15 +16,20 @@ const BAR_W = 34;
  * Used for Revenue by month, Quote trends and Customer acquisition.
  */
 export function Bars({ data, format, label }: { data: { label: string; value: number }[]; format: (v: number) => string; label: string }) {
-  const [selected, setSelected] = useState(data.length - 1);
-  useEffect(() => setSelected(data.length - 1), [data.length]);
+  // Open on the newest bar with a value, so the chart doesn't greet you with ₹0 early in a month.
+  const lastWithData = () => {
+    for (let i = data.length - 1; i >= 0; i--) if (data[i].value > 0) return i;
+    return data.length - 1;
+  };
+  const [selected, setSelected] = useState(lastWithData);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setSelected(lastWithData()), [data]);
   const max = Math.max(1, ...data.map((d) => d.value));
   const scroll = data.length > FIT;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const bars = data.map((d, i) => {
     const h = Math.max(4, (d.value / max) * BAR_AREA);
     const on = i === selected;
-    const current = i === data.length - 1;
     return (
       <Pressable
         key={`${d.label}-${i}`}
@@ -39,7 +44,7 @@ export function Bars({ data, format, label }: { data: { label: string; value: nu
         </Text>
         <View style={styles.barTrack}>
           <Svg width="100%" height={h}>
-            <Rect x="0" y="0" width="100%" height={h} rx={8} fill={current || on ? colors.primary : colors.primarySoft} />
+            <Rect x="0" y="0" width="100%" height={h} rx={8} fill={on ? colors.primary : colors.primaryMuted} />
           </Svg>
         </View>
         <Text style={[type.small, on && styles.barLabelOn]} numberOfLines={1}>
@@ -101,7 +106,7 @@ export function DotMeter({ pct }: { pct: number }) {
 }
 
 /** One horizontal bar split by quote status (status colours from lib/status.ts), with a legend and counts unless `bar` only. */
-export function StatusSplit({ data, bar }: { data: { status: string; count: number }[]; bar?: boolean }) {
+export function StatusSplit({ data, bar, compact }: { data: { status: string; count: number }[]; bar?: boolean; compact?: boolean }) {
   const total = data.reduce((s, d) => s + d.count, 0);
   const cfg = (s: string) => (isStatusKey(s) ? statusConfig[s] : { label: s, color: colors.grey, bg: colors.greyTint });
   // Installation is a retired step: only listed when a quote still has it.
@@ -117,7 +122,17 @@ export function StatusSplit({ data, bar }: { data: { status: string; count: numb
           ))
         )}
       </View>
-      {bar ? null : (
+      {bar ? null : compact ? (
+        // A short key under the bar: only the statuses that have quotes.
+        <View style={styles.key}>
+          {rows.filter((d) => d.count > 0).map((d) => (
+            <View key={d.status} style={styles.keyItem} accessible accessibilityLabel={`${cfg(d.status).label}: ${d.count}`}>
+              <View style={[styles.dot, { backgroundColor: cfg(d.status).color }]} />
+              <Text style={type.small}>{cfg(d.status).label} {d.count}</Text>
+            </View>
+          ))}
+        </View>
+      ) : (
         <View style={styles.legend}>
           {rows.map((d) => (
             <View key={d.status} style={styles.legendRow} accessible accessibilityLabel={`${cfg(d.status).label}: ${d.count}`}>
@@ -153,6 +168,8 @@ const styles = StyleSheet.create({
   segment: { height: '100%' },
   emptyStack: { flex: 1, backgroundColor: colors.border },
   legend: { gap: space.sm },
+  key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.xs },
+  keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
   count: { ...type.body, fontWeight: '600', fontFamily: fonts.number },

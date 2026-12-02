@@ -1,3 +1,5 @@
+import { Platform, StyleSheet } from 'react-native';
+
 // Colours and fonts for the whole app. Values come from the web app
 // (~/modusys/app/globals.css) and docs/MOBILE_DESIGN_PROMPTS.md (Prompt 0).
 // Screens use these names only, never hex values.
@@ -7,6 +9,7 @@ export const colors = {
   primaryPressed: '#2D9CCF',
   primaryTint: '#EAF7FC', // field backgrounds, info strips
   primarySoft: '#D6EFFA', // soft cards
+  primaryMuted: '#9CCDE5', // chart bars that are not selected
   primaryChip: '#ADDEF5', // selected chips, section headers
 
   text: '#262626',
@@ -27,7 +30,7 @@ export const colors = {
   error: '#EF1E1E',
   errorTint: '#FEF4F4',
   warningText: '#B8901F',
-  warningTint: '#FEF3F5',
+  warningTint: '#FCF8EB', // warning-100: a light yellow (the palette's warning-transparent #FEF3F5 reads pink next to errorTint)
   indigo: '#3538C0',
   indigoTint: '#EDEDF8',
   orange: '#E04F16',
@@ -86,12 +89,14 @@ export const type = {
   kpi: { fontSize: 30, fontWeight: '600' as const, color: colors.text, fontFamily: fonts.number },
 };
 
+// iPhone: a soft tinted shadow. Android (no glass, and its elevation shadow is a hard grey below Android 12):
+// the lowest elevation plus a hairline border in the border grey, so cards read as cards without a dark smudge.
 export const shadow = {
   shadowColor: '#051021',
   shadowOpacity: 0.06,
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
+  ...(Platform.OS === 'android' ? { elevation: 1, borderWidth: StyleSheet.hairlineWidth, borderColor: '#E2E4E8' } : { elevation: 2 }),
 } as const;
 
 /** The floating pill tab bar: its height and its gap above the bottom safe area. */

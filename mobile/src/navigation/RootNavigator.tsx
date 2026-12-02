@@ -2,6 +2,7 @@
 // only (like the web). Otherwise the tabs, plus the Dashboard for super admin.
 // Quotes and Purchase Orders are web-only.
 import React from 'react';
+import { BrandSymbol } from '../components/BrandSymbol';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -26,7 +27,7 @@ import { NotificationsScreen } from '../screens/notifications/NotificationsScree
 import { SearchScreen } from '../screens/SearchScreen';
 import { CrmScreen } from '../screens/crm/CrmScreen';
 import { DashboardScreen } from '../screens/business/DashboardScreen';
-import { colors } from '../theme/tokens';
+import { colors, space } from '../theme/tokens';
 import { StyleGuideScreen } from '../screens/dev/StyleGuideScreen';
 import { canSee } from './access';
 import { TabBar } from './TabBar';
@@ -89,7 +90,8 @@ export function RootNavigator() {
   if (state.status === 'loading') {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={colors.primary} size="large" />
+        <BrandSymbol height={64} color={colors.primary} />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
@@ -117,7 +119,8 @@ export function RootNavigator() {
       <Stack.Screen name="CheckFlow" component={CheckFlowScreen} options={{ title: 'Check in' }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
-      <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={({ route }) => ({ title: route.params.name })} />
+      {/* The name is already big in the page's own header card, so the bar stays empty. */}
+      <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: '' }} />
       <Stack.Screen name="CustomerForm" component={CustomerFormScreen} options={{ title: 'Add customer' }} />
       <Stack.Screen name="TaskForm" component={TaskFormScreen} options={{ title: 'Create task' }} />
       <Stack.Screen name="Leaves" component={LeavesScreen} options={{ title: 'My Leaves' }} />
@@ -149,5 +152,5 @@ export function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl, backgroundColor: colors.background },
 });
