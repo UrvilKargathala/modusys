@@ -24,6 +24,7 @@ function ensureHydrated() {
   hydrated = true;
   void fetchJson<PanelCalcHistoryEntry[]>("/api/panel-calc-history").then((data) => {
     if (data) {
+      putAll.markLoaded();
       entries = data;
       emit();
     }

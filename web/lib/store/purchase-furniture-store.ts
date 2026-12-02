@@ -23,6 +23,7 @@ function emit() {
 
 function load() {
   void fetchJson<PurchaseFurniturePriceItem[]>("/api/pricing/purchase-furniture").then((data) => {
+    if (data) putAll.markLoaded();
     if (data && data.length > 0) {
       items = data;
       emit();
