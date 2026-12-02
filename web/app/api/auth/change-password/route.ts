@@ -7,6 +7,7 @@ import { createSessionToken, SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from
 import { passwordMeetsAllRequirements } from "@/components/auth/password-requirements";
 import { logSecurityAudit } from "@backend/server/audit-log";
 import { logAudit } from "@backend/server/audit";
+import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from "@backend/server/login-throttle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,14 +24,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing current or new password" }, { status: 400 });
   }
 
+  const key = `change-password:${auth.user.id}`;
+  const blocked = checkLoginAllowed(req, key);
+  if (blocked) return blocked;
+
   const user = await prisma.user.findUnique({ where: { id: auth.user.id } });
   if (!user || !user.passwordHash) {
     return NextResponse.json({ error: "Incorrect current password" }, { status: 401 });
   }
   const valid = await verifyPassword(currentPassword, user.passwordHash);
   if (!valid) {
+    recordLoginFailure(key);
     return NextResponse.json({ error: "Incorrect current password" }, { status: 401 });
   }
+
+  clearLoginFailures(key);
 
   if (!passwordMeetsAllRequirements(newPassword)) {
     return NextResponse.json({ error: "Password doesn't meet all requirements" }, { status: 400 });

@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { verifyPassword } from "@backend/server/password";
 import { createSessionToken, SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "@backend/server/session-token";
 import { logAudit } from "@backend/server/audit";
+import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from "@backend/server/login-throttle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,16 +20,25 @@ export async function POST(req: Request) {
   const password = typeof body?.password === "string" ? body.password : "";
   if (!email || !password) return invalid();
 
+  const key = `sign-in:${email}`;
+  const blocked = checkLoginAllowed(req, key);
+  if (blocked) return blocked;
+
   const user = await prisma.user.findUnique({ where: { email } });
   // "inactive" (deactivated) users are refused; "invited" become "active" on their first sign-in.
-  if (!user || !user.passwordHash || (user.status !== "active" && user.status !== "invited")) return invalid();
+  if (!user || !user.passwordHash || (user.status !== "active" && user.status !== "invited")) {
+    recordLoginFailure(key); // unknown emails count too, so probing them is throttled the same way
+    return invalid();
+  }
 
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) {
+    recordLoginFailure(key);
     void logAudit({ action: "SIGN_IN_FAILURE", actorEmail: email, target: { type: "SESSION" }, req, result: "FAILURE" });
     return invalid();
   }
 
+  clearLoginFailures(key);
   await prisma.user.update({ where: { id: user.id }, data: { lastActive: new Date(), status: "active" } });
   user.status = "active";
 

@@ -48,7 +48,9 @@ export default function SignInPage() {
       body: JSON.stringify(values),
     });
     if (!res.ok) {
-      setError("password", { message: "Incorrect email or password" });
+      // 429 = too many attempts: show the server's "try again in N minutes".
+      const body = res.status === 429 ? ((await res.json().catch(() => null)) as { error?: string } | null) : null;
+      setError("password", { message: body?.error ?? "Incorrect email or password" });
       return;
     }
     const { user } = await res.json();

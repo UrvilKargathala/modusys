@@ -27,7 +27,14 @@ export async function POST(req: Request) {
   if (summary.issues.length) return NextResponse.json({ error: summary.issues.includes("NO_RATE") ? "Set an hourly rate before finalizing" : "Set a working schedule before finalizing" }, { status: 400 });
   const open = days.filter((d) => d.status === "MISSING_CHECKOUT" || d.status === "INVALID").length;
   if (open) return NextResponse.json({ error: `${open} day(s) have a missing or invalid check-out. Fix them before finalizing.` }, { status: 400 });
-  await prisma.payrollPeriod.create({ data: { employeeId: b.employeeId, period: b.period, hourlyRate: summary.hourlyRate!, summary: summary as never, finalizedBy: me.name || me.email } });
+  try {
+    await prisma.payrollPeriod.create({ data: { employeeId: b.employeeId, period: b.period, hourlyRate: summary.hourlyRate!, summary: summary as never, finalizedBy: me.name || me.email } });
+  } catch (e) {
+    // Two finalize clicks at the same instant both pass the check above; the
+    // unique (employeeId, period) key stops the second one. Same answer as the check.
+    if ((e as { code?: string }).code === "P2002") return NextResponse.json({ error: "This month is already finalized" }, { status: 409 });
+    throw e;
+  }
   void logAudit({ action: "PAYROLL_FINALIZED", actor: { id: me.id, email: me.email, name: me.name }, target: { type: "PAYROLL", id: b.employeeId, label: `${employees[0].name} ${b.period}` }, req });
   return NextResponse.json({ ok: true });
 }
