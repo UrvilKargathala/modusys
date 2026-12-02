@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
 import localFont from "next/font/local";
-import { Manrope, Outfit } from "next/font/google";
 
 // App fonts, shared by app/layout.tsx and app/global-error.tsx (which replaces
 // the root layout and so must set them on its own <html>).
@@ -15,10 +14,11 @@ const ralewayLight = localFont({
   src: [{ path: "./fonts/Raleway-Light.ttf", weight: "300", style: "normal" }],
 });
 
-const outfitLight = Outfit({
+// Every font is a file in ./fonts (none fetched from Google Fonts): the build
+// never downloads anything, so a slow or blocked fonts.gstatic.com can't break a deploy.
+const outfitLight = localFont({
   variable: "--font-number",
-  weight: ["300", "400"],
-  subsets: ["latin"],
+  src: [{ path: "./fonts/Outfit-Variable.ttf", weight: "300 400", style: "normal" }],
 });
 
 // Every digit (and the rupee sign) in the whole app is set in Manrope: this face covers only those characters (unicode-range), and it is put in front of
@@ -33,10 +33,9 @@ const manropeDigits = localFont({
 const withDigits = (f: { style: { fontFamily: string } }) => `${manropeDigits.style.fontFamily}, ${f.style.fontFamily}`;
 
 // Numbers in the purchase order PDFs (see .po-num in globals.css).
-const manrope = Manrope({
+const manrope = localFont({
   variable: "--font-manrope",
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
+  src: [{ path: "./fonts/Manrope-Variable.ttf", weight: "400 600", style: "normal" }],
 });
 
 export const fontClassName = `${raleway.variable} ${ralewayLight.variable} ${outfitLight.variable} ${manrope.variable}`;
