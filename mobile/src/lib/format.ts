@@ -109,3 +109,9 @@ export function istMonth(offset: number, now: Date = new Date()): { from: string
     label: `${MONTHS[first.getUTCMonth()]} ${first.getUTCFullYear()}`,
   };
 }
+
+/** An Indian mobile as people read it: 10 digits as "90331 12011" (a +91 / 0 prefix kept in front); anything else unchanged. */
+export function formatMobile(value: string): string {
+  const m = value.replace(/[\s-]/g, '').match(/^(\+91|0)?(\d{5})(\d{5})$/);
+  return m ? `${m[1] ? `${m[1]} ` : ''}${m[2]} ${m[3]}` : value;
+}

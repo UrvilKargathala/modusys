@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BarChart3, Bell, Settings as SettingsIcon, Building2, IdCard, IndianRupee, CalendarOff, CheckSquare, ChevronRight, KeyRound, LogOut, Palette } from 'lucide-react-native';
+import { Bell, Settings as SettingsIcon, Building2, IdCard, IndianRupee, CalendarOff, CheckSquare, ChevronRight, KeyRound, LogOut, Palette } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { roles } from '@shared/constants/roles';
 import { useAuth, useUser } from '../auth/AuthProvider';
@@ -45,10 +45,10 @@ function Row({ icon: Icon, label, onPress, danger, count }: {
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <View style={styles.group}>
-      <Text style={type.label} accessibilityRole="header">{title}</Text>
+      {title ? <Text style={type.label} accessibilityRole="header">{title}</Text> : null}
       <Card style={styles.list}>{children}</Card>
     </View>
   );
@@ -74,10 +74,6 @@ export function MoreScreen() {
   const notifications = useNotifications();
   const unread = (notifications.data ?? []).filter((n) => !n.read).length;
 
-  const owner = [
-    canSee('Dashboard', user.role) && { key: 'Dashboard' as const, label: 'Dashboard', icon: BarChart3 },
-  ].filter(Boolean) as { key: 'Dashboard'; label: string; icon: LucideIcon }[];
-
   return (
     <Screen>
       <Title>Account</Title>
@@ -93,13 +89,18 @@ export function MoreScreen() {
         </View>
       </Card>
 
-      {owner.length > 0 ? (
-        <Group title="Business">
-          {owner.map((o) => (
-            <Row key={o.key} icon={o.icon} label={o.label} onPress={() => nav.navigate(o.key)} />
-          ))}
-        </Group>
-      ) : null}
+      {/* Notifications first: the unread count is what people come here for. */}
+      <Group>
+        <Row icon={Bell} label="Notifications" count={unread} onPress={() => nav.navigate('Notifications')} />
+      </Group>
+
+      {/* The website's Masters and Attendance menus in one group: Architects, My Leaves, Leave Approvals (super admin).
+          No Dashboard row: the super admin's Home already is the Dashboard. */}
+      <Group title="Work">
+        <Row icon={Building2} label="Architects" onPress={() => nav.navigate('Architects')} />
+        <Row icon={CalendarOff} label="My Leaves" onPress={() => nav.navigate('Leaves')} />
+        {canSee('LeaveApprovals', user.role) ? <Row icon={CheckSquare} label="Leave Approvals" onPress={() => nav.navigate('LeaveApprovals')} /> : null}
+      </Group>
 
       {/* As the website's Payroll group (super admin): Salary, and Employees with holidays. */}
       {user.role === 'super-admin' ? (
@@ -109,20 +110,8 @@ export function MoreScreen() {
         </Group>
       ) : null}
 
-      {/* As the website's Masters menu: Architect Master for everyone. */}
-      <Group title="Masters">
-        <Row icon={Building2} label="Architects" onPress={() => nav.navigate('Architects')} />
-      </Group>
-
-      {/* As the website's Attendance menu: My Leaves for everyone, Leave Approvals for the super admin. */}
-      <Group title="Leaves">
-        <Row icon={CalendarOff} label="My Leaves" onPress={() => nav.navigate('Leaves')} />
-        {canSee('LeaveApprovals', user.role) ? <Row icon={CheckSquare} label="Leave Approvals" onPress={() => nav.navigate('LeaveApprovals')} /> : null}
-      </Group>
-
       <Group title="My account">
         <Row icon={SettingsIcon} label="Settings" onPress={() => nav.navigate('Settings')} />
-        <Row icon={Bell} label="Notifications" count={unread} onPress={() => nav.navigate('Notifications')} />
         <Row icon={KeyRound} label="Change password" onPress={() => nav.navigate('ChangePassword')} />
         <Row icon={LogOut} label="Sign out" danger onPress={() => setConfirmSignOut(true)} />
       </Group>

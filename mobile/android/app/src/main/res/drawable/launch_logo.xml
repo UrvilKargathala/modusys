@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Modusys symbol for the launch screen (from web/components/shared/brand-paths.ts). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="80dp"
+    android:viewportWidth="120" android:viewportHeight="100">
+    <path android:fillColor="#288AB8" android:fillType="evenOdd"
+        android:pathData="M22 0H58A22 22 0 0 1 80 22V58A22 22 0 0 1 58 80H22A22 22 0 0 1 0 58V22A22 22 0 0 1 22 0Z M62 20H98A22 22 0 0 1 120 42V78A22 22 0 0 1 98 100H62A22 22 0 0 1 40 78V42A22 22 0 0 1 62 20Z M99.5 48A2.5 2.5 0 0 1 102 50.5V71.5A2.5 2.5 0 0 1 97 71.5V50.5A2.5 2.5 0 0 1 99.5 48Z" />
+</vector>

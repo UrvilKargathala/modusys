@@ -10,7 +10,7 @@ import { Text } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, ListPlus, Mail, MessageCircle, MessageSquareText, Navigation, Pencil, Phone } from 'lucide-react-native';
+import { Check, ChevronDown, ListPlus, Mail, MessageSquareText, Navigation, Pencil, Phone } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { fullName } from '@shared/mock/architects';
 import { listCustomerQuotes } from '../../api/business';
@@ -20,7 +20,7 @@ import { deleteMessage, editMessage, forwardMessage, listMessages, markNotesRead
 import { useUser } from '../../auth/AuthProvider';
 import { Avatar, Button, Card, Chips, EmptyState, InfoRow, Notice, SearchField, SectionHeader, Segmented, Sheet, Skeleton, SkeletonRow, StageBadge } from '../../components/ui';
 import { fullAddress, mapsUrl, telUrl } from '../../lib/customers';
-import { formatDate, formatInrShort } from '../../lib/format';
+import { formatDate, formatInrShort, formatMobile } from '../../lib/format';
 import { stageOrFallback } from '../../lib/stages';
 import { usePullRefresh } from '../../lib/usePullRefresh';
 import { canSee } from '../../navigation/access';
@@ -85,7 +85,12 @@ function Overview({ customer }: { customer: Customer }) {
   return (
     <>
       <Card style={styles.info}>
-        <InfoRow label="Mobile" value={customer.mobile} empty="Not added" />
+        <InfoRow
+          label="Mobile"
+          value={customer.mobile ? formatMobile(customer.mobile) : ''}
+          empty="Not added"
+          onPress={() => { const url = telUrl(customer.mobile); if (url) Linking.openURL(url).catch(() => undefined); }}
+        />
         <InfoRow label="Email" value={customer.email} empty="Not added" />
         <InfoRow label="Address" value={fullAddress(customer)} empty="Not added" />
         <InfoRow label="GST No" value={customer.gst} />
@@ -404,8 +409,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
 
             <View style={styles.actions}>
               <Action icon={Phone} label="Call" url={c ? telUrl(c.mobile) : null} />
-              {/* Chat opens the customer's chat (the website's customer chat) right here, instead of WhatsApp. */}
-              <Action icon={MessageCircle} label="Chat" onPress={() => setTab('notes')} />
               <Action icon={Navigation} label="Directions" url={mapsUrl(address)} />
               <Action icon={Mail} label="Email" url={c?.email ? `mailto:${c.email}` : null} />
               <Action icon={ListPlus} label="Add task" onPress={() => navigation.navigate('TaskForm', { customerId: id })} />
@@ -520,8 +523,8 @@ const styles = StyleSheet.create({
   stageButton: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch, paddingRight: space.sm },
   dim: { opacity: 0.6 },
   flex: { flex: 1 },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingVertical: 2 },
-  doneBox: { width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, borderColor: colors.placeholder, alignItems: 'center', justifyContent: 'center' },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: touch, paddingRight: space.sm },
+  doneBox: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: colors.placeholder, alignItems: 'center', justifyContent: 'center' },
   doneBoxOn: { backgroundColor: colors.success, borderColor: colors.success },
   doneText: { color: colors.success, fontWeight: '600' },
   confirm: { gap: space.md, paddingHorizontal: space.screen, paddingBottom: space.lg },

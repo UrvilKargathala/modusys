@@ -29,7 +29,7 @@ const STATUS: Record<CalendarDay['status'], { label: string; color: string; bg: 
   IN_PROGRESS: { label: 'In progress', color: colors.info, bg: colors.infoTint },
   MISSING_CHECKOUT: { label: 'No check-out', color: colors.error, bg: colors.errorTint },
   INVALID: { label: 'Check times', color: colors.error, bg: colors.errorTint },
-  LEAVE: { label: 'Leave', color: colors.warningText, bg: colors.warningTint },
+  LEAVE: { label: 'Leave', color: colors.indigo, bg: colors.indigoTint },
   ABSENT: { label: 'Absent', color: colors.error, bg: colors.errorTint },
   OFF: { label: 'Off', color: colors.textSecondary, bg: colors.greyTint },
   UPCOMING: null,

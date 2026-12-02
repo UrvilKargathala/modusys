@@ -3,17 +3,17 @@
 // Tap a card to open the customer; long-press it to move it to another stage (the website drags it instead).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTabBarScroll } from '../../navigation/tabBarScroll';
-import { FlatList, Pressable, RefreshControl, SectionList, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, SectionList, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowUpDown, Check, ChevronDown, ChevronRight, Clock, Columns3, List, ListTodo, MapPin, SlidersHorizontal } from 'lucide-react-native';
+import { AlertTriangle, ArrowUpDown, Check, ChevronDown, ChevronRight, Clock, Columns3, List, ListTodo, MapPin, Phone, SlidersHorizontal } from 'lucide-react-native';
 import { changeStage, listCustomers, setStageDone, type Customer } from '../../api/customers';
 import { OptionSheet } from '../../components/form';
 import { Glass } from '../../components/glass';
 import { Button, Card, EmptyState, Notice, SearchField, Sheet, SkeletonRow, TextField, useTabBarSpace } from '../../components/ui';
-import { matchesCustomer } from '../../lib/customers';
+import { matchesCustomer, telUrl } from '../../lib/customers';
 import { formatDate } from '../../lib/format';
 import { byStage, customerSortOptions, inOfferRange, taskSummary, type CustomerSortOption, type OfferFilter } from '../../lib/pipeline';
 import { stageOrFallback, type Stage } from '../../lib/stages';
@@ -71,6 +71,7 @@ function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
   onToggleDone: () => void;
 }) {
   const done = (customer.completedStages ?? []).includes(customer.stage);
+  const call = telUrl(customer.mobile);
   return (
     <Glass style={styles.card}>
     <Pressable
@@ -89,12 +90,15 @@ function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: done }}
-          accessibilityLabel={done ? 'Mark stage pending' : 'Mark stage complete'}
+          accessibilityLabel={done ? 'Stage done. Tap to mark it pending' : 'Mark stage done'}
           onPress={onToggleDone}
           hitSlop={10}
-          style={[styles.tickBox, done && styles.tickBoxOn]}
+          style={styles.tick}
         >
-          {done ? <Check size={14} color={colors.white} strokeWidth={3} /> : null}
+          <View style={[styles.tickBox, done && styles.tickBoxOn]}>
+            {done ? <Check size={14} color={colors.white} strokeWidth={3} /> : null}
+          </View>
+          <Text style={[styles.tickText, done && styles.tickTextOn]}>{done ? 'Done' : 'Stage done?'}</Text>
         </Pressable>
       </View>
       {customer.address || customer.city ? (
@@ -106,8 +110,21 @@ function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
       {customer.finalOfferLakh !== null ? <Text style={styles.offer}>Final Offer: <Text style={styles.number}>{lakh(customer.finalOfferLakh)}</Text></Text> : null}
       <View style={styles.meta}>
         <Clock size={11} color={colors.placeholder} strokeWidth={1.75} />
-        <Text style={type.small} numberOfLines={1}>{formatDate(customer.lastActivity).slice(0, 5)}</Text>
-        {customer.assignee ? <Text style={[type.small, styles.flex]} numberOfLines={1}>· {customer.assignee}</Text> : null}
+        <Text style={[type.small, styles.flex]} numberOfLines={1}>
+          Last activity {formatDate(customer.lastActivity)}{customer.assignee ? ` · ${customer.assignee}` : ''}
+        </Text>
+        {/* Calling is the most common thing to do from the board. */}
+        {call ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${customer.name}`}
+            onPress={() => Linking.openURL(call).catch(() => undefined)}
+            hitSlop={8}
+            style={({ pressed }) => [styles.call, pressed && styles.dim]}
+          >
+            <Phone size={16} color={colors.primary} strokeWidth={1.75} />
+          </Pressable>
+        ) : null}
       </View>
     </Pressable>
     </Glass>
@@ -202,6 +219,17 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
     page.current = first;
     board.current?.scrollToOffset({ offset: first * pageWidth, animated: true });
   }, [view, searching, grouped, columns, pageWidth]);
+  // Open the board on the first stage that has customers, not on an empty first column.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || view !== 'board' || !customers.data) return;
+    opened.current = true;
+    const first = columns.findIndex((s) => (grouped.get(s.key)?.length ?? 0) > 0);
+    if (first <= 0) return;
+    page.current = first;
+    // After the first layout, so the list knows its width.
+    requestAnimationFrame(() => board.current?.scrollToOffset({ offset: first * pageWidth, animated: false }));
+  }, [view, customers.data, columns, grouped, pageWidth]);
   const refresh = <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.primary} colors={[colors.primary]} />;
 
   const card = (c: Customer) => (
@@ -228,7 +256,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
       {customers.error ? <Notice text={(customers.error as Error).message} /> : null}
       {move.error ? <Notice text={`Stage not changed: ${(move.error as Error).message}`} /> : null}
       {tick.error ? <Notice text={`Tick not saved: ${(tick.error as Error).message}`} /> : null}
-      {view === 'board' && columns.length > 1 ? <Text style={type.small}>Swipe sideways for the next stage · long-press a card to move it</Text> : null}
     </View>
   );
 
@@ -251,7 +278,7 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
             // One stage per swipe, however quick the swipe.
             disableIntervalMomentum
             contentContainerStyle={styles.board}
-            renderItem={({ item: stage }) => {
+            renderItem={({ item: stage, index }) => {
               const list = grouped.get(stage.key) ?? [];
               return (
                 <Glass style={[styles.column, { width: colWidth }]}>
@@ -260,6 +287,11 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
                     <Text style={[type.heading, styles.flex]} numberOfLines={1}>{stage.label}</Text>
                     <Text style={[type.label, styles.count]}>{list.length}</Text>
                   </View>
+                  {columns.length > 1 ? (
+                    <Text style={[type.small, styles.where]} accessibilityLabel={`Stage ${index + 1} of ${columns.length}. Swipe sideways for the next stage, long-press a card to move it.`}>
+                      Stage {index + 1} of {columns.length} · swipe for next · long-press to move
+                    </Text>
+                  ) : null}
                   <FlatList
                     data={list}
                     keyExtractor={(c) => c.id}
@@ -355,6 +387,7 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  where: { paddingHorizontal: space.md, marginTop: -space.sm, paddingBottom: space.xs },
   fill: { flex: 1 },
   flex: { flex: 1 },
   pad: { paddingHorizontal: space.screen },
@@ -385,6 +418,10 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.md, overflow: 'hidden', ...shadow },
   cardInner: { paddingVertical: space.md, paddingLeft: space.lg, paddingRight: space.md, gap: 4 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  tick: { alignItems: 'center', gap: 2, minWidth: 44 },
+  tickText: { ...type.small, fontSize: 10 },
+  tickTextOn: { color: colors.success, fontWeight: '600' },
+  call: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   tickBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.placeholder, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   tickBoxOn: { backgroundColor: colors.success, borderColor: colors.success },
   cardBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },

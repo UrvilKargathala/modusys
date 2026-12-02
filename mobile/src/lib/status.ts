@@ -37,7 +37,7 @@ export const attendanceConfig: Record<AttendanceKey, { label: string; color: str
   HALF_DAY: { label: 'Half Day', color: colors.orange, bg: colors.orangeTint },
   IN_PROGRESS: { label: 'In Progress', color: colors.cyan, bg: colors.cyanTint },
   late: { label: 'Late', color: colors.warningText, bg: colors.warningTint },
-  leave: { label: 'Leave', color: colors.warningText, bg: colors.warningTint },
+  leave: { label: 'Leave', color: colors.indigo, bg: colors.indigoTint },
   absent: { label: 'Absent', color: colors.error, bg: colors.errorTint },
   'no-checkout': { label: 'No check-out', color: colors.error, bg: colors.errorTint },
 };

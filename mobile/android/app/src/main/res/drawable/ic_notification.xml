@@ -1,12 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Push notification icon (M7 Part B): Android draws small notification icons as a single-colour shape, so this is a
-     plain white "M" on transparent. The colour comes from @color/notification_color. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M4,20V4h3.2L12,11.4L16.8,4H20v16h-3V9.2l-5,7.6l-5,-7.6V20z" />
+<!-- Push notification icon: the Modusys symbol in white (Android tints it; the colour is set in firebase.json). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="20dp" android:viewportWidth="120" android:viewportHeight="100">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M22 0H58A22 22 0 0 1 80 22V58A22 22 0 0 1 58 80H22A22 22 0 0 1 0 58V22A22 22 0 0 1 22 0Z M62 20H98A22 22 0 0 1 120 42V78A22 22 0 0 1 98 100H62A22 22 0 0 1 40 78V42A22 22 0 0 1 62 20Z M99.5 48A2.5 2.5 0 0 1 102 50.5V71.5A2.5 2.5 0 0 1 97 71.5V50.5A2.5 2.5 0 0 1 99.5 48Z" />
 </vector>

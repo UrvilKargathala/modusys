@@ -35,7 +35,8 @@ export function CrmScreen() {
         <Title
           right={
             <View style={styles.titleIcons}>
-              <IconButton icon={Search} label="Search" onPress={() => nav.navigate('Search')} />
+              {/* Tickets has its own search box under the tools, so the global search button only shows on Tasks. */}
+              {tab === 'tasks' ? <IconButton icon={Search} label="Search" onPress={() => nav.navigate('Search')} /> : null}
               {tab === 'tickets'
                 ? <IconButton icon={Plus} label="New customer" onPress={() => nav.navigate('CustomerForm')} />
                 : <IconButton icon={Plus} label="Create task" onPress={() => nav.navigate('TaskForm')} />}

@@ -313,14 +313,23 @@ export function Segmented<K extends string>({ options, value, onChange }: {
 }
 
 /** "Label   value" on one line; nothing when the value is empty, unless `empty` gives a stand-in. */
-export function InfoRow({ label, value, empty }: { label: string; value: string | null | undefined; empty?: string }) {
+/** A label and its value; with `onPress` (e.g. tap a mobile number to call) the value is a link. */
+export function InfoRow({ label, value, empty, onPress }: { label: string; value: string | null | undefined; empty?: string; onPress?: () => void }) {
   const text = value?.trim() ? value : empty;
   if (!text) return null;
+  const link = !!onPress && !!value?.trim();
   return (
-    <View style={styles.info} accessible accessibilityLabel={`${label}: ${text}`}>
+    <Pressable
+      style={styles.info}
+      disabled={!link}
+      onPress={onPress}
+      accessible
+      accessibilityRole={link ? 'link' : undefined}
+      accessibilityLabel={`${label}: ${text}`}
+    >
       <Text style={[type.label, styles.infoLabel]}>{label}</Text>
-      <Text style={[type.body, styles.infoValue, !value?.trim() && styles.infoEmpty]}>{text}</Text>
-    </View>
+      <Text style={[type.body, styles.infoValue, !value?.trim() && styles.infoEmpty, link && styles.infoLink]}>{text}</Text>
+    </Pressable>
   );
 }
 
@@ -628,6 +637,7 @@ const styles = StyleSheet.create({
   infoLabel: { width: 104 },
   infoValue: { flex: 1 },
   infoEmpty: { color: colors.placeholder },
+  infoLink: { color: colors.primary, fontWeight: '600' },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
   sheet: {
     maxHeight: '88%',

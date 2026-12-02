@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown while the app starts (Android 11 and older; 12+ uses the launcher icon): the symbol on the app's light background. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_background" />
+    <item android:drawable="@drawable/launch_logo" android:gravity="center" android:width="96dp" android:height="80dp" />
+</layer-list>
