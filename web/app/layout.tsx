@@ -16,15 +16,15 @@ export const metadata: Metadata = {
     template: "%s | Modusys",
   },
   description: "The Furn Enterprise — B2B modular kitchen & furniture platform",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=2",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Modusys",
   },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    icon: "/icons/icon-192.png?v=2",
+    apple: "/icons/icon-192.png?v=2",
   },
   formatDetection: {
     telephone: false,

@@ -3,12 +3,12 @@
 // by hand: precache the offline fallback + static PWA assets, then a plain
 // network-first runtime cache for everything else so the app still opens
 // (to whatever was last successfully loaded) without a connection.
-const CACHE_VERSION = "modusys-v1";
+const CACHE_VERSION = "modusys-v2";
 const PRECACHE_URLS = [
   "/offline",
   "/manifest.json",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
+  "/icons/icon-192.png?v=2",
+  "/icons/icon-512.png?v=2",
 ];
 
 self.addEventListener("install", (event) => {
