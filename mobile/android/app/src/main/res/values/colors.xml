@@ -4,4 +4,6 @@
     <color name="notification_color">#288AB8</color>
     <!-- The app background (tokens.ts colors.background) behind the launch-screen logo. -->
     <color name="launch_background">#F7F8F9</color>
+    <!-- Launcher icon background: Modusys blue (tokens.ts colors.primary). -->
+    <color name="ic_launcher_background">#288AB8</color>
 </resources>

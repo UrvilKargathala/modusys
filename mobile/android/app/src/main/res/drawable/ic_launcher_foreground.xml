@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Modusys symbol for the adaptive launcher icon (white on the blue background), inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="28.000" android:translateY="32.333" android:scaleX="0.43333" android:scaleY="0.43333">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M22 0H58A22 22 0 0 1 80 22V58A22 22 0 0 1 58 80H22A22 22 0 0 1 0 58V22A22 22 0 0 1 22 0Z M62 20H98A22 22 0 0 1 120 42V78A22 22 0 0 1 98 100H62A22 22 0 0 1 40 78V42A22 22 0 0 1 62 20Z M99.5 48A2.5 2.5 0 0 1 102 50.5V71.5A2.5 2.5 0 0 1 97 71.5V50.5A2.5 2.5 0 0 1 99.5 48Z" />
+    </group>
+</vector>
