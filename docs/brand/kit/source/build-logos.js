@@ -28,8 +28,9 @@ function symbol(u, ox, oy, ink, cut) {
   return `<path d="${d}" fill="${ink}" fill-rule="evenodd"/>${h}`;
 }
 
-// ---- Wordmark "modusys", Manrope Bold, tracking -2%.
+// ---- Wordmark "Modusys", Manrope Bold, tracking -2%.
 const TRACK = -0.02;
+const WORD = 'Modusys'; // capital M (finalised 02/12/2026)
 function textPath(font, str, x, y, size, track = 0) {
   let cx = x;
   const parts = [];
@@ -51,7 +52,7 @@ function lockupH(u, colors) {
   const size = (symH * 0.8) / dTop;
   const xh = F600.charToGlyph('x').getBoundingBox().y2 / F600.unitsPerEm;
   const base = pad + symH / 2 + (xh * size) / 2;
-  const wm = textPath(F600, 'modusys', pad + symW + gap, base, size, TRACK);
+  const wm = textPath(F600, WORD, pad + symW + gap, base, size, TRACK);
   const W = Math.ceil(pad + symW + gap + wm.width + pad), H = Math.ceil(Math.max(pad * 2 + symH, base + 0.24 * size + pad));
   return svg(W, H, bg, `${symbol(u, pad, pad, ink, bg || cut)}<path d="${wm.d}" fill="${ink}"/>`);
 }
@@ -59,19 +60,19 @@ function lockupV(u, colors) {
   const { ink, cut, bg } = colors;
   const symH = 10 * u, symW = 12 * u, pad = 4 * u;
   const size = symH * 0.62 / dTop;
-  const probe = textPath(F600, 'modusys', 0, 0, size, TRACK);
+  const probe = textPath(F600, WORD, 0, 0, size, TRACK);
   const W = Math.ceil(Math.max(symW, probe.width) + pad * 2);
   const base = pad + symH + 3 * u + dTop * size;
-  const wm = textPath(F600, 'modusys', (W - probe.width) / 2, base, size, TRACK);
+  const wm = textPath(F600, WORD, (W - probe.width) / 2, base, size, TRACK);
   const H = Math.ceil(base + 0.25 * size + pad);
   return svg(W, H, bg, `${symbol(u, (W - symW) / 2, pad, ink, bg || cut)}<path d="${wm.d}" fill="${ink}"/>`);
 }
 function wordmark(size, colors) {
   const { ink, bg } = colors;
   const pad = size * 0.3;
-  const probe = textPath(F600, 'modusys', 0, 0, size, TRACK);
+  const probe = textPath(F600, WORD, 0, 0, size, TRACK);
   const W = Math.ceil(probe.width + pad * 2), H = Math.ceil(size * 1.05 + pad * 2);
-  const wm = textPath(F600, 'modusys', pad, pad + dTop * size, size, TRACK);
+  const wm = textPath(F600, WORD, pad, pad + dTop * size, size, TRACK);
   return svg(W, H, bg, `<path d="${wm.d}" fill="${ink}"/>`);
 }
 function symbolOnly(u, colors) {
@@ -121,11 +122,11 @@ function featureGraphic() {
   const W = 1024, H = 500, u = 13;
   const symH = 10 * u, symW = 12 * u, size = (symH * 0.8) / dTop;
   const xh = F600.charToGlyph('x').getBoundingBox().y2 / F600.unitsPerEm;
-  const wm = textPath(F600, 'modusys', 0, 0, size, TRACK);
+  const wm = textPath(F600, WORD, 0, 0, size, TRACK);
   const total = symW + 3 * u + wm.width;
   const symTop = H / 2 - symH / 2 - 24;
   const x0 = (W - total) / 2, base = symTop + symH / 2 + (xh * size) / 2;
-  const word = textPath(F600, 'modusys', x0 + symW + 3 * u, base, size, TRACK);
+  const word = textPath(F600, WORD, x0 + symW + 3 * u, base, size, TRACK);
   const tagSize = 19;
   const tag = textPath(F500, 'MODULAR KITCHENS · WARDROBES · INTERIORS', 0, 0, tagSize, 0.18);
   const tagP = textPath(F500, 'MODULAR KITCHENS · WARDROBES · INTERIORS', (W - tag.width) / 2, symTop + symH + 62, tagSize, 0.18);
@@ -160,3 +161,50 @@ put('modusys-app-icon.svg', appIcon(C.blue, C.white));
 put('play-feature-graphic.svg', featureGraphic());
 
 console.log(Object.keys(files).length + ' files');
+
+// ---- Path data for the website's <BrandSymbol> / <BrandWordmark> (web/components/shared/brand-paths.ts).
+// Symbol at u = 10 (viewBox 0 0 120 100), the handle as a hole so it works on any background.
+if (process.argv[3]) {
+  const u = 10;
+  const hx = 9.7 * u, hy = 4.8 * u, hw = 0.5 * u, hh = 2.6 * u, hr = hw / 2;
+  const handlePath = `M${hx + hr} ${hy}A${hr} ${hr} 0 0 1 ${hx + hw} ${hy + hr}V${hy + hh - hr}A${hr} ${hr} 0 0 1 ${hx} ${hy + hh - hr}V${hy + hr}A${hr} ${hr} 0 0 1 ${hx + hr} ${hy}Z`;
+  const symbolD = `${rr(0, 0, 8 * u, 2.2 * u)} ${rr(4 * u, 2 * u, 8 * u, 2.2 * u)} ${handlePath}`;
+  // Wordmark alone, trimmed to its outline.
+  const p = F600.getPath(WORD, 0, 0, 100);
+  const bb = p.getBoundingBox();
+  const wm = textPath(F600, WORD, -bb.x1, -bb.y1, 100, TRACK);
+  const wW = Math.ceil(wm.width + 2), wH = Math.ceil(bb.y2 - bb.y1);
+  // Horizontal lockup, same maths as lockupH() with no padding: symbol 120 x 100, gap 30, name sized and
+  // centred on the lowercase.
+  const symH = 10 * u, symW = 12 * u, gap = 3 * u;
+  const hs = (symH * 0.8) / dTop;
+  const xh = F600.charToGlyph('x').getBoundingBox().y2 / F600.unitsPerEm;
+  const hBase = symH / 2 + (xh * hs) / 2;
+  const hWord = textPath(F600, WORD, symW + gap, hBase, hs, TRACK);
+  const hDesc = F600.getPath(WORD, 0, hBase, hs).getBoundingBox().y2;
+  const hView = `0 0 ${Math.ceil(symW + gap + hWord.width + 2)} ${Math.ceil(Math.max(symH, hDesc))}`;
+  // Stacked lockup: name 62% of the symbol height, 3 modules under it, both centred.
+  const ss = (symH * 0.62) / dTop;
+  const sProbe = textPath(F600, WORD, 0, 0, ss, TRACK);
+  const sW = Math.ceil(Math.max(symW, sProbe.width));
+  const sBase = symH + gap + dTop * ss;
+  const sw = textPath(F600, WORD, (sW - sProbe.width) / 2, sBase, ss, TRACK);
+  const sDesc = F600.getPath(WORD, 0, sBase, ss).getBoundingBox().y2;
+  const sSym = (sW - symW) / 2;
+  const sView = `0 0 ${sW} ${Math.ceil(sDesc)}`;
+  const ts = `// Generated by docs/brand/kit/source/build-logos.js — do not edit by hand.
+// The Modusys logo (refined P3 symbol + "Modusys" in Manrope Bold), finalised 02/12/2026.
+// Holes (overlap and handle) use the even-odd rule, so one fill colour works on any background.
+export const SYMBOL_VIEWBOX = "0 0 120 100";
+export const SYMBOL_PATH = "${symbolD}";
+export const WORDMARK_VIEWBOX = "0 0 ${wW} ${wH}";
+export const WORDMARK_PATH = "${wm.d}";
+export const LOCKUP_H_VIEWBOX = "${hView}";
+export const LOCKUP_H_WORDMARK_PATH = "${hWord.d}";
+export const LOCKUP_V_VIEWBOX = "${sView}";
+export const LOCKUP_V_SYMBOL_X = ${sSym.toFixed(2)};
+export const LOCKUP_V_WORDMARK_PATH = "${sw.d}";
+`;
+  fs.writeFileSync(process.argv[3], ts);
+  console.log('wrote', process.argv[3]);
+}

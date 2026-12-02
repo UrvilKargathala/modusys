@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw, WifiOff } from "lucide-react";
+import { BrandSymbol } from "@/components/shared/brand-logo";
 
 // Precached by the service worker (see next.config.ts's runtimeCaching /
 // fallbacks) so this renders even with zero network connectivity — the one
@@ -8,9 +9,7 @@ import { RefreshCw, WifiOff } from "lucide-react";
 export default function OfflinePage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-light px-6 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-[var(--avatar,#B08B8B)] font-heading text-2xl font-bold text-white">
-        M
-      </div>
+      <BrandSymbol className="h-12 text-primary" title="Modusys" />
       <div className="flex flex-col items-center gap-2">
         <WifiOff className="h-8 w-8 text-grey-400" />
         <h1 className="font-heading text-xl font-semibold text-grey-900">You&apos;re offline</h1>
