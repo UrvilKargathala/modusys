@@ -42,3 +42,8 @@ next-env.d.ts
 
 # migration script output (checkpoints, logs, audit reports)
 /.migration/
+
+# Play Store: built app bundles and old superseded screenshots stay local
+docs/play-store/*.aab
+docs/play-store/screenshots/
+.DS_Store
