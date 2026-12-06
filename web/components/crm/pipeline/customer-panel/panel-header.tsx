@@ -86,8 +86,9 @@ export function PanelHeader({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Change stage"
-              className="inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-body font-semibold hover:opacity-90"
-              style={{ backgroundColor: colors.light, color: colors.solid }}
+              // The stage colours as variables with !important, so the glass engine (which clears a host's background) keeps them.
+              className="inline-flex w-fit items-center gap-1.5 rounded-full bg-(--chip-bg)! px-2.5 py-1 text-xs font-body font-semibold text-(--chip-fg) hover:opacity-90"
+              style={{ "--chip-bg": colors.light, "--chip-fg": colors.solid } as React.CSSProperties}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colors.solid }} />
               {stage.label}

@@ -137,7 +137,7 @@ export function ActivityTimelinePanel() {
           time: timeAgo(t.dueDate),
           timestamp: ts,
         });
-      } else if (t.dueDate < today) {
+      } else if (t.dueDate && t.dueDate < today) {
         timeline.push({
           id: `to-${t.id}`,
           icon: Clock,

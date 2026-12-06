@@ -118,7 +118,8 @@ export function getConversionKpis(
   const approvalRatePct = filtered.length > 0 ? (approvedCount / filtered.length) * 100 : 0;
 
   const today = new Date().toISOString().slice(0, 10);
-  const overdueTaskCount = tasks.filter((t) => !t.completed && t.dueDate < today).length;
+  // A task without a due date is never overdue (an empty date would otherwise sort before today).
+  const overdueTaskCount = tasks.filter((t) => !t.completed && !!t.dueDate && t.dueDate < today).length;
 
   return { conversionRatePct, avgDealSize, approvalRatePct, overdueTaskCount };
 }

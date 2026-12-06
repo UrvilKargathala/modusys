@@ -15,7 +15,7 @@ export function GlassIconMenuTrigger({ className, children, ...props }: ButtonHT
         type="button"
         data-glass-host=""
         className={cn(
-          "relative isolate rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600 hover:text-primary",
+          "relative isolate rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600! hover:text-primary",
           "[&:not([aria-expanded=true])>canvas]:opacity-0",
           className
         )}

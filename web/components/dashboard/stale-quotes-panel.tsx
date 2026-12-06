@@ -44,7 +44,7 @@ export function StaleQuotesPanel() {
               const cfg = statusConfig[q.status as StatusKey] ?? statusConfig.draft;
               const days = daysSince(q.updatedAt);
               return (
-                <li key={q.id} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-light-600">
+                <li key={q.id} className={cn("-mx-2 my-0.5 flex items-center gap-3 rounded-lg px-2 py-3", days >= 40 ? "bg-error-transparent ring-1 ring-error-200" : "bg-orange-transparent ring-1 ring-orange-200")}>
                   <div className="flex flex-1 flex-col gap-0.5 overflow-hidden">
                     <Link
                       href={`/quotes/new?id=${q.id}`}

@@ -21,6 +21,8 @@ import { TopCustomersPanel } from "@/components/dashboard/top-customers-panel";
 import { TeamPerformancePanel } from "@/components/dashboard/team-performance-panel";
 import { CustomerAcquisitionPanel } from "@/components/dashboard/customer-acquisition-panel";
 import { ActivityTimelinePanel } from "@/components/dashboard/activity-timeline-panel";
+import { QuoteFlowPanel } from "@/components/dashboard/quote-flow-panel";
+import { MonthPacePanel } from "@/components/dashboard/month-pace-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { StatusKey } from "@shared/status";
 import { formatInr, formatPercent } from "@/lib/format";
@@ -28,6 +30,7 @@ import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { TaskFormDialog } from "@/components/crm/tasks/task-form-dialog";
 import { getCurrentUser } from "@/lib/session";
+import { useNavAttention } from "@/lib/nav-badges";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import {
@@ -76,11 +79,15 @@ export default function DashboardPage() {
     [quotes, furnitureItems, hardwareItems, range]
   );
   // Hero numbers follow the calendar (today / this month), not the date range picked below.
-  const { today, month } = useMemo(() => {
+  const { today, month, lastMonth } = useMemo(() => {
     const day = new Date().toLocaleDateString("en-CA");
+    const now = new Date();
+    const lmStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString("en-CA");
+    const lmEnd = new Date(now.getFullYear(), now.getMonth(), 0).toLocaleDateString("en-CA");
     return {
       today: getDashboardKpis(quotes, furnitureItems, hardwareItems, { from: day, to: day }),
       month: getDashboardKpis(quotes, furnitureItems, hardwareItems, { from: `${day.slice(0, 7)}-01`, to: day }),
+      lastMonth: getDashboardKpis(quotes, furnitureItems, hardwareItems, { from: lmStart, to: lmEnd }),
     };
   }, [quotes, furnitureItems, hardwareItems]);
   const convKpis = useMemo(
@@ -94,12 +101,21 @@ export default function DashboardPage() {
   );
   const dist = distribution.map((d) => ({ status: d.status as StatusKey, count: d.count }));
   const trendData = trends.map((t) => ({ label: t.label, volume: t.quotes, value: t.revenue }));
+  // One line of today's numbers under the greeting.
+  const attention = useNavAttention();
+  const summary = [
+    `${formatInr(today.totalRevenue)} quoted today`,
+    `${attention.pendingPos} PO${attention.pendingPos === 1 ? "" : "s"} pending`,
+    `${attention.overdueTasks} task${attention.overdueTasks === 1 ? "" : "s"} overdue`,
+    `${attention.draftQuotes} draft quote${attention.draftQuotes === 1 ? "" : "s"}`,
+  ];
 
   return (
     <div className="flex flex-col gap-6">
       {/* Hero: greeting, headline numbers, pipeline split */}
       <DashboardHero
         name={currentUser.name}
+        summary={summary}
         distribution={dist}
         stats={[
           { label: "Quotes today", value: String(today.totalQuotes) },
@@ -120,6 +136,7 @@ export default function DashboardPage() {
           value={formatInr(kpis.totalRevenue)}
           icon={IndianRupee}
           accent="success"
+          tone="gradient"
           trend={{ value: `${formatPercent(kpis.totalRevenueDeltaPct)} vs prev period`, positive: kpis.totalRevenueDeltaPct >= 0 }}
         />
         <KpiCard label="Total Quotes" value={String(kpis.totalQuotes)} icon={FileText} accent="secondary" />
@@ -128,8 +145,9 @@ export default function DashboardPage() {
           value={String(convKpis.overdueTaskCount)}
           icon={AlertTriangle}
           accent={convKpis.overdueTaskCount > 0 ? "error" : "success"}
+          tone={convKpis.overdueTaskCount > 0 ? "alert" : undefined}
         />
-        <KpiCard label="Conversion Rate" value={`${convKpis.conversionRatePct.toFixed(1)}%`} icon={Target} accent="primary" />
+        <KpiCard label="Conversion Rate" value={`${convKpis.conversionRatePct.toFixed(1)}%`} icon={Target} accent="primary" tone="dark" />
       </div>
 
       {/* Row 1: Quote Trends (wide) + Status breakdown */}
@@ -152,6 +170,14 @@ export default function DashboardPage() {
           <RevenueByMonthPanel range={range} />
         </div>
         <ConversionPanel ratePct={convKpis.conversionRatePct} distribution={dist} />
+      </div>
+
+      {/* Row 2b: Quote flow (the dark card) + this month vs last month */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <QuoteFlowPanel distribution={dist} />
+        </div>
+        <MonthPacePanel thisMonth={month.totalRevenue} lastMonth={lastMonth.totalRevenue} />
       </div>
 
       {/* Row 3: Quote progress + Pipeline + Top customers */}

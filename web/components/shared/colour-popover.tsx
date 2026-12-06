@@ -78,7 +78,7 @@ export function ColourPopover({ value, onChange, reset, label = "Highlight colou
 
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setCustom(false); }}>
-      <PopoverTrigger disabled={disabled} aria-label={label} title={label} className="h-8 w-9 shrink-0 rounded border border-grey-100 p-1 outline-none focus:border-primary disabled:opacity-40">
+      <PopoverTrigger disabled={disabled} aria-label={label} title={label} className="h-8 w-9 shrink-0 rounded border! border-grey-100! p-1 outline-none focus:border-primary! disabled:opacity-40">
         <span className="block h-full w-full rounded-sm border border-grey-200" style={{ backgroundColor: value }} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[19rem] p-3">

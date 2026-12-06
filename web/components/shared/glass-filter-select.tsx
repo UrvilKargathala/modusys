@@ -58,7 +58,8 @@ export function GlassFilterSelect({
           data-glass-host=""
           aria-label={ariaLabel}
           className={cn(
-            "relative flex h-9 min-w-40 cursor-pointer items-center justify-between gap-2 rounded-full border border-grey-200 bg-white/70 pl-3.5 pr-2.5 text-left text-sm font-body text-grey-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-primary/40",
+            // Plain at rest (like the date boxes beside it); the glass layer only shows while the list is open.
+            "relative isolate flex h-9 min-w-40 cursor-pointer items-center justify-between gap-2 rounded-xl bg-card! pl-3 pr-2.5 text-left text-sm font-body text-grey-900 shadow-[0_1px_3px_rgba(0,0,0,0.14)]! outline-none ring-1! ring-black/5! select-none hover:ring-black/10! focus-visible:ring-2 focus-visible:ring-primary [&:not([aria-expanded=true])>canvas]:opacity-0",
             className
           )}
         >

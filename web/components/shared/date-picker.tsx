@@ -117,7 +117,7 @@ export function DatePicker({ name, defaultValue, mode, id, className, onChange }
             onBlur={() => !toValue(digits, mode) && setDigits(toDigits(value, mode))}
             className="h-full min-w-0 flex-1 rounded-xl bg-transparent pl-3 pr-1 text-sm text-grey-900 outline-none placeholder:text-grey-400"
           />
-          <PopoverTrigger aria-label="Open calendar" className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-grey-500 hover:bg-light-600 hover:text-grey-700">
+          <PopoverTrigger aria-label="Open calendar" className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-grey-500 hover:bg-light-600! hover:text-grey-700">
             <CalendarDays className="h-4 w-4" />
           </PopoverTrigger>
         </div>

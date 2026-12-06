@@ -41,7 +41,7 @@ export function PipelineToolbar({
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-2">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-grey-100 bg-card px-3 py-1.5 text-sm font-body text-grey-700 transition-colors hover:bg-light-600">
+          <DropdownMenuTrigger className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border! border-grey-100! bg-card! px-3 py-1.5 text-sm font-body text-grey-700 transition-colors hover:bg-light-600!">
             {activeStageLabel}
             <ChevronDown className="h-3.5 w-3.5 text-grey-400" />
           </DropdownMenuTrigger>
