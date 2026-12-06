@@ -11,7 +11,7 @@ type KpiCardProps = {
   notTracked?: boolean;
   // A short card: icon beside the label and number, no extra height.
   compact?: boolean;
-  // Liquid Glass pilot: draw the full card as glass (dashboard only for now).
+  // Liquid Glass: the card is drawn as glass (default). `glass={false}` keeps the plain white card.
   glass?: boolean;
   accent?: "primary" | "success" | "error" | "warning" | "secondary" | "info" | "orange" | "teal";
 };
@@ -28,20 +28,25 @@ const accentStyles: Record<string, string> = {
   teal: "bg-teal-transparent text-teal",
 };
 
-export function KpiCard({ label, value, icon: Icon, trend, className, notTracked, compact, glass, accent = "primary" }: KpiCardProps) {
+export function KpiCard({ label, value, icon: Icon, trend, className, notTracked, compact, glass = true, accent = "primary" }: KpiCardProps) {
   if (compact) {
-    return (
-      <div className={cn("flex items-center gap-3 rounded-xl border border-grey-100 bg-white px-3 py-2 shadow-sm", className)}>
-        {Icon && (
-          <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", accentStyles[accent] ?? accentStyles.primary)}>
-            <Icon className="h-4 w-4" />
-          </span>
-        )}
-        <div className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-xs font-body font-medium text-grey-600">{label}</span>
-          <span className="truncate text-base font-number font-semibold text-grey-900">{notTracked ? "—" : value}</span>
-        </div>
-      </div>
+    const compactBody = (
+        <>
+          {Icon && (
+            <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", accentStyles[accent] ?? accentStyles.primary)}>
+              <Icon className="h-4 w-4" />
+            </span>
+          )}
+          <div className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-xs font-body font-medium text-grey-600">{label}</span>
+            <span className="truncate text-base font-number font-semibold text-grey-900">{notTracked ? "—" : value}</span>
+          </div>
+        </>
+      );
+    return glass ? (
+      <GlassCard className={cn("flex items-center gap-3 rounded-xl px-3 py-2", className)}>{compactBody}</GlassCard>
+    ) : (
+      <div className={cn("flex items-center gap-3 rounded-xl border border-grey-100 bg-white px-3 py-2 shadow-sm", className)}>{compactBody}</div>
     );
   }
   const body = (

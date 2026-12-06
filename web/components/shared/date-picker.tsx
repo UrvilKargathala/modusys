@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+// Liquid Glass: the panel pours out of its trigger as glass (same parts as the shadcn Popover).
+import { GlassPop as Popover, GlassPopTrigger as PopoverTrigger, GlassPopContent as PopoverContent } from "@/components/shared/glass-popover";
 import { cn } from "@/lib/utils";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -120,7 +121,7 @@ export function DatePicker({ name, defaultValue, mode, id, className, onChange }
             <CalendarDays className="h-4 w-4" />
           </PopoverTrigger>
         </div>
-        <PopoverContent align="end" className="w-72 bg-card p-3">
+        <PopoverContent align="end" className="w-72 p-3">
           <div className="flex items-center justify-between">
             <button
               type="button"
