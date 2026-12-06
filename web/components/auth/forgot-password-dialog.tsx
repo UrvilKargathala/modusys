@@ -59,7 +59,7 @@ export function ForgotPasswordDialog({ open, onOpenChange }: { open: boolean; on
         )}
         <GlassDialogFooter>
           {sent ? (
-            <GlassDialogClose variant="solid" className="bg-[#288AB8]">OK</GlassDialogClose>
+            <GlassDialogClose variant="solid" className="bg-[#288AB8]!">OK</GlassDialogClose>
           ) : (
             <>
               <GlassDialogClose>Cancel</GlassDialogClose>

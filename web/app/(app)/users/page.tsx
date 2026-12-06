@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Users, UserCheck, MailQuestion, UserX } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { UsersTable, type StatusFilter } from "@/components/users/users-table";
 import { AccessModal } from "@/components/users/access-modal";
@@ -30,10 +30,10 @@ export default function UsersPage() {
           <h1 className="text-2xl font-heading font-semibold text-grey-900">User Management</h1>
           <p className="text-sm font-body text-grey-400">Manage your organization&apos;s members and access levels</p>
         </div>
-        <Button onClick={() => setModalOpen(true)}>
+        <GlassButton material="tinted" onClick={() => setModalOpen(true)} className="bg-primary font-body font-semibold text-white">
           <Plus className="h-4 w-4" />
           Add User
-        </Button>
+        </GlassButton>
       </div>
 
       {/* Summary cards double as the status filter */}

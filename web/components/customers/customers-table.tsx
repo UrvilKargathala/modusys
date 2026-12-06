@@ -14,7 +14,7 @@ import {
 import { Search, Eye, Pencil, Trash2, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Nums } from "@/components/shared/nums";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { Button } from "@/components/ui/button";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { CustomersCsvPanel } from "@/components/customers/customers-csv-panel";
@@ -176,10 +176,10 @@ export function CustomersTable() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <CustomersCsvPanel />
-          <Button size="sm" onClick={() => setAddOpen(true)}>
+          <GlassButton material="tinted" size="sm" onClick={() => setAddOpen(true)} className="bg-primary font-body font-semibold text-white">
             <Plus className="h-4 w-4" />
             Add Customer
-          </Button>
+          </GlassButton>
         </div>
       </div>
 

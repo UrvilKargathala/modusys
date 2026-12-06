@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/shared/glass-dropdown";
 import { customerSortOptions, type CustomerSortOption } from "@shared/mock/pipeline";
 import { cn } from "@/lib/utils";
 

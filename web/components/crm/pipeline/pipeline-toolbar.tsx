@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/shared/glass-dropdown";
 import { pipelineStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { cn } from "@/lib/utils";
 

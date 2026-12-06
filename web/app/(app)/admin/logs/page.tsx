@@ -24,7 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/shared/glass-dropdown";
 
 type AuditRow = {
   id: string;

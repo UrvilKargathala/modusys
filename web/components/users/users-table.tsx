@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/shared/glass-dropdown";
 import { roles } from "@shared/constants/roles";
 import {
   Tooltip,
