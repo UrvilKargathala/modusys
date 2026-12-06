@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, FileText, Users, Building2 } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/glass-search";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
 import { useQuotes } from "@/lib/store/quotes-store";
@@ -11,11 +12,9 @@ import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { architectPanelStore } from "@/lib/store/architect-panel-store";
 import { fullName } from "@shared/mock/architects";
 
-const MAX_RESULTS = 5;
 
 export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?: "icon" | "row"; collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const router = useRouter();
 
   const customers = useCustomers();
@@ -35,33 +34,36 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
     return () => window.removeEventListener("keydown", handler);
   }, [variant]);
 
-  useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
-
-  const q = query.trim().toLowerCase();
   const customerName = (id: string | null) => (id ? customers.find((c) => c.id === id)?.name ?? "" : "");
 
-  const customerResults = useMemo(
-    () => (q ? customers.filter((c) => c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q)).slice(0, MAX_RESULTS) : []),
-    [customers, q]
-  );
-  const architectResults = useMemo(
-    () => (q ? architects.filter((a) => fullName(a).toLowerCase().includes(q) || a.company.toLowerCase().includes(q)).slice(0, MAX_RESULTS) : []),
-    [architects, q]
-  );
-  const quoteResults = useMemo(
-    () =>
-      q
-        ? quotes
-            .filter((quote) => quote.quoteNumber.toLowerCase().includes(q) || customerName(quote.customerId).toLowerCase().includes(q))
-            .slice(0, MAX_RESULTS)
-        : [],
+  // Liquid Glass pilot: one search field over three layers (Customers, Architects, Quotes). Typing ranks the matches.
+  const layers = useMemo<GlassSearchLayer[]>(
+    () => [
+      {
+        value: "customers",
+        label: "Customers",
+        icon: <Users />,
+        items: customers.map((c) => ({ value: c.id, label: c.name, description: c.address || undefined, keywords: c.address ? [c.address] : undefined })),
+      },
+      {
+        value: "architects",
+        label: "Architects",
+        icon: <Building2 />,
+        items: architects.map((a) => ({ value: a.id, label: fullName(a), description: a.company || undefined, keywords: a.company ? [a.company] : undefined })),
+      },
+      {
+        value: "quotes",
+        label: "Quotes",
+        icon: <FileText />,
+        items: quotes.map((q) => {
+          const name = customerName(q.customerId);
+          return { value: q.id, label: q.quoteNumber, description: name || undefined, keywords: name ? [name] : undefined };
+        }),
+      },
+    ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [quotes, customers, q]
+    [customers, architects, quotes]
   );
-
-  const hasResults = customerResults.length + architectResults.length + quoteResults.length > 0;
 
   const goToCustomer = (id: string) => {
     setOpen(false);
@@ -107,78 +109,22 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-24 max-w-lg translate-y-0 gap-0 p-0" showCloseButton={false}>
-          <div className="flex items-center gap-2 border-b border-grey-100 px-3 py-2.5">
-            <Search className="h-4 w-4 shrink-0 text-grey-400" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search customers, architects, quotes…"
-              className="w-full bg-transparent text-sm font-body text-grey-900 outline-none placeholder:text-grey-300"
-            />
-          </div>
-
-          <div className="max-h-96 overflow-y-auto p-2">
-            {!q && <p className="px-2 py-6 text-center text-sm font-body text-grey-400">Start typing to search…</p>}
-            {q && !hasResults && (
-              <p className="px-2 py-6 text-center text-sm font-body text-grey-400">No matches for &quot;{query}&quot;</p>
-            )}
-
-            {customerResults.length > 0 && (
-              <div className="mb-2">
-                <p className="px-2 py-1 text-xs font-body font-semibold uppercase tracking-wide text-grey-400">Customers</p>
-                {customerResults.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => goToCustomer(c.id)}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-light-600"
-                  >
-                    <Users className="h-4 w-4 shrink-0 text-grey-400" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-body text-grey-800">{c.name}</span>
-                    <span className="max-w-[40%] truncate text-xs font-body text-grey-400">{c.address}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {architectResults.length > 0 && (
-              <div className="mb-2">
-                <p className="px-2 py-1 text-xs font-body font-semibold uppercase tracking-wide text-grey-400">Architects</p>
-                {architectResults.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => goToArchitect(a.id)}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-light-600"
-                  >
-                    <Building2 className="h-4 w-4 shrink-0 text-grey-400" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-body text-grey-800">{fullName(a)}</span>
-                    <span className="max-w-[40%] truncate text-xs font-body text-grey-400">{a.company}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {quoteResults.length > 0 && (
-              <div>
-                <p className="px-2 py-1 text-xs font-body font-semibold uppercase tracking-wide text-grey-400">Quotes</p>
-                {quoteResults.map((quote) => (
-                  <button
-                    key={quote.id}
-                    type="button"
-                    onClick={() => goToQuote(quote.id)}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-light-600"
-                  >
-                    <FileText className="h-4 w-4 shrink-0 text-grey-400" />
-                    <span className="text-sm font-number font-medium text-grey-800">{quote.quoteNumber}</span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-body text-grey-400">{customerName(quote.customerId)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        <DialogContent className="top-24 max-w-lg translate-y-0 gap-0 border-0 bg-transparent p-0 shadow-none ring-0" showCloseButton={false}>
+          <DialogTitle className="sr-only">Search</DialogTitle>
+          <GlassSearch
+            arrive
+            label="Search"
+            placeholder="Search customers, architects, quotes…"
+            className="w-full font-body"
+            limit={15}
+            layers={layers}
+            empty={<span className="text-sm font-body text-grey-400">No matches</span>}
+            onAction={(item, layer) => {
+              if (layer.value === "customers") goToCustomer(item.value);
+              else if (layer.value === "architects") goToArchitect(item.value);
+              else goToQuote(item.value);
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>

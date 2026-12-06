@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem } from "@/components/liquid-glass/glass-dropdown-menu";
+import { GlassIconMenuTrigger } from "@/components/shared/glass-icon-menu-trigger";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { useQuotes, quotesStore } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
@@ -411,65 +413,62 @@ export default function QuotesPage() {
                               </TooltipTrigger>
                               <TooltipContent>Duplicate</TooltipContent>
                             </Tooltip>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                aria-label="Export PDF"
-                                className="rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600 hover:text-primary"
-                              >
+                            <GlassDropdownMenu>
+                              <GlassIconMenuTrigger aria-label="Export PDF">
                                 <PdfIcon className="h-4 w-4" />
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-auto min-w-52">
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "download")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                              </GlassIconMenuTrigger>
+                              <GlassDropdownMenuContent align="end" className="w-auto min-w-56 font-body text-sm">
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "download")}
+                                  className="text-sm"
                                 >
                                   <Download className="h-4 w-4 shrink-0 text-grey-400" />
                                   Download
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "print")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "print")}
+                                  className="text-sm"
                                 >
                                   <Printer className="h-4 w-4 shrink-0 text-grey-400" />
                                   Print
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "unit-wise")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "unit-wise")}
+                                  className="text-sm"
                                 >
                                   <ListOrdered className="h-4 w-4 shrink-0 text-grey-400" />
                                   Unit Wise Pricing
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "unit-details")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "unit-details")}
+                                  className="text-sm"
                                 >
                                   <LayoutList className="h-4 w-4 shrink-0 text-grey-400" />
                                   Unit Wise Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "space-pricing")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "space-pricing")}
+                                  className="text-sm"
                                 >
                                   <LayoutGrid className="h-4 w-4 shrink-0 text-grey-400" />
                                   Space Wise Pricing
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "space-details")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "space-details")}
+                                  className="text-sm"
                                 >
                                   <Layers className="h-4 w-4 shrink-0 text-grey-400" />
                                   Space Wise Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => openPdf(quote, "space-summary")}
-                                  className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "space-summary")}
+                                  className="text-sm"
                                 >
                                   <ClipboardList className="h-4 w-4 shrink-0 text-grey-400" />
                                   Space Details Summary
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                                </GlassDropdownMenuItem>
+                              </GlassDropdownMenuContent>
+                            </GlassDropdownMenu>
                             <Tooltip>
                               <TooltipTrigger
                                 aria-label="Download Manufacturing/PO/Hardware ZIP"
@@ -562,36 +561,19 @@ export default function QuotesPage() {
             </div>
             {/* Status pills only on All Quotes (Confirmed and Cancelled lists hold one status). */}
             {view === "all" && (
-            <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setStatusFilter("all")}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-body font-medium transition-colors",
-                statusFilter === "all"
-                  ? "border-primary bg-primary-transparent text-primary"
-                  : "border-grey-100 text-grey-500 hover:bg-light-600"
-              )}
-            >
-              All
-            </button>
-            {/* Only the statuses picked on a quote: Draft, Confirmed, Cancelled (All covers the rest). */}
-            {(["draft", "approved", "cancelled"] as StatusKey[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStatusFilter(key)}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-xs font-body font-medium transition-colors",
-                  statusFilter === key
-                    ? cn(statusConfig[key].bg, statusConfig[key].color, "border-current")
-                    : "border-grey-100 text-grey-500 hover:bg-light-600"
-                )}
-              >
-                {statusConfig[key].label}
-              </button>
-            ))}
-            </div>
+            <GlassTabs
+              aria-label="Filter by status"
+              size="sm"
+              value={statusFilter}
+              onValueChange={(v) => setStatusFilter(v)}
+              className="font-body"
+              highlightClassName="bg-white text-primary"
+              // Only the statuses picked on a quote: Draft, Confirmed, Cancelled (All covers the rest).
+              options={[
+                { value: "all" as StatusKey | "all", label: "All" },
+                ...(["draft", "approved", "cancelled"] as StatusKey[]).map((key) => ({ value: key as StatusKey | "all", label: statusConfig[key].label })),
+              ]}
+            />
             )}
           </div>
           {qCols.customized && (

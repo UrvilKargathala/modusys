@@ -6,7 +6,8 @@ import { Eye, PackageCheck, Copy, Download, FileText, FileSpreadsheet, ReceiptTe
 import { NewPoDialog } from "@/components/purchase-orders/new-po-dialog";
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator } from "@/components/liquid-glass/glass-dropdown-menu";
+import { GlassIconMenuTrigger } from "@/components/shared/glass-icon-menu-trigger";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PACKING_PDF_PARTS, PO_EXCEL_PARTS, PO_PDF_PARTS, partLabel } from "@/lib/purchase-order-export";
 import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-orders-store";
@@ -65,36 +66,28 @@ export function PoRowActions({ po, proforma, base, showPacking = false, viewHref
                           <TooltipContent>Packing</TooltipContent>
                         </Tooltip>
                       )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          aria-label="Download"
-                          title="Download"
-                          className="rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600 hover:text-primary"
-                        >
-                          <Download className="h-4 w-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-max min-w-72">
-                          <DropdownMenuGroup>
-                          <DropdownMenuLabel>PDF</DropdownMenuLabel>
+                      <GlassDropdownMenu>
+                        <GlassIconMenuTrigger aria-label="Download" title="Download">
+                                <Download className="h-4 w-4" />
+                              </GlassIconMenuTrigger>
+                        <GlassDropdownMenuContent align="end" className="max-h-[70vh] w-max min-w-72 overflow-y-auto font-body text-sm">
+                          <div className="px-3.5 pb-1 pt-1.5 text-xs font-semibold text-grey-400">PDF</div>
                           {(proforma ? [...PO_PDF_PARTS.filter((p) => p.key !== "full" && p.key !== "ledger" && (packingSlips || p.key !== "components")).flatMap((p) => (p.key === "components" ? [p, ...PACKING_PDF_PARTS] : p.key === "cabinets" && workOrder ? [p, { key: "work-order" as const, label: "Production Work Order" }] : [p])), { key: "cutlist" as const, label: "Cut List" }] : PO_PDF_PARTS).map((p) => (
-                            <DropdownMenuItem key={`pdf-${p.key}`} className="gap-2 whitespace-nowrap" onClick={() => window.open(`/purchase-orders/${po.id}/pdf?${[p.key === "full" ? "" : `part=${p.key}`, woQuery].filter(Boolean).join("&")}`, "_blank")}>
+                            <GlassDropdownMenuItem key={`pdf-${p.key}`} className="text-sm" onSelect={() => window.open(`/purchase-orders/${po.id}/pdf?${[p.key === "full" ? "" : `part=${p.key}`, woQuery].filter(Boolean).join("&")}`, "_blank")}>
                               <FileText className="h-4 w-4 text-grey-400" />
                               {p.key === "work-order" ? p.label : partLabel(p.label, proforma)}
-                            </DropdownMenuItem>
+                            </GlassDropdownMenuItem>
                           ))}
-                          </DropdownMenuGroup>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuGroup>
-                          <DropdownMenuLabel>Excel</DropdownMenuLabel>
+                          <GlassDropdownMenuSeparator />
+                          <div className="px-3.5 pb-1 pt-1.5 text-xs font-semibold text-grey-400">Excel</div>
                           {PO_EXCEL_PARTS.filter((p) => !proforma || p.key !== "full" && p.key !== "ledger").map((p) => (
-                            <DropdownMenuItem key={`xls-${p.key}`} className="gap-2 whitespace-nowrap" onClick={() => window.open(`/purchase-orders/${po.id}/pdf?format=excel${p.key === "full" ? "" : `&part=${p.key}`}${woQuery ? `&${woQuery}` : ""}`, "_blank")}>
+                            <GlassDropdownMenuItem key={`xls-${p.key}`} className="text-sm" onSelect={() => window.open(`/purchase-orders/${po.id}/pdf?format=excel${p.key === "full" ? "" : `&part=${p.key}`}${woQuery ? `&${woQuery}` : ""}`, "_blank")}>
                               <FileSpreadsheet className="h-4 w-4 text-grey-400" />
                               {partLabel(p.label, proforma)}
-                            </DropdownMenuItem>
+                            </GlassDropdownMenuItem>
                           ))}
-                          </DropdownMenuGroup>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                        </GlassDropdownMenuContent>
+                      </GlassDropdownMenu>
                       {!wo && (
                       <Tooltip>
                         <TooltipTrigger
@@ -132,6 +125,7 @@ export function PoRowActions({ po, proforma, base, showPacking = false, viewHref
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
+        slide="Slide to delete"
         title={wo ? wo.title ?? `Delete Work Order ${wo.no || "(no number)"}?` : `Delete ${proforma ? "proforma invoice" : "PO"} ${po.poNumber || "(no number)"}?`}
         description={wo ? wo.description ?? `Only this Work Order goes: its lines go back to Pending on ${po.poNumber || "the proforma invoice"}, which stays as it is.` : "This removes it and its lines. The quote it came from is not affected."}
         onConfirm={async () => {
