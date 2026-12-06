@@ -1,4 +1,4 @@
-import { SelectField } from "@/components/shared/select-field";
+import { GlassFilterSelect } from "@/components/shared/glass-filter-select";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@backend/server/require-user";
 import { getCurrentEmployee } from "@backend/server/current-employee";
@@ -76,29 +76,27 @@ export default async function ReportsPage({
             <>
               <label className="flex flex-col gap-1 text-xs font-body font-medium text-grey-500">
                 Department
-                <SelectField
+                <GlassFilterSelect
                   name="department"
                   defaultValue={sp.department || ""}
-                  className="h-9 rounded-md border border-grey-200 px-2 text-sm text-grey-900"
                 >
                   <option value="">All</option>
                   {departments.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
-                </SelectField>
+                </GlassFilterSelect>
               </label>
               <label className="flex flex-col gap-1 text-xs font-body font-medium text-grey-500">
                 Employee
-                <SelectField
+                <GlassFilterSelect
                   name="employeeId"
                   defaultValue={sp.employeeId || ""}
-                  className="h-9 rounded-md border border-grey-200 px-2 text-sm text-grey-900"
                 >
                   <option value="">All</option>
                   {employees.map((e) => (
                     <option key={e.id} value={e.id}>{e.name}</option>
                   ))}
-                </SelectField>
+                </GlassFilterSelect>
               </label>
             </>
           )}

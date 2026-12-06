@@ -4,12 +4,12 @@ import { istDateString } from "@shared/attendance-config";
 import { ENTRY_TYPES, TYPE_LABEL, ddmmyyyy, pickRange, totals } from "@shared/accounts";
 import { entrySheet } from "@/lib/accounts-export";
 import { DatePicker } from "@/components/shared/date-picker";
-import { SelectField } from "@/components/shared/select-field";
+import { GlassFilterSelect } from "@/components/shared/glass-filter-select";
 import { Input } from "@/components/ui/input";
 import { EntryFormDialog } from "@/components/accounts/entry-form-dialog";
 import { EntriesTable } from "@/components/accounts/entries-table";
 import { ExportButtons } from "@/components/accounts/export-buttons";
-import { APPLY_BUTTON, FILTER_FORM, FILTER_LABEL, FILTER_SELECT, PageHeader } from "@/components/accounts/page-header";
+import { APPLY_BUTTON, FILTER_FORM, FILTER_LABEL, PageHeader } from "@/components/accounts/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -59,32 +59,32 @@ export default async function AccountEntriesPage({ searchParams }: { searchParam
         <label className={FILTER_LABEL}>To<DatePicker key={to} name="to" mode="day" defaultValue={to} /></label>
         <label className={FILTER_LABEL}>
           Type
-          <SelectField key={String(type)} name="type" defaultValue={type} className={FILTER_SELECT}>
+          <GlassFilterSelect key={String(type)} name="type" defaultValue={type}>
             <option value="">All types</option>
             {ENTRY_TYPES.map((k) => <option key={k} value={k}>{TYPE_LABEL[k]}</option>)}
-          </SelectField>
+          </GlassFilterSelect>
         </label>
         <label className={FILTER_LABEL}>
           Account Head
-          <SelectField key={String(sp.head ?? "")} name="head" defaultValue={sp.head ?? ""} className={FILTER_SELECT} menuClassName="w-80">
+          <GlassFilterSelect key={String(sp.head ?? "")} name="head" defaultValue={sp.head ?? ""} menuClassName="w-80">
             <option value="">All heads</option>
             {heads.map((h) => <option key={h.id} value={h.id}>{h.name} ({TYPE_LABEL[h.type]})</option>)}
-          </SelectField>
+          </GlassFilterSelect>
         </label>
         <label className={FILTER_LABEL}>
           Payment Account
-          <SelectField key={String(sp.account ?? "")} name="account" defaultValue={sp.account ?? ""} className={FILTER_SELECT}>
+          <GlassFilterSelect key={String(sp.account ?? "")} name="account" defaultValue={sp.account ?? ""}>
             <option value="">All accounts</option>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </SelectField>
+          </GlassFilterSelect>
         </label>
         <label className={FILTER_LABEL}>
           Status
-          <SelectField key={String(status)} name="status" defaultValue={status} className={FILTER_SELECT}>
+          <GlassFilterSelect key={String(status)} name="status" defaultValue={status}>
             <option value="">Posted and cancelled</option>
             <option value="posted">Posted only</option>
             <option value="cancelled">Cancelled only</option>
-          </SelectField>
+          </GlassFilterSelect>
         </label>
         <label className={FILTER_LABEL}>
           Search

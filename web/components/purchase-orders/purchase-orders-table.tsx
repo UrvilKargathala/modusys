@@ -1,6 +1,8 @@
 "use client";
 
 import { statusConfig, type StatusKey } from "@shared/status";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
 import { purchaseTemplateStore, useOwnFactory, usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
 import { piProgress, woProgress } from "@/lib/pi-progress";
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_STYLE } from "@/lib/requirement-progress";
@@ -353,14 +355,17 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
               Reset columns
             </button>
           )}
-          <Button size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => downloadOrderTracker(orders, customers, `order-tracker${proforma ? "-proforma" : mode === "direct" ? "-direct" : ""}.xlsx`, trackerOptions())}>
-            <Download className="h-4 w-4" />
-            {proforma ? "PI" : "PO"} Tracker (XLS)
-          </Button>
-          <Button size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => printOrderTracker(orders, customers, trackerOptions())}>
-            <Download className="h-4 w-4" />
-            {proforma ? "PI" : "PO"} Tracker (PDF)
-          </Button>
+          {/* Liquid Glass: the two tracker downloads share one body of glass. */}
+          <GlassButtonGroup aria-label="Tracker downloads" size="sm" className="font-body text-[11px] font-medium text-grey-700 [&_svg]:h-3 [&_svg]:w-3">
+            <GlassButtonGroupItem className="gap-1" onClick={() => downloadOrderTracker(orders, customers, `order-tracker${proforma ? "-proforma" : mode === "direct" ? "-direct" : ""}.xlsx`, trackerOptions())}>
+              <Download />
+              {proforma ? "PI" : "PO"} Tracker (XLS)
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem className="gap-1" onClick={() => printOrderTracker(orders, customers, trackerOptions())}>
+              <Download />
+              {proforma ? "PI" : "PO"} Tracker (PDF)
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
           <div className="relative w-48">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-grey-300" />
             <input
@@ -371,10 +376,10 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
             />
           </div>
           {onNew && (
-            <Button size="sm" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={onNew}>
+            <GlassButton material="tinted" size="sm" className="bg-primary font-body text-[11px] font-semibold text-white" onClick={onNew}>
               <Plus className="h-3 w-3" />
               {proforma ? "Create Proforma Invoice" : all ? "Create" : direct ? "Create Direct Purchase Order" : "Create Purchase Order"}
-            </Button>
+            </GlassButton>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Purchase order status">

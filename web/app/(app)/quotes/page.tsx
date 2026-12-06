@@ -11,6 +11,8 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem } from "@/components/liquid-glass/glass-dropdown-menu";
 import { GlassIconMenuTrigger } from "@/components/shared/glass-icon-menu-trigger";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
 import { useQuotes, quotesStore } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
@@ -506,23 +508,26 @@ export default function QuotesPage() {
           <p className="text-sm font-body text-grey-400">{VIEWS[view].text}</p>
         </div>
         <div className="flex items-center gap-2">
-          {/* A customer's quotes from quote to packing and dispatch. */}
-          <Button type="button" size="sm" variant="outline" onClick={() => router.push("/quotes/customer-history")} className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3">
-            <History className="h-4 w-4" />
-            Customer History
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={pdfReport} disabled={filtered.length === 0} className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3">
-            <FileDown className="h-4 w-4" />
-            Quote Report
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={exportAllExcel} className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3">
-            <Download className="h-4 w-4" />
-            Export
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => importRef.current?.click()} className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3">
-            <Upload className="h-4 w-4" />
-            Import
-          </Button>
+          {/* Liquid Glass: the four side actions share one body of glass. */}
+          <GlassButtonGroup aria-label="Quote tools" size="sm" className="font-body text-xs font-medium text-grey-700 [&_svg]:h-3.5 [&_svg]:w-3.5">
+            {/* A customer's quotes from quote to packing and dispatch. */}
+            <GlassButtonGroupItem onClick={() => router.push("/quotes/customer-history")} className="gap-1.5">
+              <History />
+              Customer History
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem onClick={pdfReport} disabled={filtered.length === 0} className="gap-1.5">
+              <FileDown />
+              Quote Report
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem onClick={exportAllExcel} className="gap-1.5">
+              <Download />
+              Export
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem onClick={() => importRef.current?.click()} className="gap-1.5">
+              <Upload />
+              Import
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
           <input
             ref={importRef}
             type="file"
@@ -534,12 +539,12 @@ export default function QuotesPage() {
               e.target.value = "";
             }}
           />
-          <Link href="/quotes/new">
-            <Button type="button" size="sm" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3">
-              <Plus className="h-3 w-3" />
+          <GlassButton asChild material="tinted" size="sm" className="bg-primary font-body text-xs font-semibold text-white">
+            <Link href="/quotes/new">
+              <Plus className="h-3.5 w-3.5" />
               Create New Quote
-            </Button>
-          </Link>
+            </Link>
+          </GlassButton>
         </div>
       </div>
 
