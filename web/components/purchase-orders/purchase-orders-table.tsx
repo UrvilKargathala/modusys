@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { GlassPop as Popover, GlassPopContent as PopoverContent, GlassPopTrigger as PopoverTrigger } from "@/components/shared/glass-popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
