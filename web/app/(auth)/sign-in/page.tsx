@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Mail, Lock, Loader2, UserRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { IconInput } from "@/components/auth/icon-input";
 import { ForgotPasswordDialog } from "@/components/auth/forgot-password-dialog";
@@ -96,7 +96,13 @@ export default function SignInPage() {
           {...register("password")}
         />
 
-        <Button type="submit" size="lg" disabled={isSubmitting} className="mt-1 w-full bg-[#288AB8] font-body font-semibold hover:bg-[#2D9CCF]">
+        <GlassButton
+          type="submit"
+          material="tinted"
+          size="lg"
+          disabled={isSubmitting}
+          className="mt-1 w-full bg-[#288AB8] font-body font-semibold text-white"
+        >
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -105,7 +111,7 @@ export default function SignInPage() {
           ) : (
             "Sign In"
           )}
-        </Button>
+        </GlassButton>
 
         <button
           type="button"

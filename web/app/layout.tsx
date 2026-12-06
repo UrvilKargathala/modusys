@@ -5,6 +5,7 @@ import { Providers } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/react";
 import { PWAInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { ToastViewport } from "@/components/shared/toast-viewport";
+import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 import { AskDialogHost } from "@/components/shared/ask-dialog-host";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 
@@ -54,6 +55,7 @@ export default function RootLayout({
         <Providers>{children}</Providers>
         {/* One toast area for every page (app, sign-in, PDFs). */}
         <ToastViewport />
+        <GlassToaster />
         {/* The app's own confirm / text popups (ask.confirm, ask.text) in place of the browser's. */}
         <AskDialogHost />
         <PWAInstallPrompt />

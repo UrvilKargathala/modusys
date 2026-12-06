@@ -1,6 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { toast as glassToast } from "@ui-sdk/react/toast";
+
+// Liquid Glass pilot: toasts are drawn by <GlassToaster /> (app/layout.tsx). Set to false to go back to ToastViewport.
+const USE_GLASS_TOASTS = true;
 
 export type Toast = {
   id: string;
@@ -35,6 +39,16 @@ export const toastStore = {
     // A toast goes after 2 seconds (each has a close button) unless the caller asks for longer; one with a button to
     // press (Undo, Open) gets 4 seconds by default.
     const durationMs = options?.durationMs ?? (options?.action ? 4000 : 2000);
+    if (USE_GLASS_TOASTS) {
+      const action = options?.action;
+      glassToast({
+        title: message,
+        type: variant,
+        duration: durationMs,
+        action: action ? { label: action.label, onAction: () => action.onClick() } : undefined,
+      });
+      return;
+    }
     toasts = [...toasts, { id, message, variant, action: options?.action, durationMs }];
     emit();
     setTimeout(() => {

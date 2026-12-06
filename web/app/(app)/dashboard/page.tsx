@@ -115,21 +115,21 @@ export default function DashboardPage() {
 
       {/* KPI Row */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard
+        <KpiCard glass
           label="Total Revenue"
           value={formatInr(kpis.totalRevenue)}
           icon={IndianRupee}
           accent="success"
           trend={{ value: `${formatPercent(kpis.totalRevenueDeltaPct)} vs prev period`, positive: kpis.totalRevenueDeltaPct >= 0 }}
         />
-        <KpiCard label="Total Quotes" value={String(kpis.totalQuotes)} icon={FileText} accent="secondary" />
-        <KpiCard
+        <KpiCard glass label="Total Quotes" value={String(kpis.totalQuotes)} icon={FileText} accent="secondary" />
+        <KpiCard glass
           label="Overdue Tasks"
           value={String(convKpis.overdueTaskCount)}
           icon={AlertTriangle}
           accent={convKpis.overdueTaskCount > 0 ? "error" : "success"}
         />
-        <KpiCard label="Conversion Rate" value={`${convKpis.conversionRatePct.toFixed(1)}%`} icon={Target} accent="primary" />
+        <KpiCard glass label="Conversion Rate" value={`${convKpis.conversionRatePct.toFixed(1)}%`} icon={Target} accent="primary" />
       </div>
 
       {/* Row 1: Quote Trends (wide) + Status breakdown */}

@@ -33,6 +33,8 @@ const eslintConfig = defineConfig([
     "web/build/**",
     "web/next-env.d.ts",
     "mobile/**",
+    // Liquid Glass: third-party files copied verbatim (MIT); not edited, so not linted.
+    "web/components/liquid-glass/**",
   ]),
 ]);
 
