@@ -324,39 +324,79 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Dark theme (the moon/sun toggle in the sidebar puts .dark on <html>). The grey scale is flipped so text-grey-900 reads light,
+   surfaces become navy, light tints become dark tints. Solid brand / status colours stay as they are. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --shadcn-muted-btn: oklch(0.269 0 0);
-  --shadcn-muted-btn-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0d131b;
+  --foreground: #e6ebf0;
+  --card: #151d27;
+  --card-foreground: #e6ebf0;
+  --popover: #18212c;
+  --popover-foreground: #e6ebf0;
+  --primary: #3aa0d1;
+  --primary-foreground: #ffffff;
+  --shadcn-muted-btn: #223040;
+  --shadcn-muted-btn-foreground: #e6ebf0;
+  --muted: #1b2531;
+  --muted-foreground: #9aa6b2;
+  --accent: #1a2a38;
+  --accent-foreground: #7cc6ea;
+  --destructive: #f24d48;
+  --border: #263241;
+  --input: #2b3848;
+  --ring: #3aa0d1;
+  --table-head: #1d3445;
+  --sb-accent: #7cc6ea;
+  --page-1: #0b1018;
+  --page-2: #0e1722;
+  --page-3: #101c28;
+
+  --color-grey-900: #eef2f6;
+  --color-grey-800: #dbe2e9;
+  --color-grey-700: #c3ccd5;
+  --color-grey-600: #a9b3bd;
+  --color-grey-500: #8e99a4;
+  --color-grey-400: #75808b;
+  --color-grey-300: #56616c;
+  --color-grey-200: #3a4652;
+  --color-grey-100: #263241;
+
+  --color-light: #0d131b;
+  --color-light-900: #151d27;
+  --color-light-800: #18212c;
+  --color-light-700: #18212c;
+  --color-light-600: #1b2531;
+  --color-light-500: #202b38;
+  --color-light-400: #1b2531;
+  --color-light-300: #172029;
+  --color-light-200: #161e28;
+  --color-light-100: #151d27;
+
+  --color-grey-transparent: #1b2531;
+  --color-primary-transparent: #13293a;
+  --color-secondary-transparent: #142338;
+  --color-success-transparent: #12271d;
+  --color-warning-transparent: #2a2412;
+  --color-error-transparent: #2c1616;
+  --color-info-transparent: #13233a;
+  --color-pink-transparent: #2a1522;
+  --color-purple-transparent: #261628;
+  --color-orange-transparent: #2c1d12;
+  --color-indigo-transparent: #191b36;
+  --color-cyan-transparent: #102830;
+  --color-teal-transparent: #10282a;
+  --color-brown-transparent: #2a2016;
+  --color-light-transparent: #151d27;
+  --color-primary-100: #13293a;
+  --color-ice: #142838;
+  --color-blush: #13293a;
 }
+/* White surfaces (bg-white) become the dark card colour; text-white on coloured buttons stays white. */
+.dark .bg-white { background-color: var(--card); }
+.dark .bg-white\/50, .dark .bg-white\/55, .dark .bg-white\/60, .dark .bg-white\/65, .dark .bg-white\/70, .dark .bg-white\/75, .dark .bg-white\/80, .dark .bg-white\/85, .dark .bg-white\/90, .dark .bg-white\/95 { background-color: color-mix(in srgb, var(--card) 82%, transparent); }
+.dark .from-white { --tw-gradient-from: var(--card); }
+.dark .via-white { --tw-gradient-via: var(--card); }
 
 @layer base {
   * {
@@ -900,6 +940,13 @@
 }
 /* Fields stay readable: a lighter frost. */
 .glass-app :is(input, select, textarea):not([type="checkbox"], [type="radio"], [class*="bg-[#"]) { background-color: rgb(255 255 255 / 0.65); }
+/* Dark theme: the same frosted panels in dark glass, and dark fields. */
+.dark .glass-app :is(.rounded-xl, .rounded-2xl, .rounded-lg):is(.bg-white, .bg-card):not(input, select, textarea, button, td, th, tr) {
+  background-color: rgb(21 29 39 / 0.72);
+  border-color: rgb(255 255 255 / 0.07);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.dark .glass-app :is(input, select, textarea):not([type="checkbox"], [type="radio"], [class*="bg-[#"]) { background-color: rgb(27 37 49 / 0.85); color: var(--color-grey-900); }
 /* Material Details tables: Cyan 100 heading row. */
 .po-dense.finish-table thead,
 .po-dense.finish-table thead th { background-color: var(--table-head); color: var(--color-grey-900); }
@@ -958,4 +1005,42 @@ table.col-fixed td, table.col-fixed th { overflow: hidden; text-overflow: ellips
   .accounts-print tr {
     break-inside: avoid;
   }
+}
+
+/* Motion (dashboard refresh): bars grow in, cards rise in, chart columns grow up. Off for people who ask for less motion. */
+@keyframes bar-grow { from { transform: scaleX(0); } }
+.bar-grow { transform-origin: left center; animation: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes col-grow { from { transform: scaleY(0); } }
+.col-grow { transform-origin: bottom center; animation: col-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+.rise-in { animation: rise-in 0.5s ease-out both; }
+@keyframes gauge-sweep { from { stroke-dashoffset: var(--gauge-len); } }
+.gauge-sweep { animation: gauge-sweep 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes flow-dash { to { stroke-dashoffset: -16; } }
+.flow-dash { animation: flow-dash 1.2s linear infinite; }
+/* Page-open motion (every page): the page's title glides in from the left; its top-level blocks, and the
+   cards inside its grids, fade and rise in one after another (about 70 ms apart, capped so long pages don't wait). */
+@keyframes page-title-in { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes page-block-in { from { opacity: 0; transform: translateY(12px); } }
+.page-enter h1 { animation: page-title-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.page-enter > * > *,
+.page-enter > * > .grid > *,
+.page-enter > * > * > .grid > * {
+  animation: page-block-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 70ms);
+}
+.page-enter > * > :nth-child(1), .page-enter :is(.grid) > :nth-child(1) { --i: 0; }
+.page-enter > * > :nth-child(2), .page-enter :is(.grid) > :nth-child(2) { --i: 1; }
+.page-enter > * > :nth-child(3), .page-enter :is(.grid) > :nth-child(3) { --i: 2; }
+.page-enter > * > :nth-child(4), .page-enter :is(.grid) > :nth-child(4) { --i: 3; }
+.page-enter > * > :nth-child(5), .page-enter :is(.grid) > :nth-child(5) { --i: 4; }
+.page-enter > * > :nth-child(6), .page-enter :is(.grid) > :nth-child(6) { --i: 5; }
+.page-enter > * > :nth-child(7), .page-enter :is(.grid) > :nth-child(7) { --i: 6; }
+.page-enter > * > :nth-child(n + 8), .page-enter :is(.grid) > :nth-child(n + 8) { --i: 7; }
+/* Grid cards start a little after the block that holds them. */
+.page-enter > * > * > .grid > *, .page-enter > * > .grid > * { animation-delay: calc((min(var(--i, 0), 8) + 1) * 70ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow, .col-grow, .rise-in, .gauge-sweep, .flow-dash,
+  .page-enter h1, .page-enter > * > *, .page-enter > * > .grid > *, .page-enter > * > * > .grid > * { animation: none; }
 }

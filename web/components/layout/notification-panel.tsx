@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { notificationPanelStore, useNotificationPanelOpen } from "@/lib/store/notification-panel-store";
 import { Bell, Check, CheckCheck, BellOff, type LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -99,6 +99,22 @@ function Group({ label, rows, onOpen }: { label: string; rows: NotificationRow[]
   );
 }
 
+// The app has two bells: the sidebar's (desktop, lg and up) and the top bar's (phones/tablets). They share one
+// "open" switch, so only the bell that is on screen may open or close the panel; otherwise the hidden one's
+// popover takes the click as "outside" and shuts the panel straight away.
+const DESKTOP = "(min-width: 1024px)";
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(DESKTOP);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => false
+  );
+}
+
 export function NotificationPanel({
   rows,
   onMarkAllRead,
@@ -109,8 +125,12 @@ export function NotificationPanel({
   // In the sidebar the panel opens to the right of the bell.
   inSidebar?: boolean;
 }) {
-  const open = useNotificationPanelOpen();
-  const setOpen = notificationPanelStore.set;
+  const isDesktop = useIsDesktop();
+  const onScreen = inSidebar === isDesktop;
+  const open = useNotificationPanelOpen() && onScreen;
+  const setOpen = (next: boolean) => {
+    if (onScreen) notificationPanelStore.set(next);
+  };
   const [tab, setTab] = useState<"all" | "unread">("all");
   const unreadCount = rows.filter((r) => r.unread).length;
   const shown = tab === "unread" ? rows.filter((r) => r.unread) : rows;
@@ -124,7 +144,7 @@ export function NotificationPanel({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-        className={inSidebar ? "relative flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10" : "relative flex h-9 w-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-100"}
+        className={inSidebar ? "relative flex h-9 w-9 items-center justify-center rounded-full text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900" : "relative flex h-9 w-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-100"}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (

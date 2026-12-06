@@ -198,7 +198,7 @@ export function UsersTable({
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       aria-label={`Actions for ${u.name}`}
-                      className="rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600 hover:text-primary"
+                      className="rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600! hover:text-primary"
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </DropdownMenuTrigger>

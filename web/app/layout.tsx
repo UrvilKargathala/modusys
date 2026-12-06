@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import "./globals.css";
 import { fontClassName, fontStyle } from "./app-fonts";
 import { Providers } from "@/components/providers";
@@ -50,7 +51,12 @@ export default function RootLayout({
       lang="en"
       className={`${fontClassName} h-full antialiased`}
       style={fontStyle}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Dark theme before first paint (see lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col font-body">
         <Providers>{children}</Providers>
         {/* One toast area for every page (app, sign-in, PDFs). */}

@@ -12,7 +12,6 @@ import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem } fr
 import { GlassIconMenuTrigger } from "@/components/shared/glass-icon-menu-trigger";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
 import { useQuotes, quotesStore } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
@@ -508,26 +507,25 @@ export default function QuotesPage() {
           <p className="text-sm font-body text-grey-400">{VIEWS[view].text}</p>
         </div>
         <div className="flex items-center gap-2">
-          {/* Liquid Glass: the four side actions share one body of glass. */}
-          <GlassButtonGroup aria-label="Quote tools" size="sm" className="font-body text-xs font-medium text-grey-700 [&_svg]:h-3.5 [&_svg]:w-3.5">
+                    <div className="flex items-center gap-2">
             {/* A customer's quotes from quote to packing and dispatch. */}
-            <GlassButtonGroupItem onClick={() => router.push("/quotes/customer-history")} className="gap-1.5">
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => router.push("/quotes/customer-history")}>
               <History />
               Customer History
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem onClick={pdfReport} disabled={filtered.length === 0} className="gap-1.5">
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={pdfReport} disabled={filtered.length === 0}>
               <FileDown />
               Quote Report
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem onClick={exportAllExcel} className="gap-1.5">
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={exportAllExcel}>
               <Download />
               Export
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem onClick={() => importRef.current?.click()} className="gap-1.5">
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => importRef.current?.click()}>
               <Upload />
               Import
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
+            </Button>
+          </div>
           <input
             ref={importRef}
             type="file"

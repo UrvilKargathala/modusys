@@ -46,7 +46,7 @@ export function UpcomingTasksPanel({
               const overdue = !task.completed && isOverdue(task.dueDate);
               const due = formatDueDate(task.dueDate);
               return (
-                <li key={task.id} className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-3 hover:bg-light-600">
+                <li key={task.id} className={cn("-mx-2 flex items-start gap-3 rounded-lg px-2 py-3", overdue ? "my-0.5 bg-error-transparent ring-1 ring-error-200 hover:bg-error-100" : "hover:bg-light-600")}>
                   <button
                     type="button"
                     onClick={() => tasksStore.toggleComplete(task.id)}

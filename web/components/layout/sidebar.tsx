@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Contact, Download, DraftingCompass, Factory, FileText, IndianRupee, KeyRound, Landmark, LogOut, UserRound, ScanLine, ShoppingCart, UserCog, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, AlertTriangle, Moon, Sun, Contact, Download, DraftingCompass, Factory, FileText, IndianRupee, KeyRound, Landmark, LogOut, UserRound, ScanLine, ShoppingCart, UserCog, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
 import { MOCK_CREDITS_BALANCE, MOCK_CREDITS_TOTAL } from "@shared/mock/credits";
@@ -19,6 +19,9 @@ import { GlobalSearch } from "@/components/layout/global-search";
 import { NotificationPanel } from "@/components/layout/notification-panel";
 import { BrandLogo, BrandSymbol } from "@/components/shared/brand-logo";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
+import { useNavAttention, badgeFor } from "@/lib/nav-badges";
+import { useTheme } from "@/lib/theme";
+import { NavPill } from "@/components/layout/nav-pill";
 
 // The desktop navigation: a left sidebar that collapses to icons and expands again. Groups (the order stages, Masters, Attendance, Admin) open
 // as a list when expanded, and as a pop-out menu beside the icon when collapsed. The mobile bottom bar is separate.
@@ -51,13 +54,16 @@ export function Sidebar() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  const toggle = () =>
+  const toggle = () => {
+    // Start the menu from the top after collapsing/expanding (the active page is then scrolled into view).
+    requestAnimationFrame(() => document.querySelector("aside nav")?.scrollTo({ top: 0 }));
     setCollapsed((c) => {
       try {
         localStorage.setItem(STORAGE_KEY, c ? "0" : "1");
       } catch {}
       return !c;
     });
+  };
 
   const isActive = (href: string) => navActive(pathname, navigationItems.find((i) => i.href === href) ?? { href });
   const visible = navigationItems.filter((i) => canSeeNav(i, user.role, ownFactory));
@@ -86,29 +92,51 @@ export function Sidebar() {
     await signOut();
     router.push("/sign-in");
   };
-  // MAIN holds the page links and the order stage / Masters groups; SETTINGS holds Attendance, Payroll and Admin.
-  const isSettings = (e: Entry) => e.kind === "group" && ["Attendance", "Payroll", "Admin"].includes(e.label);
-  const main = entries.filter((e) => !isSettings(e));
-  const settings = entries.filter(isSettings);
+  // Sections, each under a small heading: Overview (Dashboard, CRM), Orders (quotes to dispatch), Records (masters, accounts,
+  // templates) and Team (attendance, payroll, admin).
+  const entryKey = (e: Entry) => (e.kind === "link" ? e.item.label : e.label);
+  const SECTION_OF: Record<string, string> = {
+    Dashboard: "Overview", CRM: "Overview",
+    Quotes: "Orders", Purchase: "Orders", "Production Planning": "Orders", "Manufacturing & Dispatch": "Orders",
+    Masters: "Records", Accounts: "Records", Templates: "Records",
+    Attendance: "Team", Payroll: "Team", Admin: "Team",
+  };
+  const sections = ["Overview", "Orders", "Records", "Team"].map((name) => ({ name, entries: entries.filter((e) => (SECTION_OF[entryKey(e)] ?? "Records") === name) })).filter((x) => x.entries.length);
 
-  // A light card: the active page is a soft grey pill with darker text, the rest are plain grey.
+  // Counts that need attention: overdue tasks on CRM, drafts on Draft Quotes, pending POs on Purchase Orders.
+  const attention = useNavAttention();
+  const [theme, toggleTheme] = useTheme();
+  const entryBadge = (e: Entry) => (e.kind === "link" ? badgeFor(e.item.href, attention) : e.items.reduce((n, m) => n + badgeFor(m.href, attention), 0));
+  const badge = (n: number, onActive = false) =>
+    n > 0 ? (
+      <span className={cn("ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-number font-semibold", onActive ? "bg-white text-orange" : "bg-orange text-white")}>
+        {n > 99 ? "99+" : n}
+      </span>
+    ) : null;
+  // Collapsed: a small orange dot on the icon instead of the number.
+  const dotOn = (n: number) => (n > 0 ? <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-orange ring-2 ring-card" /> : null);
+
+  // A light card: the active page is a bold blue pill with white text, the rest are plain grey.
   const row = (active: boolean) =>
     cn(
-      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-body transition-colors",
-      active ? "relative bg-white/15 font-semibold text-white before:absolute before:left-0 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-[var(--sb-accent)]" : "font-medium text-white/85 hover:bg-white/10",
-      collapsed && "justify-center px-0"
+      // The blue pill behind the active row is one shared element (NavPill) that slides between rows; the text turns
+      // white just after it arrives.
+      "relative z-[1] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-body transition-colors duration-200",
+      active ? "font-semibold text-white delay-100" : "font-medium text-grey-600 hover:bg-light-600 hover:text-grey-900",
+      collapsed && "justify-center px-0 py-[7px]"
     );
 
   const label = (text: string) =>
-    collapsed ? <div className="my-1 h-px" /> : <p className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">{text}</p>;
+    collapsed ? <div className="mx-3 my-1 h-px bg-grey-100" /> : <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-grey-400">{text}</p>;
 
   const renderEntry = (e: Entry) => {
     if (e.kind === "link") {
       const Icon = e.item.icon;
       return (
-        <Link key={e.item.href} href={e.item.href} title={collapsed ? e.item.label : undefined} className={row(isActive(e.item.href))}>
+        <Link key={e.item.href} href={e.item.href} title={collapsed ? e.item.label : undefined} data-nav-active={isActive(e.item.href) || undefined} className={row(isActive(e.item.href))}>
           <Icon className="h-[18px] w-[18px] shrink-0" />
           {!collapsed && <span className="truncate">{e.item.label}</span>}
+          {collapsed ? dotOn(entryBadge(e)) : badge(entryBadge(e), isActive(e.item.href))}
         </Link>
       );
     }
@@ -118,14 +146,16 @@ export function Sidebar() {
     if (collapsed) {
       return (
         <DropdownMenu key={e.label}>
-          <DropdownMenuTrigger title={e.label} className={row(groupActive)}>
+          <DropdownMenuTrigger title={e.label} data-nav-active={groupActive || undefined} className={row(groupActive)}>
             <Icon className="h-[18px] w-[18px] shrink-0" />
+            {dotOn(entryBadge(e))}
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" className="w-max min-w-52 rounded-xl">
             {e.items.map((m) => (
               <DropdownMenuItem key={m.href} render={<Link href={m.href} />} className={cn("flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm font-medium", isActive(m.href) && "bg-primary text-white hover:bg-primary hover:text-white focus:bg-primary focus:text-white")}>
                 <m.icon className={cn("h-4 w-4 shrink-0", isActive(m.href) ? "text-white" : "text-grey-400")} />
                 {m.label}
+                {badge(badgeFor(m.href, attention), isActive(m.href))}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -138,19 +168,21 @@ export function Sidebar() {
         <button type="button" onClick={() =>
             // Only one group stays open: opening a group closes the others.
             setChoice({ label: open ? null : e.label, path: pathname })
-          } aria-expanded={open} className={cn(row(open), "w-full")}>
+          } aria-expanded={open} data-nav-active={(groupActive && !open) || undefined} className={cn(row(groupActive && !open), "w-full", open && !groupActive && "bg-light-600 text-grey-900", open && groupActive && "bg-primary-transparent font-semibold text-primary")}>
           <Icon className="h-[18px] w-[18px] shrink-0" />
           <span className="flex flex-1 items-center gap-1.5 truncate text-left">
             {e.label}
             {dot}
           </span>
-          <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
+          {!open && badge(entryBadge(e), groupActive)}
+          <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && (
-          <div className="ml-[22px] flex flex-col gap-0.5 border-l border-white/20 pl-4">
+          <div className="sidebar-sub ml-[22px] flex flex-col gap-0.5 border-l border-grey-100 pl-3">
             {e.items.map((m) => (
-              <Link key={m.href} href={m.href} className={cn("rounded-md px-2 py-1.5 text-[13px] font-body transition-colors", isActive(m.href) ? "font-semibold text-white" : "font-medium text-white/70 hover:text-white")}>
-                {m.label}
+              <Link key={m.href} href={m.href} data-nav-active={isActive(m.href) || undefined} className={cn("relative z-[1] flex items-center rounded-lg px-2 py-1.5 text-[13px] font-body transition-colors duration-200", isActive(m.href) ? "font-semibold text-white delay-100" : "font-medium text-grey-500 hover:bg-light-600 hover:text-grey-900")}>
+                <span className="truncate">{m.label}</span>
+                {badge(badgeFor(m.href, attention), isActive(m.href))}
               </Link>
             ))}
           </div>
@@ -160,7 +192,8 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={cn("relative z-10 hidden shrink-0 flex-col border-r border-white/30 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--sb-1)_90%,transparent),color-mix(in_srgb,var(--sb-2)_80%,transparent)_50%,color-mix(in_srgb,var(--sb-3)_70%,transparent))] text-white shadow-[8px_0_32px_rgb(40_138_184/0.18)] backdrop-blur-2xl transition-[width] duration-200 lg:flex", collapsed ? "w-[60px]" : "w-56")}>
+    // A light floating card on the left, with a gap around it.
+    <aside className={cn("relative z-10 my-3 ml-3 hidden shrink-0 flex-col rounded-2xl border border-grey-100 bg-card/95 text-grey-700 shadow-[0_8px_30px_rgb(24_38_52/0.07)] backdrop-blur-xl transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[68px]" : "w-60")}>
       <button
         type="button"
         onClick={toggle}
@@ -171,60 +204,99 @@ export function Sidebar() {
         {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
       </button>
 
-      <div className={cn("flex items-center px-3 pt-3", collapsed ? "flex-col gap-2" : "justify-between")}>
+      <div className={cn("flex items-center px-3 pt-3", collapsed ? "flex-col gap-2" : "justify-between pr-5")}>
         <Link href="/dashboard" className="flex items-center gap-2 px-1" aria-label="Modusys">
-          {collapsed ? <BrandSymbol className="h-7 text-white" /> : <BrandLogo className="h-6 text-white" />}
+          {collapsed ? <BrandSymbol className="h-7 text-primary" /> : <BrandLogo className="h-6 text-grey-900" />}
         </Link>
-        <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} inSidebar />
+        <div className={cn("flex items-center", collapsed && "flex-col")}>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            title={theme === "dark" ? "Light theme" : "Dark theme"}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+          <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} inSidebar />
+        </div>
       </div>
       <div className="px-2 pb-1 pt-3">
         <GlobalSearch variant="row" collapsed={collapsed} />
+        {/* Alert pill: overdue tasks, straight to the CRM task list. */}
+        {attention.overdueTasks > 0 && (
+          <Link
+            href="/crm?tab=tasks"
+            title={`${attention.overdueTasks} overdue task${attention.overdueTasks === 1 ? "" : "s"}`}
+            className={cn(
+              "mt-2 flex items-center gap-2 rounded-full bg-orange text-xs font-body font-semibold text-white shadow-[0_6px_16px_-6px_rgb(224_79_22/0.7)] transition-transform duration-200 hover:-translate-y-0.5",
+              collapsed ? "mx-auto h-9 w-9 justify-center" : "px-3 py-1.5"
+            )}
+          >
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+            </span>
+            {!collapsed && (
+              <>
+                <span className="flex-1 truncate">
+                  {attention.overdueTasks} overdue task{attention.overdueTasks === 1 ? "" : "s"}
+                </span>
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              </>
+            )}
+          </Link>
+        )}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
-        {label("Main")}
-        {main.map(renderEntry)}
-        {settings.length > 0 && label("Settings")}
-        {settings.map(renderEntry)}
+      <nav className="relative flex flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2">
+        <NavPill watch={`${pathname}|${collapsed}|${choice?.label ?? ""}|${choice?.path ?? ""}`} />
+        {sections.map((sec) => (
+          <div key={sec.name} className="flex flex-col gap-0.5">
+            {label(sec.name)}
+            {sec.entries.map(renderEntry)}
+          </div>
+        ))}
       </nav>
 
       <div className="flex flex-col gap-1 p-2">
-        {/* Credits left, as a bar against the total. Red when under 20%. */}
+        {/* Credits left: a dark card with the balance and a bar against the total. Red bar when under 20%. */}
         {(() => {
           const pct = Math.max(0, Math.min(100, (MOCK_CREDITS_BALANCE / MOCK_CREDITS_TOTAL) * 100));
           const low = pct < 20;
           return collapsed ? (
-            <div title={`Credits: ${formatInr(MOCK_CREDITS_BALANCE)} of ${formatInr(MOCK_CREDITS_TOTAL)}`} className={cn("flex justify-center py-1", low ? "text-error-400" : "text-white/80")}>
-              <Wallet className="h-5 w-5" />
-            </div>
+            <Link href="/credits" title={`Credits: ${formatInr(MOCK_CREDITS_BALANCE)} of ${formatInr(MOCK_CREDITS_TOTAL)}`} className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#182634] text-white dark:bg-[#22344a]">
+              <Wallet className={cn("h-[18px] w-[18px]", low && "text-error-400")} />
+            </Link>
           ) : (
-            <div className="flex flex-col gap-1.5 rounded-lg border border-white/25 bg-[color-mix(in_srgb,var(--sb-1)_50%,transparent)] px-3 py-2 backdrop-blur-md">
-              <div className="flex items-center justify-between text-xs font-body text-white/80">
-                <span className="inline-flex items-center gap-1.5 font-semibold"><Wallet className="h-3.5 w-3.5" />Credits</span>
-                <span className="font-number font-semibold text-white">{formatInr(MOCK_CREDITS_BALANCE)}</span>
+            <Link href="/credits" className="flex flex-col gap-2 rounded-xl bg-[#182634] px-3.5 py-3 text-white dark:bg-[#22344a] transition-transform duration-200 hover:-translate-y-0.5">
+              <div className="flex items-center justify-between text-[11px] font-body text-white/60">
+                <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />Credits</span>
+                <span>{Math.round(pct)}% left</span>
               </div>
-              <div role="progressbar" aria-valuemin={0} aria-valuemax={MOCK_CREDITS_TOTAL} aria-valuenow={MOCK_CREDITS_BALANCE} aria-label="Credits left" className="h-1.5 overflow-hidden rounded-full bg-white/20">
-                <div className={cn("h-full rounded-full", low ? "bg-error" : "bg-[var(--sb-accent)]")} style={{ width: `${pct}%` }} />
+              <span className="font-number text-xl font-semibold leading-none tracking-tight">{formatInr(MOCK_CREDITS_BALANCE)}</span>
+              <div role="progressbar" aria-valuemin={0} aria-valuemax={MOCK_CREDITS_TOTAL} aria-valuenow={MOCK_CREDITS_BALANCE} aria-label="Credits left" className="h-1.5 overflow-hidden rounded-full bg-white/15">
+                <div className={cn("bar-grow h-full rounded-full", low ? "bg-error" : "bg-[var(--sb-accent)]")} style={{ width: `${pct}%` }} />
               </div>
-              <span className="text-[11px] font-body text-white/60">of <span className="font-number">{formatInr(MOCK_CREDITS_TOTAL)}</span></span>
-            </div>
+              <span className="text-[11px] font-body text-white/50">of <span className="font-number">{formatInr(MOCK_CREDITS_TOTAL)}</span></span>
+            </Link>
           );
         })()}
         {/* The signed-in user: name and role, with Change Password, Install App and Sign out in its menu. */}
         <DropdownMenu>
-          <DropdownMenuTrigger title={collapsed ? user.name || "Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-lg border border-white/25 bg-[color-mix(in_srgb,var(--sb-1)_50%,transparent)] p-2 text-left backdrop-blur-md transition-colors hover:bg-[color-mix(in_srgb,var(--sb-1)_70%,transparent)]", collapsed && "justify-center bg-transparent p-1")}>
+          <DropdownMenuTrigger title={collapsed ? user.name || "Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 p-2 text-left transition-colors hover:bg-light-500", collapsed && "justify-center border-transparent bg-transparent p-1")}>
             <Avatar className="h-8 w-8 shrink-0">
-              <AvatarFallback className="bg-white/15 text-white">
+              <AvatarFallback className="bg-primary-transparent text-primary">
                 <UserRound className="h-4 w-4" />
               </AvatarFallback>
             </Avatar>
             {!collapsed && (
               <>
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span className="truncate text-sm font-body font-semibold text-white">{user.name || "Not signed in"}</span>
-                  <span className="truncate text-xs font-body text-white/70">{roleLabel}</span>
+                  <span className="truncate text-sm font-body font-semibold text-grey-900">{user.name || "Not signed in"}</span>
+                  <span className="truncate text-xs font-body text-grey-500">{roleLabel}</span>
                 </span>
-                <ChevronUp className="h-4 w-4 shrink-0 text-white/60" />
+                <ChevronUp className="h-4 w-4 shrink-0 text-grey-400" />
               </>
             )}
           </DropdownMenuTrigger>
@@ -245,7 +317,7 @@ export function Sidebar() {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <button type="button" onClick={handleSignOut} title={collapsed ? "Logout Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-body font-medium text-white transition-colors hover:bg-white/10", collapsed && "justify-center px-0")}>
+        <button type="button" onClick={handleSignOut} title={collapsed ? "Logout Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-body font-medium text-grey-600 transition-colors hover:bg-error-transparent hover:text-error", collapsed && "justify-center px-0")}>
           <LogOut className="h-[18px] w-[18px] shrink-0" />
           {!collapsed && "Logout Account"}
         </button>

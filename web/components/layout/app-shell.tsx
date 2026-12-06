@@ -9,6 +9,7 @@ import { AuthGuard } from "@/components/layout/auth-guard";
 import { ResizableTables } from "@/components/layout/resizable-tables";
 import { PaletteApplier } from "@/components/layout/palette-applier";
 import { NoNumberArrows } from "@/components/layout/no-number-arrows";
+import { PageEnter } from "@/components/layout/page-enter";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -23,7 +24,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopNavbar />
-          <main className="flex-1 overflow-auto p-4 pb-20 lg:p-6 lg:pb-6">{children}</main>
+          <main className="flex-1 overflow-auto p-4 pb-20 lg:p-6 lg:pb-6">
+            <PageEnter>{children}</PageEnter>
+          </main>
         </div>
         <MobileBottomNav />
         <TaskPanel />

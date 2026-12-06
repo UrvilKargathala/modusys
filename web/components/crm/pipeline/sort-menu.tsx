@@ -30,7 +30,7 @@ export function SortMenu({
         aria-label={`Sort: ${activeLabel}`}
         title={`Sort: ${activeLabel}`}
         className={cn(
-          "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-grey-100 text-grey-500 transition-colors hover:bg-light-600 hover:text-grey-900",
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border! border-grey-100! text-grey-500 transition-colors hover:bg-light-600! hover:text-grey-900",
           className
         )}
       >

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { IndianRupee } from "lucide-react";
 import { DashboardPanel } from "@/components/dashboard/dashboard-panel";
-import { LollipopChart } from "@/components/charts/lollipop-chart";
+import { PillBars } from "@/components/charts/pill-bars";
 import { compactInr } from "@/components/charts/chart-theme";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
@@ -25,7 +25,7 @@ export function RevenueByMonthPanel({ range }: { range: DateRange }) {
 
   return (
     <DashboardPanel icon={IndianRupee} title="Revenue by Month" className="h-auto" bodyClassName="py-5">
-      <LollipopChart data={data} format={compactInr} />
+      <PillBars data={data} format={compactInr} />
     </DashboardPanel>
   );
 }

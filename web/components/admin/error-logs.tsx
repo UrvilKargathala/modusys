@@ -115,7 +115,7 @@ export function ErrorLogs() {
           />
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-body text-grey-700 hover:bg-light-600">
+          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border! border-input! bg-card! px-3 text-sm font-body text-grey-700 hover:bg-light-600!">
             {STATUS_LABELS[status]}
             <ChevronDown className="h-3.5 w-3.5" />
           </DropdownMenuTrigger>

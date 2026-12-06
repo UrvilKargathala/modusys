@@ -355,7 +355,7 @@ function AdminLogsContent() {
         </div>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-body text-grey-700 hover:bg-light-600">
+          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border! border-input! bg-card! px-3 text-sm font-body text-grey-700 hover:bg-light-600!">
             {actorFilter ? users.find((u) => u.id === actorFilter)?.name ?? "User" : "Anyone"}
             <ChevronDown className="h-3.5 w-3.5" />
           </DropdownMenuTrigger>
@@ -372,7 +372,7 @@ function AdminLogsContent() {
         </DropdownMenu>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-body text-grey-700 hover:bg-light-600">
+          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border! border-input! bg-card! px-3 text-sm font-body text-grey-700 hover:bg-light-600!">
             {actionFilter ? (ACTION_LABELS[actionFilter] ?? actionFilter) : "All actions"}
             <ChevronDown className="h-3.5 w-3.5" />
           </DropdownMenuTrigger>
@@ -393,7 +393,7 @@ function AdminLogsContent() {
         </DropdownMenu>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-body text-grey-700 hover:bg-light-600">
+          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border! border-input! bg-card! px-3 text-sm font-body text-grey-700 hover:bg-light-600!">
             {datePreset === "7d" ? "Last 7 days" : datePreset === "30d" ? "Last 30 days" : "Custom range"}
             <ChevronDown className="h-3.5 w-3.5" />
           </DropdownMenuTrigger>
@@ -413,7 +413,7 @@ function AdminLogsContent() {
         )}
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-body text-grey-700 hover:bg-light-600">
+          <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-md border! border-input! bg-card! px-3 text-sm font-body text-grey-700 hover:bg-light-600!">
             {resultFilter === "FAILURE" ? "Failed" : resultFilter === "SUCCESS" ? "Success" : "All results"}
             <ChevronDown className="h-3.5 w-3.5" />
           </DropdownMenuTrigger>

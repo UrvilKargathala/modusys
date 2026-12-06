@@ -3,7 +3,6 @@
 import { statusConfig, type StatusKey } from "@shared/status";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
-import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
 import { purchaseTemplateStore, useOwnFactory, usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
 import { piProgress, woProgress } from "@/lib/pi-progress";
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_STYLE } from "@/lib/requirement-progress";
@@ -332,7 +331,7 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
       <div className="flex flex-col items-start gap-1.5 py-1">
         <div className="flex flex-wrap items-center justify-end gap-1.5 self-end">
           <Popover>
-            <PopoverTrigger className="flex h-6 items-center gap-1 rounded-md border border-grey-100 bg-card px-2 text-[11px] font-body text-grey-900 hover:bg-light-600">
+            <PopoverTrigger className="flex h-6 items-center gap-1 rounded-md border! border-grey-100! bg-card! px-2 text-[11px] font-body text-grey-900 hover:bg-light-600!">
               <Columns3 className="h-3 w-3" />
               Columns{extraShown.length ? ` (+${extraShown.filter((k) => extraCols.some((c) => c.key === k)).length})` : ""}
             </PopoverTrigger>
@@ -356,17 +355,16 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
               Reset columns
             </button>
           )}
-          {/* Liquid Glass: the two tracker downloads share one body of glass. */}
-          <GlassButtonGroup aria-label="Tracker downloads" size="sm" className="font-body text-[11px] font-medium text-grey-700 [&_svg]:h-3 [&_svg]:w-3">
-            <GlassButtonGroupItem className="gap-1" onClick={() => downloadOrderTracker(orders, customers, `order-tracker${proforma ? "-proforma" : mode === "direct" ? "-direct" : ""}.xlsx`, trackerOptions())}>
+                    <div className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => downloadOrderTracker(orders, customers, `order-tracker${proforma ? "-proforma" : mode === "direct" ? "-direct" : ""}.xlsx`, trackerOptions())}>
               <Download />
               {proforma ? "PI" : "PO"} Tracker (XLS)
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem className="gap-1" onClick={() => printOrderTracker(orders, customers, trackerOptions())}>
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => printOrderTracker(orders, customers, trackerOptions())}>
               <Download />
               {proforma ? "PI" : "PO"} Tracker (PDF)
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
+            </Button>
+          </div>
           <div className="relative w-48">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-grey-300" />
             <input

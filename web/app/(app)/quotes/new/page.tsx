@@ -331,13 +331,14 @@ function CreateQuotePage() {
           )}
         </div>
 
-        {/* View mode: block editing but keep collapse/expand toggles clickable
-            so users can still explore units, cabinets, and group sections.
-            Every panel stays mounted (just hidden) so nothing loses its state when switching tabs. */}
+        {/* View mode: block editing but keep the controls that only change what is shown clickable: collapse/expand,
+            the Units view tabs (All Units, Carcass, Shutter, Other Panel, Hardware, Merge Hardware, Rate Pending) and
+            the line search box. Every panel stays mounted (just hidden) so nothing loses its state when switching tabs. */}
         <div
           className={cn(
             "px-2 py-2",
-            readonly && "pointer-events-none [&_button[aria-label^='Collapse'],&_button[aria-label^='Expand']]:pointer-events-auto"
+            readonly &&
+              "pointer-events-none [&_button[aria-label^='Collapse'],&_button[aria-label^='Expand'],&_[role=tab],&_input[aria-label^=Search]]:pointer-events-auto"
           )}
         >
           <div role="tabpanel" className={cn("flex-col gap-5", tab === "items" ? "flex" : "hidden")}>
