@@ -2,6 +2,7 @@
 
 import { statusConfig, type StatusKey } from "@shared/status";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
 import { purchaseTemplateStore, useOwnFactory, usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
 import { piProgress, woProgress } from "@/lib/pi-progress";
@@ -382,24 +383,25 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
             </GlassButton>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Purchase order status">
-          {/* Proforma: Packing has its own tab on the page, so no Packing pill here (its invoices still show under All Invoices). */}
-          {(proforma ? ["all", ...statuses.filter((st) => st.toLowerCase() !== "packing" && st !== "in-production")] : all ? ["all", ...listed] : listed).map((st) => (
-            <button
-              key={st}
-              type="button"
-              role="tab"
-              aria-selected={status === st}
-              onClick={() => setStatus(st)}
-              className={cn(
-                "shrink-0 whitespace-nowrap rounded-full border px-3 py-0.5 text-xs font-body font-medium transition-colors",
-                status === st ? "border-primary bg-primary-transparent text-primary" : "border-grey-100 bg-card text-grey-600 hover:bg-light-600"
-              )}
-            >
-              {st === "all" ? (proforma ? "All Invoices" : "All") : poStatusLabel(st)} <span className="font-number">({st === "all" ? orders.filter((o) => !quoteId || o.quoteId === quoteId).length : count(st)})</span>
-            </button>
-          ))}
-        </div>
+        {/* Liquid Glass: the status pills are glass tabs; the selection slides as a lens. */}
+        <GlassTabs
+          aria-label="Purchase order status"
+          size="sm"
+          value={status}
+          onValueChange={(st) => setStatus(st)}
+          className="max-w-full flex-wrap font-body"
+          highlightClassName="bg-white text-primary"
+          options={/* Proforma: Packing has its own tab on the page, so no Packing pill here (its invoices still show under All Invoices). */
+          (proforma ? ["all", ...statuses.filter((st) => st.toLowerCase() !== "packing" && st !== "in-production")] : all ? ["all", ...listed] : listed).map((st) => ({
+            value: st,
+            label: (
+              <>
+                {st === "all" ? (proforma ? "All Invoices" : "All") : poStatusLabel(st)}{" "}
+                <span className="font-number">({st === "all" ? orders.filter((o) => !quoteId || o.quoteId === quoteId).length : count(st)})</span>
+              </>
+            ),
+          }))}
+        />
       </div>
 
       {rows.length === 0 ? (

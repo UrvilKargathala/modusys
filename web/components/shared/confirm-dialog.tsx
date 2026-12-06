@@ -1,20 +1,19 @@
 "use client";
 
 import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogAction,
-  AlertDialogCancel,
-} from "@/components/ui/alert-dialog";
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
 import { GlassSlideToConfirm } from "@/components/liquid-glass/glass-slide-to-confirm";
 
 // Generic destructive-action confirmation — for one-off deletes/discards that
 // don't need the extra context an entity-specific dialog (e.g.
 // DeleteArchitectDialog) provides.
+// Liquid Glass: an alert dialog of glass (a press outside does not close it; focus starts on Cancel).
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -32,19 +31,17 @@ export function ConfirmDialog({
   confirmLabel?: string;
   cancelLabel?: string;
   onConfirm: () => unknown;
-  // Liquid Glass pilot: confirm by sliding a glass thumb to the end instead of pressing a button
+  // Confirm by sliding a glass thumb to the end instead of pressing a button
   // (for actions that can't be undone). The text is written in the track, e.g. "Slide to delete".
   slide?: string;
 }) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
+    <GlassDialog alert open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
+      <GlassDialogContent className="font-body">
+        <GlassDialogTitle className="font-heading">{title}</GlassDialogTitle>
+        {description && <GlassDialogDescription>{description}</GlassDialogDescription>}
         {slide ? (
-          <div className="flex flex-col gap-3">
+          <div className="mt-4 flex flex-col gap-3">
             <GlassSlideToConfirm
               className="w-full"
               fillClassName="bg-error text-white"
@@ -57,23 +54,26 @@ export function ConfirmDialog({
             >
               {slide}
             </GlassSlideToConfirm>
-            <AlertDialogCancel className="w-full">{cancelLabel}</AlertDialogCancel>
+            <GlassDialogFooter>
+              <GlassDialogClose>{cancelLabel}</GlassDialogClose>
+            </GlassDialogFooter>
           </div>
         ) : (
-        <AlertDialogFooter>
-          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              onConfirm();
-              onOpenChange(false);
-            }}
-            className="bg-error text-white hover:bg-error/90"
-          >
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+          <GlassDialogFooter>
+            <GlassDialogClose>{cancelLabel}</GlassDialogClose>
+            <GlassDialogClose
+              variant="solid"
+              className="bg-error! text-white"
+              onClick={() => {
+                onConfirm();
+                onOpenChange(false);
+              }}
+            >
+              {confirmLabel}
+            </GlassDialogClose>
+          </GlassDialogFooter>
         )}
-      </AlertDialogContent>
-    </AlertDialog>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

@@ -13,7 +13,7 @@ import {
 } from "@tanstack/react-table";
 import { Search, Eye, Pencil, Trash2, Plus, Building2, AlertTriangle, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { Button } from "@/components/ui/button";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { ArchitectsCsvPanel } from "@/components/architects/architects-csv-panel";
@@ -180,10 +180,10 @@ export function ArchitectsTable() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ArchitectsCsvPanel />
-          <Button size="sm" onClick={() => setAddOpen(true)}>
+          <GlassButton material="tinted" size="sm" onClick={() => setAddOpen(true)} className="bg-primary font-body font-semibold text-white">
             <Plus className="h-4 w-4" />
             Add Architect
-          </Button>
+          </GlassButton>
         </div>
       </div>
 

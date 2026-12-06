@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/shared/glass-dropdown";
 import { sortCustomers, type Customer, type CustomerSortOption } from "@shared/mock/pipeline";
 import { stageColorTokens, type PipelineStage } from "@shared/constants/pipelineStages";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
