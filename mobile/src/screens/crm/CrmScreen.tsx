@@ -1,5 +1,5 @@
 // CRM tab (M5b step 5b): the website's CRM page on the phone. Title with + New customer, then Tickets (the pipeline)
-// and Tasks, as the website's two CRM tabs. Opened on Tasks from Home's "Today's tasks", on Tickets otherwise.
+// Leads and Tasks, as the website's three CRM tabs. Opened on Tasks from Home's "Today's tasks", on Tickets otherwise.
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,8 +13,10 @@ import { colors, space } from '../../theme/tokens';
 import { TasksPanel } from '../tasks/TasksPanel';
 import { useCrmTasks } from '../tasks/taskParts';
 import { TicketsPanel } from './TicketsPanel';
+import { LeadsPanel, useLeads } from './LeadsPanel';
 
-type CrmTab = 'tickets' | 'tasks';
+type CrmTab = 'tickets' | 'leads' | 'tasks';
+const titles: Record<CrmTab, string> = { tickets: 'CRM · Tickets', leads: 'CRM · Leads', tasks: 'CRM · Tasks' };
 
 export function CrmScreen() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -26,6 +28,8 @@ export function CrmScreen() {
   }, [route.params]);
   const tasks = useCrmTasks();
   const pending = useMemo(() => (tasks.data ?? []).filter((t) => !t.completed).length, [tasks.data]);
+  const leads = useLeads();
+  const newLeads = useMemo(() => (leads.data ?? []).filter((l) => l.status === 'new').length, [leads.data]);
 
   return (
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
@@ -37,24 +41,25 @@ export function CrmScreen() {
             <View style={styles.titleIcons}>
               {/* Tickets has its own search box under the tools, so the global search button only shows on Tasks. */}
               {tab === 'tasks' ? <IconButton icon={Search} label="Search" onPress={() => nav.navigate('Search')} /> : null}
-              {tab === 'tickets'
-                ? <IconButton icon={Plus} label="New customer" onPress={() => nav.navigate('CustomerForm')} />
-                : <IconButton icon={Plus} label="Create task" onPress={() => nav.navigate('TaskForm')} />}
+              {tab === 'tickets' ? <IconButton icon={Plus} label="New customer" onPress={() => nav.navigate('CustomerForm')} /> : null}
+              {tab === 'leads' ? <IconButton icon={Plus} label="Quick add lead" onPress={() => nav.navigate('LeadQuickAdd')} /> : null}
+              {tab === 'tasks' ? <IconButton icon={Plus} label="Create task" onPress={() => nav.navigate('TaskForm')} /> : null}
             </View>
           }
         >
-          {tab === 'tickets' ? 'CRM · Tickets' : 'CRM · Tasks'}
+          {titles[tab]}
         </Title>
         <Segmented<CrmTab>
           options={[
             { key: 'tickets', label: 'Tickets' },
+            { key: 'leads', label: newLeads ? `Leads ${newLeads}` : 'Leads' },
             { key: 'tasks', label: pending ? `Tasks ${pending}` : 'Tasks' },
           ]}
           value={tab}
           onChange={setTab}
         />
       </View>
-      {tab === 'tickets' ? <TicketsPanel onOpenTasks={() => setTab('tasks')} /> : <TasksPanel />}
+      {tab === 'tickets' ? <TicketsPanel onOpenTasks={() => setTab('tasks')} /> : tab === 'leads' ? <LeadsPanel /> : <TasksPanel />}
     </SafeAreaView>
   );
 }

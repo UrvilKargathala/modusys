@@ -26,6 +26,8 @@ import { CustomerDetailScreen } from '../screens/customers/CustomerDetailScreen'
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { CrmScreen } from '../screens/crm/CrmScreen';
+import { LeadDetailScreen } from '../screens/leads/LeadDetailScreen';
+import { LeadQuickAddScreen } from '../screens/leads/LeadQuickAddScreen';
 import { DashboardScreen } from '../screens/business/DashboardScreen';
 import { colors, space } from '../theme/tokens';
 import { StyleGuideScreen } from '../screens/dev/StyleGuideScreen';
@@ -121,6 +123,8 @@ export function RootNavigator() {
       <Stack.Screen name="Search" component={SearchScreen} />
       {/* The name is already big in the page's own header card, so the bar stays empty. */}
       <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: '' }} />
+      <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: '' }} />
+      <Stack.Screen name="LeadQuickAdd" component={LeadQuickAddScreen} options={{ title: 'Quick add lead' }} />
       <Stack.Screen name="CustomerForm" component={CustomerFormScreen} options={{ title: 'Add customer' }} />
       <Stack.Screen name="TaskForm" component={TaskFormScreen} options={{ title: 'Create task' }} />
       <Stack.Screen name="Leaves" component={LeavesScreen} options={{ title: 'My Leaves' }} />

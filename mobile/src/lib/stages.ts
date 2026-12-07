@@ -26,7 +26,7 @@ const STAGE_COLOURS: Record<PipelineStageColor, { color: string; bg: string }> =
   error: { color: colors.error, bg: colors.errorTint },
 };
 
-function colourOf(name: string): { color: string; bg: string } {
+export function colourOf(name: string): { color: string; bg: string } {
   return STAGE_COLOURS[name as PipelineStageColor] ?? STAGE_COLOURS.grey;
 }
 

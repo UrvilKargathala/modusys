@@ -9,6 +9,10 @@ export type RootStackParamList = {
   Search: undefined;
   /** `name` titles the screen before the customer loads. */
   CustomerDetail: { id: string; name: string };
+  /** One lead (CRM > Leads); `name` titles the screen before it loads. */
+  LeadDetail: { id: string; name: string };
+  /** Quick add a lead (call, WhatsApp, walk-in...). */
+  LeadQuickAdd: undefined;
   /** Add a customer (no id) or edit one. */
   CustomerForm: { id?: string } | undefined;
   /** Create a task (`customerId` links it to that customer, opened from the customer's page), or edit one (`taskId`, super admin). */
@@ -37,7 +41,7 @@ export type RootStackParamList = {
 export type TabParamList = {
   Home: undefined;
   Attendance: undefined;
-  /** CRM (the website's CRM page): Tickets (the pipeline) or Tasks. */
-  Crm: { tab?: 'tickets' | 'tasks' } | undefined;
+  /** CRM (the website's CRM page): Tickets (the pipeline), Leads or Tasks. */
+  Crm: { tab?: 'tickets' | 'leads' | 'tasks' } | undefined;
   More: undefined;
 };
