@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DndContext, DragOverlay, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { Inbox, RefreshCw, Search } from "lucide-react";
+import Link from "next/link";
+import { Inbox, Plus, RefreshCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SelectField } from "@/components/shared/select-field";
 import { stageColorTokens } from "@shared/constants/pipelineStages";
@@ -159,6 +160,10 @@ export function LeadsTab() {
         >
           <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
         </Button>
+        <Link href="/crm/leads/new" className={cn(buttonVariants({ size: "sm" }), "ml-auto")}>
+          <Plus className="h-4 w-4" />
+          Lead
+        </Link>
       </div>
 
       <DndContext

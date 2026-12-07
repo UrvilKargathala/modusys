@@ -29,16 +29,37 @@
   ],
   "shortcuts": [
     {
+      "name": "Quick add lead",
+      "short_name": "New lead",
+      "url": "/crm/leads/new",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png?v=2",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "GPS Attendance",
       "short_name": "GPS",
       "url": "/my-attendance",
-      "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icons/icon-192.png?v=2",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Photo Attendance",
       "short_name": "Photo",
       "url": "/photo-attendance",
-      "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icons/icon-192.png?v=2",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
