@@ -1,0 +1,155 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { LeadStatus } from "@shared/constants/leads";
+
+// Leads tab data: a module cache filled from /api/leads and refreshed in the
+// background (same pattern as the other stores). Writes go straight to the
+// server and the reply replaces the cached row.
+
+export type LeadEvent = {
+  id: string;
+  kind: "created" | "status" | "repeat" | "owner" | "note" | "moved-to-ticket" | "field" | string;
+  fromStatus: string;
+  toStatus: string;
+  source: string;
+  text: string;
+  userId: string | null;
+  createdAt: string;
+};
+
+export type Lead = {
+  id: string;
+  source: string;
+  name: string;
+  phone: string;
+  phoneKey: string;
+  email: string;
+  area: string;
+  wants: string[];
+  message: string;
+  receivedAt: string;
+  status: LeadStatus;
+  statusAt: string;
+  ownerId: string | null;
+  lostReason: string;
+  repeatCount: number;
+  previousLeadId: string | null;
+  customerId: string | null;
+  lastActivity: string;
+  createdAt: string;
+  events?: LeadEvent[];
+};
+
+export type LeadPatch = Partial<Pick<Lead, "status" | "ownerId" | "lostReason" | "name" | "phone" | "email" | "area" | "wants" | "message" | "receivedAt">>;
+
+let rows: Lead[] = [];
+let hydrated = false;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+async function readError(res: Response, fallback: string) {
+  const b = await res.json().catch(() => null);
+  return typeof b?.error === "string" ? b.error : fallback;
+}
+
+async function refetch() {
+  try {
+    const res = await fetch("/api/leads", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = (await res.json()) as { leads: Lead[] };
+    const events = new Map(rows.map((r) => [r.id, r.events]));
+    rows = data.leads.map((r) => ({ ...r, events: events.get(r.id) }));
+    emit();
+  } catch {
+    /* offline: keep what we have */
+  }
+}
+
+function replace(row: Lead) {
+  const prev = rows.find((r) => r.id === row.id);
+  const merged = { ...row, events: row.events ?? prev?.events };
+  rows = prev ? rows.map((r) => (r.id === row.id ? merged : r)) : [merged, ...rows];
+  emit();
+}
+
+export const leadsStore = {
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+  getSnapshot() {
+    if (!hydrated && typeof window !== "undefined") {
+      hydrated = true;
+      void refetch();
+    }
+    return rows;
+  },
+  refetch,
+
+  async loadOne(id: string) {
+    const res = await fetch(`/api/leads/${id}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(await readError(res, "Could not load lead"));
+    replace(((await res.json()) as { lead: Lead }).lead);
+  },
+
+  async update(id: string, patch: LeadPatch) {
+    const prev = rows.find((r) => r.id === id);
+    if (prev) replace({ ...prev, ...patch }); // optimistic
+    const res = await fetch(`/api/leads/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      if (prev) replace(prev);
+      throw new Error(await readError(res, "Could not save"));
+    }
+    replace(((await res.json()) as { lead: Lead }).lead);
+    void this.loadOne(id).catch(() => {}); // fresh history
+  },
+
+  async addNote(id: string, text: string) {
+    const res = await fetch(`/api/leads/${id}/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) throw new Error(await readError(res, "Could not add note"));
+    await this.loadOne(id);
+  },
+
+  async moveToTicket(id: string): Promise<string> {
+    const res = await fetch(`/api/leads/${id}/move-to-ticket`, { method: "POST" });
+    if (!res.ok) throw new Error(await readError(res, "Could not move to Tickets"));
+    const { customerId } = (await res.json()) as { customerId: string };
+    await this.loadOne(id);
+    return customerId;
+  },
+
+  async remove(id: string) {
+    const res = await fetch(`/api/leads/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(await readError(res, "Could not delete"));
+    rows = rows.filter((r) => r.id !== id);
+    emit();
+  },
+};
+
+export function useLeads() {
+  return useSyncExternalStore(leadsStore.subscribe, leadsStore.getSnapshot, () => rows);
+}
+
+// Which lead's panel is open.
+let openId: string | null = null;
+const openListeners = new Set<() => void>();
+export const leadPanelStore = {
+  open(id: string) { openId = id; openListeners.forEach((l) => l()); },
+  close() { openId = null; openListeners.forEach((l) => l()); },
+};
+export function useOpenLeadId() {
+  return useSyncExternalStore(
+    (l) => { openListeners.add(l); return () => openListeners.delete(l); },
+    () => openId,
+    () => null,
+  );
+}
