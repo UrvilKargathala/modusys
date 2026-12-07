@@ -1,0 +1,191 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { DndContext, DragOverlay, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { Inbox, RefreshCw, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
+import { SelectField } from "@/components/shared/select-field";
+import { stageColorTokens } from "@shared/constants/pipelineStages";
+import { leadSources, leadStatuses, leadStatusLabel, type LeadStatus } from "@shared/constants/leads";
+import { leadPanelStore, leadsStore, useLeads, type Lead } from "@/lib/store/leads-store";
+import { useOrgUsers } from "@/lib/store/users-store";
+import { useCurrentUser } from "@/lib/session";
+import { toastStore } from "@/lib/store/toast-store";
+import { LeadCard } from "@/components/crm/leads/lead-card";
+import { LeadPanel } from "@/components/crm/leads/lead-panel";
+import { isStale } from "@/components/crm/leads/lead-format";
+
+const POLL_MS = 60_000;
+type Flag = "all" | "mine" | "returned" | "no-phone" | "stale";
+
+function Column({
+  status,
+  items,
+  ownerName,
+}: {
+  status: (typeof leadStatuses)[number];
+  items: Lead[];
+  ownerName: (id: string | null) => string | undefined;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: status.key });
+  const colors = stageColorTokens[status.color];
+  return (
+    <div className="flex w-72 shrink-0 flex-col gap-3 rounded-lg border border-grey-100 bg-light-600 p-3 max-h-[calc(100vh-260px)]">
+      <div className="-mx-3 -mt-3 flex shrink-0 items-center justify-between gap-2 bg-light-600 px-3 pt-3 pb-2">
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-body font-semibold text-grey-800">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colors.solid }} />
+          {status.label}
+        </span>
+        <span className="rounded-full bg-card px-2 py-0.5 text-xs font-number font-medium text-grey-500">{items.length}</span>
+      </div>
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "flex flex-1 min-h-0 flex-col gap-2 overflow-y-auto scrollbar-hide rounded-md p-1 transition-colors",
+          isOver && "bg-primary-transparent ring-2 ring-primary/40",
+        )}
+      >
+        {items.length === 0 ? (
+          <EmptyState icon={Inbox} message="No leads here." />
+        ) : (
+          items.map((l) => <LeadCard key={l.id} lead={l} color={status.color} ownerName={ownerName(l.ownerId)} />)
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function LeadsTab() {
+  const leads = useLeads();
+  const users = useOrgUsers();
+  const me = useCurrentUser();
+  const [q, setQ] = useState("");
+  const [source, setSource] = useState("all");
+  const [flag, setFlag] = useState<Flag>("all");
+  const [refreshing, setRefreshing] = useState(false);
+  const [active, setActive] = useState<Lead | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+
+  // New website / email leads show up without a reload.
+  useEffect(() => {
+    const t = setInterval(() => void leadsStore.refetch(), POLL_MS);
+    return () => clearInterval(t);
+  }, []);
+
+  const ownerName = (id: string | null) => (id ? users.find((u) => u.id === id)?.name : undefined);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const digits = needle.replace(/\D/g, "");
+    return leads.filter((l) => {
+      if (source !== "all" && l.source !== source) return false;
+      if (flag === "mine" && l.ownerId !== me.id) return false;
+      if (flag === "returned" && l.repeatCount === 0) return false;
+      if (flag === "no-phone" && l.phone) return false;
+      if (flag === "stale" && !isStale(l)) return false;
+      if (!needle) return true;
+      return (
+        l.name.toLowerCase().includes(needle) ||
+        l.email.includes(needle) ||
+        l.area.toLowerCase().includes(needle) ||
+        (digits.length >= 3 && l.phoneKey.includes(digits))
+      );
+    });
+  }, [leads, q, source, flag, me.id]);
+
+  const byStatus = useMemo(() => {
+    const map: Record<string, Lead[]> = {};
+    for (const l of filtered) (map[l.status] ??= []).push(l);
+    return map;
+  }, [filtered]);
+
+  const newCount = leads.filter((l) => l.status === "new").length;
+  const staleCount = leads.filter(isStale).length;
+
+  const onDragEnd = async ({ active: a, over }: DragEndEvent) => {
+    setActive(null);
+    if (!over) return;
+    const lead = leads.find((l) => l.id === String(a.id));
+    const next = String(over.id) as LeadStatus;
+    if (!lead || lead.status === next) return;
+    try {
+      await leadsStore.update(lead.id, { status: next });
+      toastStore.show(`${lead.name || lead.phone} → ${leadStatusLabel(next)}`, "success");
+      // Lost needs a reason; Advance paid is when it moves to Tickets.
+      if (next === "lost" || next === "advance-paid") leadPanelStore.open(lead.id);
+    } catch (e) {
+      toastStore.show(e instanceof Error ? e.message : "Could not move", "error");
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-xs font-body text-grey-500">
+        Every enquiry, from any channel. <span className="font-number">{leads.length}</span> leads ·{" "}
+        <span className="font-number">{newCount}</span> new ·{" "}
+        <span className={cn("font-number", staleCount > 0 && "text-error")}>{staleCount}</span> waiting at New for 24h+
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-grey-400" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, area, email" className="pl-8" />
+        </div>
+        <SelectField value={source} onChange={(e) => setSource(e.target.value)} className="w-44">
+          <option value="all">All sources</option>
+          {leadSources.map((s) => (
+            <option key={s.key} value={s.key}>{s.label}</option>
+          ))}
+        </SelectField>
+        <SelectField value={flag} onChange={(e) => setFlag(e.target.value as Flag)} className="w-44">
+          <option value="all">All leads</option>
+          <option value="mine">Mine</option>
+          <option value="returned">Returned</option>
+          <option value="no-phone">Phone missing</option>
+          <option value="stale">New for 24h+</option>
+        </SelectField>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Refresh"
+          onClick={async () => {
+            setRefreshing(true);
+            await leadsStore.refetch();
+            setRefreshing(false);
+          }}
+        >
+          <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
+        </Button>
+      </div>
+
+      <DndContext
+        id="leads-kanban"
+        sensors={sensors}
+        onDragStart={(e) => setActive(leads.find((l) => l.id === String(e.active.id)) ?? null)}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setActive(null)}
+      >
+        <div className="flex gap-3 overflow-x-auto scrollbar-thin pb-2">
+          {leadStatuses.map((s) => (
+            <Column key={s.key} status={s} items={byStatus[s.key] ?? []} ownerName={ownerName} />
+          ))}
+        </div>
+        <DragOverlay>
+          {active && (
+            <LeadCard
+              lead={active}
+              color={leadStatuses.find((s) => s.key === active.status)?.color ?? "grey"}
+              ownerName={ownerName(active.ownerId)}
+              overlay
+            />
+          )}
+        </DragOverlay>
+      </DndContext>
+
+      <LeadPanel />
+    </div>
+  );
+}

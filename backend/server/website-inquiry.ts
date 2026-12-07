@@ -2,7 +2,8 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
-import { WEBSITE_INQUIRY_STAGE } from "@shared/constants/websiteInquiries";
+import { wantsFromInquiryType } from "@shared/constants/leads";
+import { intakeLeadWithRetry } from "./leads";
 
 // Signature = hex HMAC-SHA256 of `${timestamp}.${rawBody}` with THEFURN_WEBHOOK_SECRET.
 // The website sends X-TheFurn-Timestamp (unix ms) and X-TheFurn-Signature.
@@ -37,90 +38,52 @@ export type TheFurnInquiry = {
   pageUrl: string;
 };
 
-const dmyTime = (d: Date) =>
-  d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
-// Everything the Customer record has no column for, as the card's first note.
-function detailsText(d: TheFurnInquiry, repeat: boolean): string {
-  return [
-    repeat ? "Website inquiry again (thefurn.co contact form)" : "Website inquiry (thefurn.co contact form)",
-    `Submitted: ${dmyTime(new Date(d.submittedAt))}`,
-    `Name: ${d.name}`,
-    `Phone: ${d.phone}`,
-    d.email && `Email: ${d.email}`,
-    (d.city || d.state) && `Location: ${[d.city, d.state].filter(Boolean).join(", ")}`,
-    d.inquiryType && `Looking for: ${d.inquiryType}`,
-    d.budgetLabel && `Budget: ${d.budgetLabel}${d.tier ? ` (${d.tier})` : ""}`,
-    d.message && `Message: ${d.message}`,
-    d.pageUrl && `Page: ${d.pageUrl}`,
-  ].filter(Boolean).join("\n");
-}
-
-export type IngestResult = { customerId: string; outcome: "created" | "merged" | "duplicate" };
+export type IngestResult = { leadId: string; outcome: "created" | "merged" | "duplicate" };
 
 /**
- * One website submission → one Tickets card. Safe to call again with the same
- * externalId (returns the first result). A phone that already belongs to a
- * live customer gets a note on that card instead of a second card.
+ * One website submission → the Leads tab (Source = Website). Safe to call
+ * again with the same externalId: the receipt row is claimed first, so a
+ * retry returns the first result instead of adding a repeat contact.
  */
 export async function ingestTheFurnInquiry(d: TheFurnInquiry, raw: unknown): Promise<IngestResult> {
-  const seen = await prisma.websiteInquiry.findUnique({ where: { externalId: d.externalId }, select: { customerId: true } });
-  if (seen) return { customerId: seen.customerId, outcome: "duplicate" };
-
   const phoneNormalized = normalizePhone(d.phone);
-  const submittedAt = new Date(d.submittedAt);
+  let receiptId: string;
+  try {
+    const r = await prisma.websiteInquiry.create({
+      data: { externalId: d.externalId, phoneNormalized, rawPayload: raw as Prisma.InputJsonValue, submittedAt: new Date(d.submittedAt), customerId: "", outcome: "pending" },
+      select: { id: true },
+    });
+    receiptId = r.id;
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      const row = await prisma.websiteInquiry.findUnique({ where: { externalId: d.externalId }, select: { leadId: true, customerId: true } });
+      return { leadId: row?.leadId ?? row?.customerId ?? "", outcome: "duplicate" };
+    }
+    throw e;
+  }
 
   try {
-    return await prisma.$transaction(async (tx) => {
-      const match = phoneNormalized.length === 10
-        ? await tx.$queryRaw<{ id: string }[]>`
-            SELECT "id" FROM "Customer"
-            WHERE "deletedAt" IS NULL
-              AND right(regexp_replace("mobile", '\\D', '', 'g'), 10) = ${phoneNormalized}
-            ORDER BY "lastActivity" DESC LIMIT 1`
-        : [];
-
-      let customerId: string;
-      let outcome: "created" | "merged";
-      if (match[0]) {
-        customerId = match[0].id;
-        outcome = "merged";
-        await tx.customer.update({ where: { id: customerId }, data: { lastActivity: new Date() } });
-      } else {
-        const [firstName, ...rest] = d.name.trim().split(/\s+/);
-        const lastName = rest.join(" ");
-        const max = await tx.customer.aggregate({ _max: { srNo: true } });
-        const c = await tx.customer.create({
-          data: {
-            name: d.name.trim(),
-            firstName: firstName ?? "",
-            lastName,
-            srNo: (max._max.srNo ?? 0) + 1,
-            customerCode: `${firstName?.[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase(),
-            mobile: d.phone,
-            email: d.email,
-            city: d.city,
-            state: d.state,
-            stage: WEBSITE_INQUIRY_STAGE,
-          },
-          select: { id: true },
-        });
-        customerId = c.id;
-        outcome = "created";
-      }
-
-      await tx.message.create({ data: { customerId, kind: "system", senderId: null, text: detailsText(d, outcome === "merged") } });
-      await tx.websiteInquiry.create({
-        data: { externalId: d.externalId, phoneNormalized, rawPayload: raw as Prisma.InputJsonValue, submittedAt, customerId, outcome },
-      });
-      return { customerId, outcome };
+    const message = [
+      d.message,
+      d.budgetLabel && `Budget: ${d.budgetLabel}${d.tier ? ` (${d.tier})` : ""}`,
+      d.inquiryType && `Looking for: ${d.inquiryType}`,
+      d.pageUrl && `Page: ${d.pageUrl}`,
+    ].filter(Boolean).join("\n");
+    const r = await intakeLeadWithRetry({
+      source: "website",
+      name: d.name,
+      phone: d.phone,
+      email: d.email,
+      area: [d.city, d.state].filter(Boolean).join(", "),
+      wants: wantsFromInquiryType(d.inquiryType),
+      message,
+      receivedAt: new Date(d.submittedAt),
     });
+    await prisma.websiteInquiry.update({ where: { id: receiptId }, data: { leadId: r.leadId, outcome: r.result } });
+    return { leadId: r.leadId, outcome: r.result };
   } catch (e) {
-    // Two retries racing: the unique externalId lets one through, the other lands here.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      const row = await prisma.websiteInquiry.findUnique({ where: { externalId: d.externalId }, select: { customerId: true } });
-      if (row) return { customerId: row.customerId, outcome: "duplicate" };
-    }
+    // Free the externalId so the website's retry can try again.
+    await prisma.websiteInquiry.delete({ where: { id: receiptId } }).catch(() => {});
     throw e;
   }
 }

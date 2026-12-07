@@ -8,6 +8,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PipelineTab } from "@/components/crm/pipeline/pipeline-tab";
 import { TasksTab } from "@/components/crm/tasks/tasks-tab";
+import { LeadsTab } from "@/components/crm/leads/leads-tab";
+import { useLeads } from "@/lib/store/leads-store";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { customersStore } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
@@ -17,6 +19,7 @@ import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
 
 const tabLabels: Record<string, string> = {
   tickets: "Tickets",
+  leads: "Leads",
   tasks: "Tasks",
 };
 
@@ -26,6 +29,7 @@ function CrmPageContent() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "tickets";
   const [addOpen, setAddOpen] = useState(false);
+  const newLeadCount = useLeads().filter((l) => l.status === "new").length;
   // Warms the architects store as soon as CRM loads, so it's already
   // hydrated (not still on first-render mock data) by the time a customer
   // panel opens and shows/save the Architect field — avoids a several-
@@ -84,6 +88,14 @@ function CrmPageContent() {
       <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
         <TabsList>
           <TabsTrigger value="tickets" className="w-[100px] h-[25px]">Tickets</TabsTrigger>
+          <TabsTrigger value="leads" className="w-[100px] h-[25px]">
+            Leads
+            {newLeadCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
+                {newLeadCount > 9 ? "9+" : newLeadCount}
+              </span>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="tasks" className="w-[100px] h-[25px]">
             Tasks
             {pendingTaskCount > 0 && (
@@ -96,6 +108,10 @@ function CrmPageContent() {
 
         <TabsContent value="tickets" className="pt-6">
           <PipelineTab />
+        </TabsContent>
+
+        <TabsContent value="leads" className="pt-6">
+          <LeadsTab />
         </TabsContent>
 
         <TabsContent value="tasks" className="pt-6">

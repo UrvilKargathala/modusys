@@ -15,36 +15,36 @@ datasource db {
 // `stage`/`assignee` stay String to match the exact keys/names the UI already
 // uses — no enum translation layer in every route. Soft-delete via deletedAt.
 model Customer {
-  id             String    @id @default(cuid())
-  name           String
-  prefix         String    @default("")
-  firstName      String    @default("")
-  lastName       String    @default("")
-  srNo           Int       @default(0)
-  customerCode   String    @default("")
-  mobile         String    @default("")
-  email          String    @default("")
-  gst            String    @default("")
-  address        String    @default("")
-  city           String    @default("")
-  state          String    @default("")
-  postcode       String    @default("")
-  birthdayMonth  String    @default("")
-  birthdayDay    String    @default("")
-  birthdayYear   String    @default("")
-  architectId    String?
-  siteManagerId  String?
-  stage          String    @default("upcoming-inquiry")
+  id              String    @id @default(cuid())
+  name            String
+  prefix          String    @default("")
+  firstName       String    @default("")
+  lastName        String    @default("")
+  srNo            Int       @default(0)
+  customerCode    String    @default("")
+  mobile          String    @default("")
+  email           String    @default("")
+  gst             String    @default("")
+  address         String    @default("")
+  city            String    @default("")
+  state           String    @default("")
+  postcode        String    @default("")
+  birthdayMonth   String    @default("")
+  birthdayDay     String    @default("")
+  birthdayYear    String    @default("")
+  architectId     String?
+  siteManagerId   String?
+  stage           String    @default("upcoming-inquiry")
   /// Stage keys ticked "done" (the Pipeline card's tick). A tick belongs to one stage, so moving back to it shows it again.
-  completedStages String[] @default([])
-  finalOfferLakh Float?
-  assignee       String    @default("")
-  daysInStage    Int       @default(0)
-  lastActivity   DateTime  @default(now())
-  createdById    String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  deletedAt      DateTime?
+  completedStages String[]  @default([])
+  finalOfferLakh  Float?
+  assignee        String    @default("")
+  daysInStage     Int       @default(0)
+  lastActivity    DateTime  @default(now())
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
 
   messages Message[]
   media    MediaAttachment[]
@@ -110,7 +110,7 @@ model Message {
   // When set, this message is a reply to another Message.id. The referenced
   // message may have been deleted — UI treats a dangling ref as "reply to
   // a removed message" rather than erroring.
-  replyToMessageId String?
+  replyToMessageId  String?
   replyToImageIndex Int?
 
   // WhatsApp-style per-user star (not a single shared flag — each user
@@ -279,14 +279,14 @@ model MaterialItem {
 // exact size. Kept as a JSON blob (not a child table) since the app never
 // queries inside it, same tradeoff as CabinetType.components.
 model PanelCalcSpec {
-  id           String   @id
-  brand        String
-  product      String
-  length       Int
-  height       Int
-  description  String   @default("")
-  panels       Json     @default("[]")
-  createdAt    DateTime @default(now())
+  id          String   @id
+  brand       String
+  product     String
+  length      Int
+  height      Int
+  description String   @default("")
+  panels      Json     @default("[]")
+  createdAt   DateTime @default(now())
 
   @@unique([brand, product, length, height])
   @@index([brand, product])
@@ -388,21 +388,21 @@ model QuoteTemplateSettings {
 }
 
 model Quote {
-  id                          String   @id
-  quoteNumber                 String
-  date                        String   @default("")
-  customerId                  String?
-  architectId                 String?
-  revision                    Int      @default(0)
-  propertyTypeId              String   @default("")
-  salesExecutiveId            String   @default("")
-  designerId                  String   @default("")
-  siteEngineerId              String   @default("")
-  productTypeId               String   @default("")
-  status                      String   @default("draft")
-  markupMultiplier            Float    @default(1)
-  materialDescriptionId       String   @default("")
-  shutterFinishId             String   @default("")
+  id                            String   @id
+  quoteNumber                   String
+  date                          String   @default("")
+  customerId                    String?
+  architectId                   String?
+  revision                      Int      @default(0)
+  propertyTypeId                String   @default("")
+  salesExecutiveId              String   @default("")
+  designerId                    String   @default("")
+  siteEngineerId                String   @default("")
+  productTypeId                 String   @default("")
+  status                        String   @default("draft")
+  markupMultiplier              Float    @default(1)
+  materialDescriptionId         String   @default("")
+  shutterFinishId               String   @default("")
   // Structured breakdown of the shutter finish spec — 4 sub-selects backed
   // by existing MaterialItem categories (thickness / raw-material-description
   // / internal-colour / external-colour). Independent of the scalar
@@ -412,18 +412,18 @@ model Quote {
   shutterFinishRawMaterialId    String   @default("")
   shutterFinishInternalColourId String   @default("")
   shutterFinishExternalColourId String   @default("")
-  handleTypeId                String   @default("")
-  hingesTypeId                String   @default("")
-  clientResponsibilityId      String   @default("")
-  tandemDrawerTypeId          String   @default("")
-  units                       Json     @default("[]")
-  finishOptions               Json     @default("[]")
-  specialDiscountPct          Float    @default(0)
-  installationFreightIncluded Boolean  @default(true)
-  installationFreightCost     Float    @default(0)
-  remark                      String   @default("")
-  createdAt                   DateTime @default(now())
-  updatedAt                   DateTime @updatedAt
+  handleTypeId                  String   @default("")
+  hingesTypeId                  String   @default("")
+  clientResponsibilityId        String   @default("")
+  tandemDrawerTypeId            String   @default("")
+  units                         Json     @default("[]")
+  finishOptions                 Json     @default("[]")
+  specialDiscountPct            Float    @default(0)
+  installationFreightIncluded   Boolean  @default(true)
+  installationFreightCost       Float    @default(0)
+  remark                        String   @default("")
+  createdAt                     DateTime @default(now())
+  updatedAt                     DateTime @updatedAt
 
   @@index([status])
 }
@@ -503,19 +503,19 @@ model SecurityAuditLog {
 // Denormalized actor/target snapshots so the log stays readable after renames
 // or deletions. The details JSON holds field-level before/after for edits.
 model AuditLog {
-  id           String   @id @default(cuid())
-  action       String
-  actorUserId  String?
-  actorEmail   String   @default("")
-  actorName    String   @default("")
-  targetType   String?
-  targetId     String?
-  targetLabel  String?
-  details      Json?
-  ipAddress    String?
-  userAgent    String?
-  result       String   @default("SUCCESS")
-  createdAt    DateTime @default(now())
+  id          String   @id @default(cuid())
+  action      String
+  actorUserId String?
+  actorEmail  String   @default("")
+  actorName   String   @default("")
+  targetType  String?
+  targetId    String?
+  targetLabel String?
+  details     Json?
+  ipAddress   String?
+  userAgent   String?
+  result      String   @default("SUCCESS")
+  createdAt   DateTime @default(now())
 
   @@index([createdAt(sort: Desc)])
   @@index([actorUserId, createdAt])
@@ -605,7 +605,7 @@ model SalaryAdjustment {
   id         String   @id @default(cuid())
   employeeId String
   period     String
-  kind       String   // "ADDITION" | "DEDUCTION"
+  kind       String // "ADDITION" | "DEDUCTION"
   amount     Decimal  @db.Decimal(12, 2)
   reason     String
   createdBy  String?
@@ -633,33 +633,33 @@ model PayrollPeriod {
 }
 
 model AttendanceRecord {
-  id               String    @id @default(cuid())
-  employeeId       String
-  date             DateTime  @db.Date
-  checkIn          DateTime
-  checkOut         DateTime?
-  checkOutDoorName String?
-  doorName         String?
-  doorId           String?
-  credentialType   String?
-  source           String    @default("manual")
-  notes            String?
+  id                   String    @id @default(cuid())
+  employeeId           String
+  date                 DateTime  @db.Date
+  checkIn              DateTime
+  checkOut             DateTime?
+  checkOutDoorName     String?
+  doorName             String?
+  doorId               String?
+  credentialType       String?
+  source               String    @default("manual")
+  notes                String?
   // Remote (GPS) check-in/out fields — coexist with UniFi face-scan data on
   // the same row. Face scan takes priority on checkIn: the webhook overwrites
   // checkIn time + flips checkInSource to "unifi" but leaves the GPS lat/lng
   // in place as additional context.
-  checkInLat       Float?
-  checkInLng       Float?
-  checkOutLat      Float?
-  checkOutLng      Float?
-  checkInAddress   String?
-  checkOutAddress  String?
-  checkInNote      String?
-  checkOutNote     String?
+  checkInLat           Float?
+  checkInLng           Float?
+  checkOutLat          Float?
+  checkOutLng          Float?
+  checkInAddress       String?
+  checkOutAddress      String?
+  checkInNote          String?
+  checkOutNote         String?
   // source values: "unifi" (face scan) | "gps+photo" (remote check-in) |
   // legacy "gps" / "manual" from earlier migrations still readable.
-  checkInSource    String    @default("unifi")
-  checkOutSource   String?
+  checkInSource        String    @default("unifi")
+  checkOutSource       String?
   // Derived attendance stats — recomputed on every check-in/check-out write
   // (see /api/attendance/check-in and /check-out) and by the UniFi webhook,
   // then backfilled for old rows by scripts/backfill-attendance-stats.ts.
@@ -669,10 +669,10 @@ model AttendanceRecord {
   dayStatus            String?
   // Late = checkIn strictly AFTER 10:15 AM IST. Informational only, no
   // salary/leave deduction is tied to this flag.
-  isLate               Boolean @default(false)
+  isLate               Boolean   @default(false)
   lateByMinutes        Int?
   // Early exit = checkOut before 6:30 PM IST.
-  isEarlyExit          Boolean @default(false)
+  isEarlyExit          Boolean   @default(false)
   earlyExitByMinutes   Int?
   // (Photo columns still present from earlier migration but no longer used —
   // Photo Attendance now lives in its own PhotoAttendanceRecord table so the
@@ -683,19 +683,19 @@ model AttendanceRecord {
   // Garage/S3 keys (Blob→Garage migration). Legacy *PhotoUrl columns stay until day-14 decommission.
   checkInPhotoKey      String?
   checkOutPhotoKey     String?
-  checkInPhotoConsent  Boolean  @default(false)
-  checkOutPhotoConsent Boolean  @default(false)
+  checkInPhotoConsent  Boolean   @default(false)
+  checkOutPhotoConsent Boolean   @default(false)
   // IANA timezone the record was captured in — Modusys is India, so this is
   // "Asia/Kolkata" today. Stored per-row so future international expansion
   // renders each row in the correct local time.
-  timezone         String    @default("Asia/Kolkata")
+  timezone             String    @default("Asia/Kolkata")
   // Overtime is paid unless an admin unticks it on the report (approved by default).
-  overtimeApproved Boolean   @default(true)
+  overtimeApproved     Boolean   @default(true)
   // Super-admin edits made on Payroll. Null = same as the real checkIn/checkOut; salary counts these when set.
-  editCheckIn      DateTime?
-  editCheckOut     DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  editCheckIn          DateTime?
+  editCheckOut         DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   employee Employee @relation(fields: [employeeId], references: [id])
 
@@ -705,24 +705,24 @@ model AttendanceRecord {
 }
 
 model LeaveRequest {
-  id            String    @id @default(cuid())
-  employeeId    String
-  leaveType     String
+  id              String    @id @default(cuid())
+  employeeId      String
+  leaveType       String
   // Free-text label shown in the UI when leaveType is "OTHER". Null for the
   // built-in categories.
   customLeaveType String?
-  fromDate      DateTime  @db.Date
-  toDate        DateTime  @db.Date
-  totalDays     Float
-  isHalfDay     Boolean   @default(false)
-  halfDayType   String?
-  reason        String
-  status        String    @default("PENDING")
-  appliedAt     DateTime  @default(now())
-  reviewedAt    DateTime?
-  reviewedBy    String?
-  reviewNote    String?
-  attachmentUrl String?
+  fromDate        DateTime  @db.Date
+  toDate          DateTime  @db.Date
+  totalDays       Float
+  isHalfDay       Boolean   @default(false)
+  halfDayType     String?
+  reason          String
+  status          String    @default("PENDING")
+  appliedAt       DateTime  @default(now())
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  reviewNote      String?
+  attachmentUrl   String?
 
   employee Employee @relation(fields: [employeeId], references: [id])
 
@@ -749,7 +749,7 @@ model UnifiSyncLog {
 model CustomPipelineStage {
   key       String   @id
   label     String
-  color     String   // key from stageColorTokens (grey, info, purple, primary, cyan, teal, orange, indigo, secondary, pink, warning, success, error)
+  color     String // key from stageColorTokens (grey, info, purple, primary, cyan, teal, orange, indigo, secondary, pink, warning, success, error)
   sortOrder Int
   retired   Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -812,24 +812,24 @@ model PhotoAttendanceRecord {
 // the PO's GST mode (vendor state vs the company's Gujarat). contacts is a
 // JSON array of { name, phone } — the PO sheet shows two contact rows.
 model Vendor {
-  id        String    @id @default(cuid())
-  name      String
-  address   String    @default("")
-  city      String    @default("")
-  state     String    @default("")
-  gst       String    @default("")
-  code      String    @default("")
-  contacts  Json      @default("[]")
-  emails    Json      @default("[]")
+  id          String    @id @default(cuid())
+  name        String
+  address     String    @default("")
+  city        String    @default("")
+  state       String    @default("")
+  gst         String    @default("")
+  code        String    @default("")
+  contacts    Json      @default("[]")
+  emails      Json      @default("[]")
   // "vendor" (Purchase Orders) or "dealer" (Proforma Invoices); each has its own list.
-  kind      String    @default("vendor")
+  kind        String    @default("vendor")
   // Dealer details (Proforma Invoices); empty for vendors.
-  category    String  @default("")
-  area        String  @default("")
-  salesPerson String  @default("")
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
+  category    String    @default("")
+  area        String    @default("")
+  salesPerson String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
 
   @@index([deletedAt])
 }
@@ -1033,10 +1033,86 @@ model WebsiteInquiry {
   phoneNormalized String // last 10 digits
   rawPayload      Json // exact submission as received
   submittedAt     DateTime
-  customerId      String // the Customer card it created or was added to
-  outcome         String // "created" | "merged"
+  customerId      String // the Customer card it created or was added to ("" since Leads)
+  leadId          String? // the Lead it created or merged into (from 7/12/2026)
+  outcome         String // "created" | "merged" | "pending"
   createdAt       DateTime @default(now())
 
   @@index([phoneNormalized])
   @@index([customerId])
+}
+
+// ---------------------------------------------------------------------------
+// Leads (7/12/2026, docs/LEADS_PLAN.md). Every enquiry from any channel is a
+// Lead in the CRM "Leads" tab; at Advance paid it is moved to Tickets
+// (customerId). New tables only: ownerId / customerId / userId hold ids
+// without foreign keys so no existing table is touched.
+model Lead {
+  id             String    @id @default(cuid())
+  source         String // website | email | phone-call | whatsapp | instagram | google-profile | walk-in | referral | other
+  name           String    @default("")
+  phone          String    @default("") // +91XXXXXXXXXX, "" when unknown
+  phoneKey       String    @default("") // last 10 digits, duplicate check
+  email          String    @default("") // lower-case
+  area           String    @default("")
+  wants          String[]  @default([])
+  message        String    @default("")
+  receivedAt     DateTime  @default(now())
+  status         String    @default("new") // new | contacted | visit-booked | visited | quoted | advance-paid | lost
+  statusAt       DateTime  @default(now()) // when the current status was set
+  ownerId        String?
+  lostReason     String    @default("")
+  repeatCount    Int       @default(0)
+  previousLeadId String? // the Lost lead this one re-opens
+  customerId     String? // the Tickets customer it became
+  lastActivity   DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  events LeadEvent[]
+
+  @@index([status])
+  @@index([phoneKey])
+  @@index([email])
+  @@index([deletedAt])
+  @@index([receivedAt])
+}
+
+model LeadEvent {
+  id         String   @id @default(cuid())
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  kind       String // created | status | repeat | owner | note | moved-to-ticket | field
+  fromStatus String   @default("")
+  toStatus   String   @default("")
+  source     String   @default("") // for created / repeat
+  text       String   @default("")
+  userId     String? // null = system / intake
+  createdAt  DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([kind, createdAt])
+}
+
+model LeadApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  keyHash     String    @unique // sha256 hex; the key itself is shown once
+  createdById String?
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model LeadIntakeLog {
+  id        String   @id @default(cuid())
+  route     String // website | api | email | quick-add
+  keyId     String?
+  status    Int
+  outcome   String   @default("") // created | merged | duplicate | rejected | error
+  leadId    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

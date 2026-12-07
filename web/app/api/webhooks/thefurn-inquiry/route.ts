@@ -3,10 +3,11 @@ import { z } from "zod";
 import { reportRouteError } from "@backend/server/report-error";
 import { rateLimit } from "@backend/server/rate-limit";
 import { ingestTheFurnInquiry, verifyTheFurnSignature } from "@backend/server/website-inquiry";
+import { logIntake } from "@backend/server/leads";
 
 export const dynamic = "force-dynamic";
 
-// THE FURN website → Modusys Tickets (stage "Website Inquiry"). Server-to-server
+// THE FURN website → Modusys Leads tab (Source = Website). Server-to-server
 // only, HMAC-signed; the work is in backend/server/website-inquiry.ts.
 const s = (max: number) => z.string().trim().max(max).default("");
 const Body = z.object({
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
     const raw = await req.text();
     if (raw.length > 20_000) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
     if (!verifyTheFurnSignature(raw, req.headers.get("x-thefurn-timestamp"), req.headers.get("x-thefurn-signature"))) {
+      void logIntake({ route: "website", status: 401, outcome: "rejected" });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -43,7 +45,9 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) return NextResponse.json({ error: "Invalid payload", issues: parsed.error.issues }, { status: 422 });
 
     const result = await ingestTheFurnInquiry(parsed.data, json);
-    return NextResponse.json({ ok: true, ...result }, { status: result.outcome === "created" ? 201 : 200 });
+    const status = result.outcome === "created" ? 201 : 200;
+    void logIntake({ route: "website", status, outcome: result.outcome, leadId: result.leadId });
+    return NextResponse.json({ ok: true, ...result }, { status });
   } catch (err) {
     const code = await reportRouteError(req, err);
     return NextResponse.json({ error: "Internal server error", code }, { status: 500 });
