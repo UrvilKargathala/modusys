@@ -37,7 +37,7 @@ export async function defaultLeadOwnerId(): Promise<string | null> {
   if (ownerCache && Date.now() - ownerCache.at < 5 * 60_000) return ownerCache.id;
   const email = process.env.LEADS_DEFAULT_OWNER_EMAIL?.trim().toLowerCase();
   const u = email
-    ? await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, status: "active" }, select: { id: true } })
+    ? await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, status: { in: ["active", "invited"] } }, select: { id: true } })
     : null;
   ownerCache = { id: u?.id ?? null, at: Date.now() };
   return ownerCache.id;

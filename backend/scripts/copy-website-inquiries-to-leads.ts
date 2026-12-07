@@ -31,7 +31,7 @@ async function main() {
   try {
     const ownerEmail = process.env.LEADS_DEFAULT_OWNER_EMAIL?.trim();
     const owner = ownerEmail
-      ? await p.user.findFirst({ where: { email: { equals: ownerEmail, mode: "insensitive" }, status: "active" }, select: { id: true } })
+      ? await p.user.findFirst({ where: { email: { equals: ownerEmail, mode: "insensitive" }, status: { in: ["active", "invited"] } }, select: { id: true } })
       : null;
 
     const cards = await p.customer.findMany({
