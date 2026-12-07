@@ -43,6 +43,18 @@ export type Lead = {
 
 export type LeadPatch = Partial<Pick<Lead, "status" | "ownerId" | "lostReason" | "name" | "phone" | "email" | "area" | "wants" | "message" | "receivedAt">>;
 
+export type QuickAddInput = {
+  source: string;
+  phone: string;
+  email?: string;
+  name: string;
+  area: string;
+  wants: string[];
+  message: string;
+  receivedAt: string;
+  mergeIntoId?: string;
+};
+
 let rows: Lead[] = [];
 let hydrated = false;
 const listeners = new Set<() => void>();
@@ -86,6 +98,19 @@ export const leadsStore = {
     return rows;
   },
   refetch,
+
+  /** Quick add: create a lead, or add a repeat contact to the open one. */
+  async quickAdd(input: QuickAddInput): Promise<{ lead: Lead; result: "created" | "merged" }> {
+    const res = await fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) throw new Error(await readError(res, "Could not save lead"));
+    const out = (await res.json()) as { lead: Lead; result: "created" | "merged" };
+    replace({ ...out.lead, events: undefined });
+    return out;
+  },
 
   async loadOne(id: string) {
     const res = await fetch(`/api/leads/${id}`, { cache: "no-store" });
