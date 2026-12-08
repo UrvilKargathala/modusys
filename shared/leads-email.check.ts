@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { cleanEmailBody, emailSkipReason, emailToLead, findMobile, htmlToText, parseFrom } from "./leads-email";
+
+assert.deepEqual(parseFrom('"Ravi Shah" <Ravi@Example.com>'), { name: "Ravi Shah", email: "ravi@example.com" });
+assert.deepEqual(parseFrom("ravi@example.com"), { name: "", email: "ravi@example.com" });
+assert.deepEqual(parseFrom("<a@b.co>"), { name: "", email: "a@b.co" });
+
+assert.equal(findMobile("call me on 099256 18895 please"), "099256 18895");
+assert.equal(findMobile("+91 99256 18895"), "+91 99256 18895");
+assert.equal(findMobile("9925618895"), "9925618895");
+assert.equal(findMobile("order 123456789012345"), "");
+assert.equal(findMobile("pin 380015, budget 5 lakh"), "");
+assert.equal(findMobile("landline 079 2654 1234"), "");
+
+const base = { subject: "Kitchen enquiry", headers: {}, ownDomains: ["thefurn.co"], blockList: ["@spam.com", "x@y.com"] };
+assert.equal(emailSkipReason({ ...base, from: "Ravi <ravi@gmail.com>" }), null);
+assert.equal(emailSkipReason({ ...base, from: "us <sales@thefurn.co>" }), "own-mail");
+assert.equal(emailSkipReason({ ...base, from: "a@spam.com" }), "blocked");
+assert.equal(emailSkipReason({ ...base, from: "x@y.com" }), "blocked");
+assert.equal(emailSkipReason({ ...base, from: "no-reply@bank.com" }), "no-reply");
+assert.equal(emailSkipReason({ ...base, from: "a@shop.com", headers: { "list-unsubscribe": "<mailto:u@shop.com>" } }), "newsletter");
+assert.equal(emailSkipReason({ ...base, from: "a@x.com", headers: { "auto-submitted": "auto-replied" } }), "auto");
+assert.equal(emailSkipReason({ ...base, from: "a@x.com", subject: "Invoice #442 for November" }), "not-a-lead");
+assert.equal(emailSkipReason({ ...base, from: "a@x.com", labels: ["INBOX", "CATEGORY_PROMOTIONS"] }), "category");
+assert.equal(emailSkipReason({ ...base, from: "a@x.com", labels: ["INBOX", "CATEGORY_UPDATES"] }), null);
+
+assert.equal(cleanEmailBody("Hi\n\nNeed a kitchen.\n\nOn Mon, 7 Dec 2026 at 10:00, The Furn <info@thefurn.co> wrote:\n> old"), "Hi\n\nNeed a kitchen.");
+assert.equal(htmlToText("<p>Hi&nbsp;there</p><br>Call 98765 43210").trim(), "Hi there\n\nCall 98765 43210");
+
+const lead = emailToLead({ from: "Ravi Shah <ravi@gmail.com>", subject: "Wardrobe", body: "Hello, my number is 98765-43210.\n--\nsent from phone" });
+assert.equal(lead.name, "Ravi Shah");
+assert.equal(lead.phone, "98765-43210");
+assert.equal(lead.message, "Subject: Wardrobe\n\nHello, my number is 98765-43210.");
+
+assert.equal(emailSkipReason({ ...base, from: "noreply-abc@cloud.example.com" }), "no-reply");
+assert.equal(emailSkipReason({ ...base, from: "a@indeedemail.com" }), "blocked");
+assert.equal(emailSkipReason({ ...base, from: "a@accounts.google.com" }), "blocked");
+assert.equal(emailSkipReason({ ...base, from: "a@x.com", subject: "Indeed | INI26-00160615 | the furn projects" }), "hiring");
+assert.equal(emailSkipReason({ ...base, from: "ravi@gmail.com", subject: "Need modular kitchen quote" }), null);
+
+assert.equal(
+  cleanEmailBody("I am planning the interiors for my new 3BHK flat in Surat and would like to\nknow more.\n\nBest regards,\nUrvil"),
+  "I am planning the interiors for my new 3BHK flat in Surat and would like to know more.\n\nBest regards,\nUrvil",
+);
+
+console.log("leads-email ok");
