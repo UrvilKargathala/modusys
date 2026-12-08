@@ -116,6 +116,7 @@ Apply on staging, then live with the runbook.
 - `X-API-Key` header; keys created and revoked by Super Admin in Leads settings (shown once, stored hashed). HTTPS only (Cloudflare / Coolify). 60 requests a minute per key.
 - Replies: 201 `{ ticket_id, result: "created" | "merged" }` (ticket_id = the lead id, as the spec names it), 400 bad input, 401 bad or revoked key, 429 too many.
 - Every call logged in `LeadIntakeLog`. Later the website form can move onto this endpoint too.
+- Built (8 Dec 2026): keys under CRM → Leads → **API keys** (Super Admin). Key format `mlk_…`. `mergeIntoId` is refused on this route. Create / revoke go to the audit log. No database change (the `LeadApiKey` table came with L1).
 
 ### L7. Reports (+ CSV)
 

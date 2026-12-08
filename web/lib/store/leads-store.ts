@@ -185,3 +185,23 @@ export async function fetchLeadReports(): Promise<import("@shared/leads-reports"
   if (!res.ok) throw new Error(await readError(res, "Could not load reports"));
   return ((await res.json()) as { tables: import("@shared/leads-reports").ReportTable[] }).tables;
 }
+
+/** L6 API keys (Super Admin). The raw key comes back only from createLeadApiKey. */
+export type LeadApiKey = { id: string; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
+
+export async function fetchLeadApiKeys(): Promise<LeadApiKey[]> {
+  const res = await fetch("/api/leads/keys", { cache: "no-store" });
+  if (!res.ok) throw new Error(await readError(res, "Could not load keys"));
+  return ((await res.json()) as { keys: LeadApiKey[] }).keys;
+}
+
+export async function createLeadApiKey(name: string): Promise<{ key: string; row: LeadApiKey }> {
+  const res = await fetch("/api/leads/keys", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+  if (!res.ok) throw new Error(await readError(res, "Could not create the key"));
+  return res.json();
+}
+
+export async function revokeLeadApiKey(id: string): Promise<void> {
+  const res = await fetch(`/api/leads/keys/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(await readError(res, "Could not revoke the key"));
+}

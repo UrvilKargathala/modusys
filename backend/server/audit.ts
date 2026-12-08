@@ -4,6 +4,8 @@ import type { Prisma } from "@prisma/client";
 
 export type AuditAction =
   | "SIGN_IN_SUCCESS"
+  | "LEAD_API_KEY_CREATED"
+  | "LEAD_API_KEY_REVOKED"
   | "SIGN_IN_FAILURE"
   | "SIGN_OUT"
   | "SESSION_EXPIRED"
