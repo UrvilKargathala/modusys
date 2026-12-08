@@ -18,6 +18,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { LeadCard } from "@/components/crm/leads/lead-card";
 import { LeadPanel } from "@/components/crm/leads/lead-panel";
 import { isStale } from "@/components/crm/leads/lead-format";
+import { LeadReports } from "@/components/crm/leads/lead-reports";
 
 const POLL_MS = 60_000;
 type Flag = "all" | "mine" | "returned" | "no-phone" | "stale";
@@ -68,6 +69,7 @@ export function LeadsTab() {
   const [flag, setFlag] = useState<Flag>("all");
   const [refreshing, setRefreshing] = useState(false);
   const [active, setActive] = useState<Lead | null>(null);
+  const [view, setView] = useState<"board" | "reports">("board");
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   // New website / email leads show up without a reload.
@@ -130,6 +132,24 @@ export function LeadsTab() {
         <span className={cn("font-number", staleCount > 0 && "text-error")}>{staleCount}</span> waiting at New for 24h+
       </p>
 
+      <div className="flex w-fit rounded-lg border border-grey-100 bg-card p-0.5">
+        {(["board", "reports"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={cn("rounded-md px-3 py-1 text-sm font-body font-medium", view === v ? "bg-primary-transparent text-primary" : "text-grey-600 hover:bg-light-600")}
+          >
+            {v === "board" ? "Board" : "Reports"}
+          </button>
+        ))}
+      </div>
+
+      {view === "reports" ? (
+        <LeadReports />
+      ) : (
+      <>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-grey-400" />
@@ -189,6 +209,8 @@ export function LeadsTab() {
           )}
         </DragOverlay>
       </DndContext>
+      </>
+      )}
 
       <LeadPanel />
     </div>

@@ -11,6 +11,7 @@ import {
   type LeadSource,
   type LeadStatus,
 } from "@shared/constants/leads";
+import type { ReportEvent } from "@shared/leads-reports";
 
 // Every lead is created through intakeLead() — website, email, Quick add and
 // /api/leads alike — so the duplicate rules (spec §3) live in one place.
@@ -285,4 +286,14 @@ export async function logIntake(entry: { route: string; keyId?: string | null; s
   } catch {
     /* logging must never break intake */
   }
+}
+
+/** L7 Reports: the created / repeat / status history of every live lead, with the lead's source. */
+export async function leadReportEvents(): Promise<ReportEvent[]> {
+  const rows = await prisma.leadEvent.findMany({
+    where: { kind: { in: ["created", "repeat", "status"] }, lead: { deletedAt: null } },
+    select: { leadId: true, kind: true, toStatus: true, source: true, createdAt: true, lead: { select: { source: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.map((r) => ({ leadId: r.leadId, kind: r.kind, toStatus: r.toStatus, source: r.source, leadSource: r.lead.source, createdAt: r.createdAt }));
 }

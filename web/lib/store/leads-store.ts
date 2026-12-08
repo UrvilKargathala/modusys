@@ -178,3 +178,10 @@ export function useOpenLeadId() {
     () => null,
   );
 }
+
+/** L7 Reports: the three tables (weekly by source, studio visits, funnel). */
+export async function fetchLeadReports(): Promise<import("@shared/leads-reports").ReportTable[]> {
+  const res = await fetch("/api/leads/reports", { cache: "no-store" });
+  if (!res.ok) throw new Error(await readError(res, "Could not load reports"));
+  return ((await res.json()) as { tables: import("@shared/leads-reports").ReportTable[] }).tables;
+}
