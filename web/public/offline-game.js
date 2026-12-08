@@ -1,4 +1,4 @@
-// Modusys offline page: wording, "Try again", a "back online" check and a
+// Modusys offline page (and the 404 page's game): wording, "Try again", a "back online" check and a
 // small waiting game ("Module Stack": cabinets slide in, tap to place them,
 // whatever overhangs is trimmed). Plain script, no imports: it is precached by
 // public/sw.js and must work with the server completely unreachable.
@@ -33,10 +33,13 @@
   }, 15000);
 
   // --- Game ---------------------------------------------------------------
+  function mountGame() {
   var canvas = $("offline-game");
-  if (!canvas || !canvas.getContext) return;
+  if (!canvas || !canvas.getContext) return function () {};
+  var running = true;
   var ctx = canvas.getContext("2d");
   var scoreEl = $("game-score"), bestEl = $("game-best"), hint = $("game-hint");
+  var startHint = hint ? hint.textContent : "";
   var css = getComputedStyle(document.documentElement);
   var color = function (name, fallback) { return (css.getPropertyValue(name) || "").trim() || fallback; };
   var C = {
@@ -72,7 +75,7 @@
     spawn();
     moving.x = (W - moving.w) / 2 - 30; // visible from the start
     state = "ready";
-    if (hint) hint.textContent = "While you wait: tap (or press Space) to place each cabinet. Line them up to keep them wide.";
+    if (hint) hint.textContent = startHint;
   }
   function spawn() {
     var top = stack[stack.length - 1];
@@ -181,19 +184,30 @@
       ctx.textAlign = "center";
       ctx.fillText(state === "ready" ? "Tap to start" : "Score " + score + " · tap to play again", W / 2, 30);
     }
-    requestAnimationFrame(frame);
+    if (running) requestAnimationFrame(frame);
   }
 
   canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); place(); });
-  window.addEventListener("keydown", function (e) {
+  function onKey(e) {
     if (e.code === "Space" || e.code === "Enter") {
       if (document.activeElement && document.activeElement.id === "offline-retry") return;
       e.preventDefault(); place();
     }
-  });
-  window.addEventListener("resize", function () { resize(); });
+  }
+  window.addEventListener("keydown", onKey);
+  window.addEventListener("resize", resize);
 
   resize();
   reset();
   requestAnimationFrame(frame);
+  return function stop() {
+    running = false;
+    window.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", resize);
+  };
+  }
+
+  // The 404 page (React) mounts and stops it itself; the offline page starts it here.
+  window.ModusysStackGame = { mount: mountGame };
+  if (title) mountGame();
 })();
