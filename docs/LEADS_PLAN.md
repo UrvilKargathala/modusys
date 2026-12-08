@@ -109,6 +109,8 @@ Apply on staging, then live with the runbook.
 - Each new mail: Source = Email, sender name and address, subject + body as message, a phone number picked from the body if there is one, then `intakeLead`. Remembers the last mail read so nothing is taken twice.
 - Skipped: no-reply senders, newsletters (List-Unsubscribe header), invoices / receipts, our own outgoing mail, and a block list Urvil can edit in Leads settings.
 - Never sends, labels or deletes anything in the mailbox.
+- Built (8 Dec 2026): service account `modusys-mail-reader` (Cloud project "My First Project", key-creation block overridden for that project only), domain-wide delegation with `gmail.readonly` only. Code: `shared/leads-email.ts` (skip rules, phone pick-up, body clean-up), `backend/server/lead-email-intake.ts`, cron route `POST /api/cron/leads-email` (`CRON_SECRET`). "Already read" = a `LeadIntakeLog` row (route `email`, keyId `gmail:<id>`) for every mail looked at, so no database change. Job portals, Google notices and payment mail are blocked by default.
+- Settings (Coolify, runtime): `LEADS_GMAIL_KEY_JSON` (the key file, base64), `LEADS_EMAIL_SINCE` (go-live time; nothing before it is read; without it the job does nothing), optional `LEADS_GMAIL_MAILBOX` (default info@thefurn.co) and `LEADS_EMAIL_BLOCK` (comma list of addresses / @domains). The block list is a setting for now; editing it in Leads settings would need a small table (later, if wanted).
 
 ### L6. `/api/leads` for other tools
 
