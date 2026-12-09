@@ -7,8 +7,9 @@ import { Nums } from "@/components/purchase-orders/purchase-order-sheet";
 import { cutListRows, psLabel } from "@/lib/purchase-order-export";
 import { usePurchaseOrders, purchaseOrdersStore } from "@/lib/store/purchase-orders-store";
 import { useAllVendors } from "@/lib/store/vendors-store";
+import { AuthGuard } from "@/components/layout/auth-guard";
 
-export default function BoxStickersPage({ params }: { params: Promise<{ id: string }> }) {
+function BoxStickersPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const tr = Number(useSearchParams().get("tr")) || 0;
   const po = usePurchaseOrders().find((o) => o.id === id);
@@ -132,5 +133,13 @@ export default function BoxStickersPage({ params }: { params: Promise<{ id: stri
         })}
       </div>
     </div>
+  );
+}
+
+export default function BoxStickersPage(props: { params: Promise<{ id: string }> }) {
+  return (
+    <AuthGuard>
+      <BoxStickersPageContent {...props} />
+    </AuthGuard>
   );
 }

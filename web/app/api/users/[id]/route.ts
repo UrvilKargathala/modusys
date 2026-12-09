@@ -28,7 +28,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const isSelf = auth.user.id === id;
   const changingRole = body.role !== undefined;
   const changingStatus = body.status !== undefined;
-  if ((!isSelf || changingRole || changingStatus) && auth.user.role !== "super-admin") {
+  const changingForcedChange = body.mustChangePassword !== undefined;
+  if ((!isSelf || changingRole || changingStatus || changingForcedChange) && auth.user.role !== "super-admin") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   if (changingStatus) {

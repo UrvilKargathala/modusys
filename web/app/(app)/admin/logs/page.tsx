@@ -46,11 +46,13 @@ const ACTION_LABELS: Record<string, string> = {
   SIGN_IN_SUCCESS: "Signed in",
   SIGN_IN_FAILURE: "Failed sign-in attempt",
   SIGN_OUT: "Signed out",
+  SIGN_OUT_ALL_DEVICES: "Signed out of all devices",
   SESSION_EXPIRED: "Session expired",
   USER_INVITED: "Invited a new user",
   USER_ROLE_CHANGED: "Changed a user's role",
   USER_PASSWORD_SET_BY_ADMIN: "Set a user's password",
   USER_PASSWORD_CHANGED_SELF: "Changed their own password",
+  ATTENDANCE_PHOTO_DELETED: "Deleted an attendance photo",
   USER_DELETED: "Deleted a user",
   USER_EMPLOYEE_LINKED: "Linked user to employee",
   USER_EMPLOYEE_UNLINKED: "Unlinked user from employee",
@@ -95,7 +97,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const ACTION_GROUPS = [
-  { label: "Authentication", actions: ["SIGN_IN_SUCCESS", "SIGN_IN_FAILURE", "SIGN_OUT", "SESSION_EXPIRED"] },
+  { label: "Authentication", actions: ["SIGN_IN_SUCCESS", "SIGN_IN_FAILURE", "SIGN_OUT", "SIGN_OUT_ALL_DEVICES", "SESSION_EXPIRED"] },
   { label: "User Management", actions: ["USER_INVITED", "USER_ROLE_CHANGED", "USER_PASSWORD_SET_BY_ADMIN", "USER_PASSWORD_CHANGED_SELF", "USER_DELETED", "USER_EMPLOYEE_LINKED", "USER_EMPLOYEE_UNLINKED"] },
   { label: "Customers", actions: ["CUSTOMER_CREATED", "CUSTOMER_UPDATED", "CUSTOMER_DELETED"] },
   { label: "Architects", actions: ["ARCHITECT_CREATED", "ARCHITECT_UPDATED", "ARCHITECT_DELETED"] },

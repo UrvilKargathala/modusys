@@ -13,8 +13,9 @@ import { useQuotes } from "@/lib/store/quotes-store";
 import { usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
 import { applyPdfColours } from "@/lib/palette";
 import { workOrderView, workOrdersOf } from "@/lib/pi-progress";
+import { AuthGuard } from "@/components/layout/auth-guard";
 
-export default function PurchaseOrderPdfPage({ params }: { params: Promise<{ id: string }> }) {
+function PurchaseOrderPdfPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const q = useSearchParams().get("part");
   const excel = useSearchParams().get("format") === "excel";
@@ -81,5 +82,13 @@ export default function PurchaseOrderPdfPage({ params }: { params: Promise<{ id:
         <PurchaseOrderSheet po={po} vendor={vendor} vendors={vendors} customer={customer} quoteNumber={quoteNumber} branding={settings.branding} template={settings} part={part} transportIndex={transportIndex} noComponentCabinets={noComponentCabinets} workOrder={workOrder} />
       </div>
     </div>
+  );
+}
+
+export default function PurchaseOrderPdfPage(props: { params: Promise<{ id: string }> }) {
+  return (
+    <AuthGuard>
+      <PurchaseOrderPdfPageContent {...props} />
+    </AuthGuard>
   );
 }

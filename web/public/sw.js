@@ -1,4 +1,4 @@
-const CACHE_VERSION = "modusys-v3";
+const CACHE_VERSION = "modusys-v4";
 const PRECACHE_URLS = [
   "/offline",
   "/offline-game.js",
@@ -25,6 +25,16 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data !== "clear-private") return;
+  const keep = new Set(PRECACHE_URLS.map((path) => new URL(path, self.location.origin).href));
+  event.waitUntil(
+    caches.open(CACHE_VERSION).then((cache) =>
+      cache.keys().then((requests) => Promise.all(requests.filter((r) => !keep.has(r.url)).map((r) => cache.delete(r))))
+    )
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -32,10 +42,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith("/api/files/")) return;
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    if (url.pathname.startsWith("/api/")) return;
     event.respondWith(navigate(request));
     return;
   }
