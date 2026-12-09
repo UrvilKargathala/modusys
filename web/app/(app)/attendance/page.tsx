@@ -2,9 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@backend/server/require-user";
 import { formatTime, getWorkingHours, formatDate } from "@backend/server/attendance-utils";
 import { istMidnight } from "@shared/attendance-config";
-import { SyncButtons } from "@/components/attendance/sync-buttons";
 import { AutoRefresh } from "@/components/attendance/auto-refresh";
-import { AttendanceHealthBanner } from "@/components/attendance/health-banner";
 import { AdminPhotoThumb } from "@/components/attendance/admin-photo-thumb";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -70,14 +68,12 @@ export default async function AttendancePage({
   return (
     <div className="flex flex-col gap-6">
       <AutoRefresh />
-      <AttendanceHealthBanner />
 
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-grey-900">Attendance</h1>
-          <p className="text-sm font-body text-grey-500">Attendance source: GPS + selfie check-in. Face-scan door taps are logged separately for security only.</p>
+          <p className="text-sm font-body text-grey-500">Attendance source: GPS + selfie check-in.</p>
         </div>
-        <SyncButtons />
       </div>
 
       <div className="flex items-center gap-3">

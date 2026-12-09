@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { getTeamPerformance, type DateRange } from "@/lib/dashboard-metrics";
+import { getTeamPerformance, type DateRange } from "@shared/dashboard-metrics";
 import { formatInr } from "@/lib/format";
 
 export function TeamPerformancePanel({ range }: { range: DateRange }) {

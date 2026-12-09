@@ -12,7 +12,7 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { useTasks } from "@/lib/store/tasks-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
-import { getVirtualNotifications } from "@/lib/notifications-feed";
+import { getVirtualNotifications } from "@shared/notifications-feed";
 
 export function useNotificationRows() {
   const router = useRouter();

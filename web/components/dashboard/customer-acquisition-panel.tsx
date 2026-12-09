@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCustomers } from "@/lib/store/customers-store";
-import { getCustomerAcquisition, type DateRange } from "@/lib/dashboard-metrics";
+import { getCustomerAcquisition, type DateRange } from "@shared/dashboard-metrics";
 import { CHART, axisProps, gridProps, tooltipContent } from "@/components/charts/chart-theme";
 import {
   AreaChart,

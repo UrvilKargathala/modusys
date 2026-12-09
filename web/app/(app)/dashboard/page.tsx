@@ -40,7 +40,7 @@ import {
   getConversionKpis,
   type DateRange,
   type TrendGranularity,
-} from "@/lib/dashboard-metrics";
+} from "@shared/dashboard-metrics";
 
 function defaultRange(): DateRange {
   const to = new Date();

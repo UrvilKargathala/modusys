@@ -1,6 +1,6 @@
 import { UserPlus, Clock3, CheckCircle2, AtSign, CalendarDays, CalendarX2, AlertTriangle, FileText } from "lucide-react";
 import type { NotificationType } from "@/lib/store/notifications-store";
-import type { VirtualNotification } from "@/lib/notifications-feed";
+import type { VirtualNotification } from "@shared/notifications-feed";
 
 export const notificationStyle: Record<
   NotificationType,
