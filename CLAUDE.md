@@ -194,6 +194,7 @@ One repo, four folders. It is still one website, one server and one Coolify app.
 - Keep commits scoped to one phase/feature at a time with clear messages.
 - Prefer editing/extending shared components over duplicating markup across pages.
 - Ask before adding a new dependency not listed in Section 2.
+- No code comments (no `//`, `/* */` or JSX `{/* */}`), in every folder. Explain changes in the chat, the commit message or `docs/`. Only tool directives such as `eslint-disable-next-line` may stay.
 
 ## 6. Release workflow (production runs from `garage-migration`)
 
