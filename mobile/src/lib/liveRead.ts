@@ -1,9 +1,7 @@
-// Read state of the website bell's live items on this phone (decided 21/11/2026): the website keeps it in each
-// browser, so the phone keeps its own. Not secret, so AsyncStorage (the session token stays in the Keychain).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const key = (userId: string) => `live-read:${userId}`;
-const KEEP = 500; // live items drop out after a few days; keep the newest ids only
+const KEEP = 500;
 
 export async function loadLiveRead(userId: string): Promise<Set<string>> {
   try {

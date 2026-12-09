@@ -1,5 +1,3 @@
-// Settings (every role, decided 21/11/2026): your profile. Edit your own name and email; the server allows anyone to
-// edit themselves (roles stay with the super admin on the website). The email is what you sign in with.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -41,7 +39,6 @@ export function SettingsScreen() {
     mutationFn: (v: Form) => updateProfile(user.id, { name: v.name.trim(), email: v.email.trim().toLowerCase() }),
     onSuccess: async (u) => {
       if (u.email.toLowerCase() !== user.email.toLowerCase()) {
-        // The saved biometric sign-in and the remembered email hold the old address.
         await clearBiometricLogin();
         await saveLastEmail(u.email);
       }

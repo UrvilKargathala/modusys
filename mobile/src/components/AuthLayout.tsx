@@ -1,6 +1,3 @@
-// The signed-out look (redesign 28/11/2026): a light page with the Modusys mark on top,
-// a left-aligned title and pill-shaped fields and button (TextField and Button turn into pills in here).
-// Used by Sign In and by the forced "Set a new password" screen.
 import React, { createContext, useCallback, useEffect, useRef } from 'react';
 import { BrandSymbol } from './BrandSymbol';
 import { Keyboard, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -8,17 +5,10 @@ import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius, space } from '../theme/tokens';
 
-/**
- * Scrolls the focused field into view above the keyboard. TextField calls it on focus when it sits inside AuthLayout;
- * the layout also calls it once the keyboard has opened. The padding below makes room, but nothing scrolled the field
- * up, so on Android (edge-to-edge) the keyboard covered the lower fields.
- */
 export const RevealFocusedField = createContext<(() => void) | null>(null);
 
-/** True inside AuthLayout only: TextField and Button draw as pills there (the signed-out look). */
 export const AuthStyle = createContext(false);
 
-/** Room left above the focused field: its label and a little air. */
 const REVEAL_GAP = 96;
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +17,6 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const reveal = useCallback(() => {
-    // After the keyboard padding has been applied, so the scroll range is already long enough.
     setTimeout(() => {
       const input = TextInput.State.currentlyFocusedInput();
       const inner = scrollRef.current?.getInnerViewRef();
@@ -46,7 +35,6 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
   }, [reveal]);
 
   return (
-    // Padding on both platforms: with edge-to-edge on, Android no longer resizes the window for the keyboard.
     <KeyboardAvoidingView style={styles.fill} behavior="padding">
       <StatusBar barStyle="dark-content" />
       <ScrollView

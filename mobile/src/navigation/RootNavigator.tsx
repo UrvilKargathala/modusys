@@ -1,6 +1,3 @@
-// Signed out → Sign In. Signed in but told to change password → Change Password
-// only (like the web). Otherwise the tabs, plus the Dashboard for super admin.
-// Quotes and Purchase Orders are web-only.
 import React from 'react';
 import { BrandSymbol } from '../components/BrandSymbol';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
@@ -62,7 +59,6 @@ function Tabs() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: tabIcon(House) }} />
       <Tab.Screen name="Attendance" component={AttendanceScreen} options={{ tabBarIcon: tabIcon(CalendarCheck) }} />
       <Tab.Screen name="Crm" component={CrmScreen} options={{ title: 'CRM', tabBarIcon: tabIcon(Users) }} />
-      {/* The route keeps its name "More"; the tab and screen are called Account (21/11/2026). */}
       <Tab.Screen name="More" component={MoreScreen} options={{ title: 'Account', tabBarIcon: tabIcon(UserRound) }} />
     </Tab.Navigator>
   );
@@ -78,8 +74,6 @@ function ForcedPasswordPreview() {
 
 export function RootNavigator() {
   const { state } = useAuth();
-  // Minimum version (web/public/app-version.json), Android only: the iPhone app isn't distributed yet. Checked at
-  // start and whenever the app comes back to the front; while it loads, or if it fails, the app carries on.
   const minVersion = useQuery({
     queryKey: ['min-version'],
     queryFn: fetchMinVersion,
@@ -111,7 +105,6 @@ export function RootNavigator() {
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
-        // Dark icons by default; a screen that sets 'light' (the dev Sign In previews) must not leave them white.
         statusBarStyle: 'dark',
       }}
     >
@@ -121,7 +114,6 @@ export function RootNavigator() {
       <Stack.Screen name="CheckFlow" component={CheckFlowScreen} options={{ title: 'Check in' }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
-      {/* The name is already big in the page's own header card, so the bar stays empty. */}
       <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: '' }} />
       <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: '' }} />
       <Stack.Screen name="LeadQuickAdd" component={LeadQuickAddScreen} options={{ title: 'Quick add lead' }} />
@@ -140,8 +132,6 @@ export function RootNavigator() {
       {__DEV__ ? (
         <>
           <Stack.Screen name="StyleGuide" component={StyleGuideScreen} options={{ title: 'Style guide' }} />
-          {/* Inside the stack the screen's own view controller sets the status bar, so ask for dark icons here;
-              the real signed-out screens sit outside the stack and get them from AuthLayout's <StatusBar>. */}
           <Stack.Screen name="SignInPreview" component={SignInScreen} options={{ headerShown: false, statusBarStyle: 'dark' }} />
           <Stack.Screen
             name="ForcedPasswordPreview"

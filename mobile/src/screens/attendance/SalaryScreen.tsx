@@ -1,7 +1,3 @@
-// Salary (M6c, super admin, More > Payroll): the website's Payroll page for one month. Step through months; the totals;
-// one card per employee (present / absent / leave, payable of expected hours, late, overtime, earned, additions /
-// deductions, final payable; "Needs setup" when the schedule or rate is missing); tap for Finalize / Reopen (asks first)
-// and their calendar. Finalizing freezes that month's pay; the server refuses an unfinished month or open days.
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -150,7 +146,6 @@ function EmployeeSheet({ row, month, monthEnded, onClose, onCalendar }: {
   });
   const r = row;
   const s = r?.summary;
-  // Why Finalize can't be pressed (the server checks the same).
   const blocked = !r || r.finalized
     ? null
     : !monthEnded ? 'A month can be finalized once it has ended.'

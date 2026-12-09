@@ -1,5 +1,3 @@
-// Sign In (redesign 28/11/2026). No sign-up: accounts are created by the admin.
-// Fills in the last email used; offers Face ID / fingerprint once the user has turned it on (src/auth/biometric.ts).
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -29,7 +27,6 @@ const schema = z.object({
 });
 type Form = z.infer<typeof schema>;
 
-/** A short, plain message for each way sign-in can fail. */
 function signInError(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 401) return 'Incorrect email or password. Check both and try again.';
@@ -68,10 +65,8 @@ export function SignInScreen() {
     };
   }, [getValues, setValue]);
 
-  // "Your session ended…" or a no-network message from the session check at launch.
   const notice = state.status === 'signed-out' ? state.notice : undefined;
 
-  /** After a password sign-in on a phone with biometrics: offer to use them next time. */
   const offerBiometric = (email: string, password: string) => {
     if (!biometry || hasSaved) return;
     Alert.alert(
@@ -99,12 +94,11 @@ export function SignInScreen() {
     setBioBusy(true);
     try {
       const saved = await loadBiometricLogin();
-      if (!saved) return; // cancelled: the password form is right there
+      if (!saved) return;
       try {
         await signIn(saved.email, saved.password);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
-          // The password was changed (on the website or another phone): the saved one no longer works.
           await clearBiometricLogin();
           setHasSaved(false);
           setValue('email', saved.email);

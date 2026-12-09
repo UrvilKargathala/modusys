@@ -1,9 +1,3 @@
-// Check in / Check out in three steps, like the web: location, selfie, confirm
-// (design v2, Prompt 4). GPS is best-effort (the server accepts a check-in
-// without it); the selfie is required, and taking and sending it is the
-// consent, exactly as on the web. The selfie is taken in the app (M6d): the front camera's live picture inside the
-// face frame (SelfieCamera, react-native-vision-camera). Without a front camera (simulator) it falls back to the
-// phone's own camera app (react-native-image-picker), as before.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SelfieCamera, type SelfieCameraHandle, type SelfieCameraState } from './SelfieCamera';
 import { Animated, Image, Linking, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -66,7 +60,6 @@ export function CheckFlowScreen({ route, navigation }: Props) {
       setPlace({ status: 'failed', reason: res.reason });
       return;
     }
-    // The name is a nice-to-have: coordinates alone are enough for the server.
     const label = await placeName(res.position.latitude, res.position.longitude)
       .then((r) => r.label)
       .catch(() => null);
@@ -210,7 +203,6 @@ export function CheckFlowScreen({ route, navigation }: Props) {
     );
   }
 
-  // Confirm
   return (
     <StepLayout
       step={step}
@@ -250,7 +242,6 @@ export function CheckFlowScreen({ route, navigation }: Props) {
   );
 }
 
-/** Progress bar on top, content in the middle, buttons pinned to the bottom. */
 function StepLayout({ step, children, footer }: { step?: Exclude<Step, 'success'>; children: React.ReactNode; footer?: React.ReactNode }) {
   const index = step ? STEPS.findIndex((s) => s.key === step) : -1;
   return (
@@ -275,7 +266,6 @@ function StepLayout({ step, children, footer }: { step?: Exclude<Step, 'success'
   );
 }
 
-/** Soft pulsing ring behind the pin while the phone looks for a position. */
 function Pulse() {
   const scale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -341,7 +331,6 @@ function PlaceView({ place }: { place: Place }) {
   );
 }
 
-/** A 3:4 box with corner brackets: the photo once taken, otherwise the live camera over a face hint. */
 function FaceFrame({ photo, live }: { photo: string | null; live?: React.ReactNode }) {
   const { width } = useWindowDimensions();
   const w = Math.min(280, Math.round(width * 0.68));
@@ -412,7 +401,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden', // clips the live camera to the rounded frame
+    overflow: 'hidden',
   },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.primary },
   tl: { top: -6, left: -6, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: radius.lg },

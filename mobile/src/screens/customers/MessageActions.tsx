@@ -1,8 +1,4 @@
-// Long-press a chat message (M6b): the website's quick reactions, then Reply, Copy, Edit (your own text), Forward,
-// Message info, Star, Delete for me and Delete for everyone (the sender or a super admin; the server checks too).
-// Delete for everyone asks once more first.
 import React, { useEffect, useState } from 'react';
-// Clipboard still ships with React Native (marked as moving out); no extra package for now.
 import { Clipboard, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Copy, Forward, Info, Pencil, Reply, Star, StarOff, Trash2 } from 'lucide-react-native';
@@ -11,7 +7,6 @@ import type { Message } from '../../api/messages';
 import { Button, Sheet } from '../../components/ui';
 import { colors, radius, space, touch, type } from '../../theme/tokens';
 
-/** As the website's message bubble. */
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '🎉'];
 
 export type MessageAction =
@@ -36,7 +31,6 @@ function Row({ icon: Icon, label, onPress, danger }: { icon: LucideIcon; label: 
 export function MessageActions({ message, canDeleteForEveryone, canEdit, onClose, onAction }: {
   message: Message | null;
   canDeleteForEveryone: boolean;
-  /** Your own text message (the server only lets the sender edit). */
   canEdit: boolean;
   onClose: () => void;
   onAction: (m: Message, a: MessageAction) => void;

@@ -1,5 +1,3 @@
-// Form pickers for the M5b forms: a dropdown that opens a searchable list in a bottom sheet, and a date field that
-// opens a small calendar. Both look like TextField (label above, white box, error below) and use only theme tokens.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from './Text';
@@ -13,14 +11,8 @@ import { RevealFocusedField } from './AuthLayout';
 
 export type Option<K extends string = string> = { key: K; label: string; hint?: string };
 
-/** A long list gets a search box, like the website's dropdown. */
 const SEARCH_FROM = 8;
 
-/**
- * The list part of a dropdown: a bottom sheet with an optional search box, a tick on the current option, and an
- * optional "Add new" row (it gets the typed search text). Use it directly to open a list from your own control
- * (e.g. the stage badge); SelectField wraps it in a form box.
- */
 export function OptionSheet<K extends string>({ visible, onClose, title, value, options, onPick, addLabel, onAdd }: {
   visible: boolean;
   onClose: () => void;
@@ -28,7 +20,6 @@ export function OptionSheet<K extends string>({ visible, onClose, title, value, 
   value: K | '';
   options: Option<K>[];
   onPick: (key: K) => void;
-  /** Text of the "Add new" row; a function gets the typed search text (e.g. Use "Navsari"). */
   addLabel?: string | ((typed: string) => string);
   onAdd?: (typed: string) => void;
 }) {
@@ -94,7 +85,6 @@ export function OptionSheet<K extends string>({ visible, onClose, title, value, 
   );
 }
 
-/** Form dropdown: label, a box showing the picked option, and the list in a bottom sheet. */
 export function SelectField<K extends string>({ label, value, options, onChange, placeholder = 'Choose', error, disabled, addLabel, onAdd, title }: {
   label: string;
   value: K | '';
@@ -105,7 +95,6 @@ export function SelectField<K extends string>({ label, value, options, onChange,
   disabled?: boolean;
   addLabel?: string | ((typed: string) => string);
   onAdd?: (typed: string) => void;
-  /** Heading of the sheet; defaults to the label. */
   title?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -130,16 +119,13 @@ export function SelectField<K extends string>({ label, value, options, onChange,
   );
 }
 
-/** Date box (DD/MM/YYYY) that opens a month calendar. Value is YYYY-MM-DD, or '' for none. */
 export function DateField({ label, value, onChange, error, min, max, clearable, placeholder = 'Pick a date' }: {
   label: string;
   value: string;
   onChange: (iso: string) => void;
   error?: string;
-  /** Earliest / latest day that can be picked (YYYY-MM-DD). */
   min?: string;
   max?: string;
-  /** Shows a Clear button for optional dates. */
   clearable?: boolean;
   placeholder?: string;
 }) {
@@ -220,29 +206,20 @@ export function DateField({ label, value, onChange, error, min, max, clearable, 
   );
 }
 
-/** Several lines of text (description, reason, address). */
 export function TextArea(props: React.ComponentProps<typeof TextField>) {
   return <TextField multiline numberOfLines={3} textAlignVertical="top" style={styles.area} {...props} />;
 }
 
-/** Room left above the focused field: its label and a little air (as on the sign-in screens). */
 const REVEAL_GAP = 96;
 
-/**
- * A pushed form screen: the fields scroll, the focused one moves above the keyboard (both platforms; Android runs
- * edge-to-edge, so the window doesn't shrink for the keyboard), and `footer` (the Save button) stays at the bottom.
- */
 export function FormScreen({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  // The keyboard lifts the content by however far this screen starts below the top of the window (the header).
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [topOffset, setTopOffset] = useState(0);
   const reveal = useCallback(() => {
     setTimeout(() => {
       const input = TextInput.State.currentlyFocusedInput();
       const inner = scrollRef.current?.getInnerViewRef();
-      // Only when the keyboard is open and actually covers the field: scrolling a field that is already in view
-      // while someone types into it made fast typing drop letters.
       const keyboard = Keyboard.metrics();
       if (!input || !inner || !keyboard) return;
       input.measureInWindow((_x, top, _w, height) => {

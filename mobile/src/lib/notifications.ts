@@ -1,5 +1,3 @@
-// How each notification type looks and what tapping it opens, following the web
-// (web/lib/notification-style.ts, web/components/layout/use-notification-rows.ts).
 import type { AppNotification, LiveNotification } from '../api/notifications';
 import { colors } from '../theme/tokens';
 import { istToday } from './format';
@@ -16,7 +14,6 @@ const STYLES: Record<string, { icon: NotificationIcon; color: string; bg: string
   'leave-rejected': { icon: 'calendar-x', color: colors.error, bg: colors.errorTint },
   'attendance-correction': { icon: 'clock', color: colors.info, bg: colors.infoTint },
   'app-error': { icon: 'alert', color: colors.error, bg: colors.errorTint },
-  // The website bell's live items (web/lib/notification-style.ts virtualNotificationStyle).
   'live:stale-quote': { icon: 'alert', color: colors.warningText, bg: colors.warningTint },
   'live:quote-status': { icon: 'file', color: colors.info, bg: colors.infoTint },
   'live:new-lead': { icon: 'user-plus', color: colors.secondary, bg: colors.secondaryTint },
@@ -24,23 +21,17 @@ const STYLES: Record<string, { icon: NotificationIcon; color: string; bg: string
   'live:task-completed': { icon: 'check', color: colors.success, bg: colors.successTint },
 };
 
-/** A type this build doesn't know shows like "completed", as on the web. */
 export function notificationStyle(type: string) {
   return STYLES[type] ?? STYLES.completed;
 }
 
 const TASK_TYPES = ['assigned', 'completed', 'mentioned', 'due-soon'];
 
-/** The task a notification points at, or null when it points at a page (leaves, admin, a customer). */
 export function notificationTaskId(n: Pick<AppNotification, 'type' | 'relatedTaskId' | 'live'>): string | null {
   if (n.live) return n.live.taskId ?? null;
   return TASK_TYPES.includes(n.type) && n.relatedTaskId ? n.relatedTaskId : null;
 }
 
-/**
- * The bell's one list, as the website's: stored notifications plus the live items, newest first. A live item is
- * unread until it is read on this phone (`readIds`).
- */
 export function mergeNotifications(stored: AppNotification[], live: LiveNotification[], readIds: ReadonlySet<string>): AppNotification[] {
   const fromLive: AppNotification[] = live.map((n) => ({
     id: n.id,
@@ -57,7 +48,6 @@ export function mergeNotifications(stored: AppNotification[], live: LiveNotifica
 
 export type NotificationGroup = 'Today' | 'Yesterday' | 'Earlier';
 
-/** Today / Yesterday / Earlier in India time. */
 export function notificationGroup(iso: string, now: Date = new Date()): NotificationGroup {
   const day = istToday(new Date(iso));
   if (day === istToday(now)) return 'Today';
@@ -65,7 +55,6 @@ export function notificationGroup(iso: string, now: Date = new Date()): Notifica
   return 'Earlier';
 }
 
-/** "Just now", "10 min ago", "3 h ago", "2 days ago", "5 weeks ago". */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const min = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
   if (min < 1) return 'Just now';

@@ -1,5 +1,3 @@
-// Add or edit a customer: the website's Customer form on the phone (M5b steps 3 and 4).
-// Same fields, same rules (shared/customer-rules.ts), same customer code; saved through /api/customers.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -50,23 +48,16 @@ const fromCustomer = (c: Customer): Form => ({
   birthdayMonth: c.birthdayMonth, birthdayYear: c.birthdayYear, architectId: c.architectId ?? '',
 });
 
-// As the website: days 1-31, the 12 months by name, and years from 18 to 87 years ago.
 const DAYS: Option[] = Array.from({ length: 31 }, (_, i) => ({ key: String(i + 1), label: String(i + 1) }));
 const MONTHS: Option[] = months.map((m) => ({ key: m, label: m }));
 const thisYear = new Date().getFullYear();
 const YEARS: Option[] = Array.from({ length: 70 }, (_, i) => String(thisYear - 18 - i)).map((y) => ({ key: y, label: y }));
 
-/** The row that keeps a name not in the list (saved on this customer only, not added to the website's list). */
 const keepTypedLabel = (typed: string) => (typed ? `Use "${typed}"` : 'Type a name in Search to use one not listed');
 
-/** A list that also keeps the current value when it isn't in the list (e.g. a city typed before). */
 const withCurrent = (names: string[], current: string): Option[] =>
   [...(current && !names.includes(current) ? [current] : []), ...names].map((n) => ({ key: n, label: n }));
 
-/**
- * The customer code as you type the name. Only this line follows the name fields, so typing doesn't redraw the whole
- * form (a full redraw on every key made fast typing drop letters).
- */
 function CodePreview({ control, editing }: { control: Control<Form>; editing: boolean }) {
   const [first, last] = useWatch({ control, name: ['firstName', 'lastName'] });
   return (
@@ -82,7 +73,6 @@ export function CustomerFormScreen({ route, navigation }: Props) {
   const user = useUser();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  // Quick-add architect: opened from the Architect list's "Add new architect" row with whatever was typed in its search.
   const [newArchitect, setNewArchitect] = useState<string | null>(null);
 
   useLayoutEffect(() => navigation.setOptions({ title: editing ? 'Edit customer' : 'Add customer' }), [navigation, editing]);
@@ -92,7 +82,6 @@ export function CustomerFormScreen({ route, navigation }: Props) {
   const places = useQuery({ queryKey: ['places'], queryFn: listPlaces, staleTime: 10 * 60_000 });
 
   const { control, handleSubmit, reset, setValue, formState } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: EMPTY });
-  // Fill the form once the customer being edited has loaded.
   const filled = useRef(false);
   useEffect(() => {
     if (existing.data && !filled.current) {
@@ -114,7 +103,6 @@ export function CustomerFormScreen({ route, navigation }: Props) {
     onSuccess: async (saved) => {
       queryClient.setQueryData(['customer', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['customers'] });
-      // A new customer opens straight away; an edit goes back to the customer it came from.
       if (editing) navigation.goBack();
       else navigation.replace('CustomerDetail', { id: saved.id, name: saved.name });
     },

@@ -1,5 +1,3 @@
-// More (design v2, Prompt 12): profile card, the owner screens for admins
-// (same roles as the web nav), account actions, and the app version.
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -26,7 +24,6 @@ function Row({ icon: Icon, label, onPress, danger, count }: {
   label: string;
   onPress: () => void;
   danger?: boolean;
-  /** Unread count shown as a small pill before the chevron. */
   count?: number;
 }) {
   return (
@@ -59,7 +56,6 @@ export function MoreScreen() {
   const user = useUser();
   const { signOut } = useAuth();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
-  // "Fingerprint" / "Face ID" when a biometric sign-in is saved, for the sign-out sheet's wording.
   const [bioLabel, setBioLabel] = useState<string | null>(null);
   useEffect(() => {
     if (!confirmSignOut) return;
@@ -89,20 +85,16 @@ export function MoreScreen() {
         </View>
       </Card>
 
-      {/* Notifications first: the unread count is what people come here for. */}
       <Group>
         <Row icon={Bell} label="Notifications" count={unread} onPress={() => nav.navigate('Notifications')} />
       </Group>
 
-      {/* The website's Masters and Attendance menus in one group: Architects, My Leaves, Leave Approvals (super admin).
-          No Dashboard row: the super admin's Home already is the Dashboard. */}
       <Group title="Work">
         <Row icon={Building2} label="Architects" onPress={() => nav.navigate('Architects')} />
         <Row icon={CalendarOff} label="My Leaves" onPress={() => nav.navigate('Leaves')} />
         {canSee('LeaveApprovals', user.role) ? <Row icon={CheckSquare} label="Leave Approvals" onPress={() => nav.navigate('LeaveApprovals')} /> : null}
       </Group>
 
-      {/* As the website's Payroll group (super admin): Salary, and Employees with holidays. */}
       {user.role === 'super-admin' ? (
         <Group title="Payroll">
           <Row icon={IndianRupee} label="Salary" onPress={() => nav.navigate('Salary')} />

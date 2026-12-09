@@ -1,7 +1,3 @@
-// CRM > Tasks (M4; inside the CRM tab since M5b, as on the website): the tasks assigned to you, as on the
-// web's CRM > Tasks. "To do" and "Overdue" counts on top, then Today (due
-// today or overdue) · Upcoming (later or no date) · Done. Tap the circle to
-// mark a task done (with Undo); tap the row for the details sheet.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTabBarScroll } from '../../navigation/tabBarScroll';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -36,7 +32,6 @@ function Count({ label, value, tone }: { label: string; value: number; tone: 'to
   );
 }
 
-/** The Tasks half of the CRM tab (below the CRM title and the Tickets / Tasks switch). */
 export function TasksPanel() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const bottomSpace = useTabBarSpace();
@@ -44,7 +39,6 @@ export function TasksPanel() {
   const { today } = useToday();
   const me = useUser();
   const tasks = useCrmTasks();
-  // As the website: a super admin chooses All Tasks (default) or My Tasks (assigned to or created by them).
   const [scope, setScope] = useState<'all' | 'mine'>('all');
   const toggle = useToggleTask();
   const pull = usePullRefresh(() => tasks.refetch());
@@ -189,7 +183,6 @@ export function TasksPanel() {
           setDone(open, !open.completed);
           setOpenId(null);
         }}
-        // Super admin only, as the website (the server refuses others).
         onEdit={me.role === 'super-admin' && open ? () => { setOpenId(null); nav.navigate('TaskForm', { taskId: open.id }); } : undefined}
         onDelete={me.role === 'super-admin' && open ? () => remove.mutate(open.id) : undefined}
         deleting={remove.isPending}
@@ -205,7 +198,7 @@ export function TasksPanel() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: glassOn ? 'transparent' : colors.background }, // CRM's glass backdrop shows through
+  fill: { flex: 1, backgroundColor: glassOn ? 'transparent' : colors.background },
   body: { paddingHorizontal: space.screen, paddingTop: space.md, gap: space.lg },
   gap: { gap: space.sm },
   counts: { flexDirection: 'row', gap: space.md },

@@ -1,5 +1,3 @@
-// CRM > Leads (L8, docs/LEADS_PLAN.md): the website's Leads board on the phone. Search, a status filter, then one card
-// per lead (newest activity first). Tap a card to open the lead; + in the title opens Quick add.
 import React, { useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -23,7 +21,6 @@ import { useUserNames } from '../tasks/taskParts';
 const ALL = 'all';
 
 export function useLeads() {
-  // Refreshed every minute while open, as the website polls, so new website leads show up.
   return useQuery({ queryKey: ['leads'], queryFn: listLeads, refetchInterval: 60_000 });
 }
 

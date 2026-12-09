@@ -1,5 +1,3 @@
-// "Please update" (M7 Part B): shown instead of the app when it is older than the website's minimum version
-// (web/public/app-version.json). The button opens the app's Google Play page.
 import React from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { RefreshCw } from 'lucide-react-native';
@@ -10,7 +8,6 @@ import { space } from '../theme/tokens';
 const PACKAGE = 'com.modusys.app';
 
 function openPlayStore() {
-  // The Play Store app first; the web page if the phone can't open it.
   Linking.openURL(`market://details?id=${PACKAGE}`).catch(() =>
     Linking.openURL(`https://play.google.com/store/apps/details?id=${PACKAGE}`).catch(() => undefined),
   );

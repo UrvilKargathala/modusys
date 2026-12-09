@@ -1,5 +1,3 @@
-// The Modusys symbol (two modules, overlap and handle cut out), copied from the brand kit's generated paths
-// (web/components/shared/brand-paths.ts, built by docs/brand/kit/source/build-logos.js). Size it by height.
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 

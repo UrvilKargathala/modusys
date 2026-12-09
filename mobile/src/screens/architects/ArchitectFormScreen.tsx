@@ -1,6 +1,3 @@
-// Add / edit an architect (M6b, Architect Master): the website's Architect form fields (name, contact, address, birthday)
-// with the same rules (name and surname required; Indian mobile / office numbers; numeric postcode). Partners and site
-// engineers stay on the website. Delete is for the super admin (hidden, as the website's delete), with a confirm.
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';

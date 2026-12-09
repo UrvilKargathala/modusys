@@ -1,6 +1,3 @@
-// Team attendance (M6c, super admin): the website's Attendance page on the phone. Pick a day; the four headline numbers
-// against the 7 days before; the Full day / Half day / Late / Still in chips filter the list; everyone who checked in
-// (times, hours, status, both selfies); then who hasn't checked in (or is on leave). Tap a person for the details.
 import React, { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -22,7 +19,6 @@ const shiftDay = (iso: string, by: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** "+12%" / "-3 pts" against the last 7 days, or nothing. */
 function change(value: number | null, points = false) {
   if (value == null || !Number.isFinite(value)) return null;
   const r = Math.round(value);

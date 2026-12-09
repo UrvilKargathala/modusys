@@ -1,5 +1,3 @@
-// The minimum app version, from the website's static file public/app-version.json (no login, no API route).
-// Gives up after 5 s and never throws: a network hiccup must never block staff from the app.
 import { API_URL } from '../config';
 
 export async function fetchMinVersion(): Promise<string | null> {

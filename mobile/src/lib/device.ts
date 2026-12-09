@@ -1,11 +1,8 @@
-// Phone hardware for check-in/out: GPS position and the front-camera selfie.
-// Screens call these instead of the native modules directly.
 import { PermissionsAndroid, Platform } from 'react-native';
 import { errorCodes, isErrorWithCode, keepLocalCopy, pick, types } from '@react-native-documents/picker';
 import Geolocation from '@react-native-community/geolocation';
 import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 
-// Location only at the moment of check-in/out: never in the background.
 Geolocation.setRNConfiguration({
   skipPermissionRequests: false,
   authorizationLevel: 'whenInUse',
@@ -42,11 +39,6 @@ function fix(highAccuracy: boolean, timeout: number, maximumAge: number): Promis
   });
 }
 
-/**
- * One position. Asks for permission the first time (iOS asks on the first request).
- * Tries GPS first; indoors GPS often can't get a fix, so it falls back to
- * Wi-Fi / mobile network location, which is what a browser does on the web.
- */
 export async function getLocation(): Promise<LocationResult> {
   if (Platform.OS === 'android' && !(await androidPermission())) return { ok: false, reason: 'denied' };
   const gps = await fix(true, 10_000, 30_000);
@@ -54,36 +46,31 @@ export async function getLocation(): Promise<LocationResult> {
   return fix(false, 15_000, 5 * 60_000);
 }
 
-export const MAX_SELFIE_BYTES = 500 * 1024; // the server's limit
+export const MAX_SELFIE_BYTES = 500 * 1024;
 
 export type SelfieResult =
   | { ok: true; photo: Asset & { uri: string } }
   | { ok: false; reason: 'cancelled' | 'no-camera' | 'denied' | 'too-big' | 'failed' };
 
-// 480×640 JPEG like the web's selfie, comfortably under the 500 KB limit.
 const photoOptions = { mediaType: 'photo', maxWidth: 480, maxHeight: 640, quality: 0.7, includeBase64: false } as const;
 
-/** Opens the phone's camera (front camera where the phone allows it). */
 export async function takeSelfie(): Promise<SelfieResult> {
   const res = await launchCamera({ ...photoOptions, cameraType: 'front', saveToPhotos: false });
   return toResult(res.didCancel, res.errorCode, res.assets?.[0]);
 }
 
-// Site photos: big enough to read a measurement on the wall, small enough to upload on mobile data.
 const sitePhotoOptions = { mediaType: 'photo', maxWidth: 1920, maxHeight: 1920, quality: 0.8, includeBase64: false } as const;
-const MAX_SITE_PHOTO_BYTES = 100 * 1024 * 1024; // the server's limit for the customer gallery
+const MAX_SITE_PHOTO_BYTES = 100 * 1024 * 1024;
 
 export type SitePhotosResult =
   | { ok: true; photos: (Asset & { uri: string })[] }
   | { ok: false; reason: 'cancelled' | 'no-camera' | 'denied' | 'too-big' | 'failed' };
 
-/** One photo with the back camera, for the customer's gallery. */
 export async function takeSitePhoto(): Promise<SitePhotosResult> {
   const res = await launchCamera({ ...sitePhotoOptions, cameraType: 'back', saveToPhotos: false });
   return toPhotos(res.didCancel, res.errorCode, res.assets);
 }
 
-/** Up to 10 photos from the phone's gallery. */
 export async function pickSitePhotos(): Promise<SitePhotosResult> {
   const res = await launchImageLibrary({ ...sitePhotoOptions, selectionLimit: 10 });
   return toPhotos(res.didCancel, res.errorCode, res.assets);
@@ -99,7 +86,6 @@ function toPhotos(cancelled?: boolean, errorCode?: string, assets?: Asset[]): Si
   return { ok: true, photos };
 }
 
-/** Development only: simulators have no camera, so pick a saved photo instead. */
 export async function pickTestPhoto(): Promise<SelfieResult> {
   const res = await launchImageLibrary({ ...photoOptions, selectionLimit: 1 });
   return toResult(res.didCancel, res.errorCode, res.assets?.[0]);
@@ -114,7 +100,6 @@ function toResult(cancelled?: boolean, errorCode?: string, asset?: Asset): Selfi
   return { ok: true, photo: { ...asset, uri: asset.uri } };
 }
 
-/** A PDF from the phone's files, copied into the app so it can be uploaded (Android gives a content:// address). */
 export type PickedPdf = { uri: string; name: string; size: number; type: 'application/pdf' };
 export async function pickPdf(): Promise<{ ok: true; pdf: PickedPdf } | { ok: false; reason: 'cancelled' | 'too-big' | 'failed' }> {
   try {
@@ -131,5 +116,4 @@ export async function pickPdf(): Promise<{ ok: true; pdf: PickedPdf } | { ok: fa
   }
 }
 
-/** The chat's upload limit, the same as the server's (20 MB). */
 export const MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024;

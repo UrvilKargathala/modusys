@@ -1,9 +1,3 @@
-// Notifications (M4, design v2 Prompt 8; M6d): the website bell's list. Stored notifications (read state shared with
-// the website) plus its live items: stale quote, quote status, new lead, task assigned to you, your task done (read
-// state kept on this phone, as the website keeps it per browser). All · Unread chips, "Mark all as read", groups
-// Today / Yesterday / Earlier, an unread dot. Tapping one marks it read and opens what it is about: the task's sheet,
-// the customer (quote and lead items; quotes themselves stay on the website), My Leaves / Leave Approvals, or the
-// attendance calendar for a time-fix request. App errors open only on the website.
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -103,7 +97,6 @@ export function NotificationsScreen() {
   const myTask = (id: string | null) => (id ? tasks.data?.find((t) => t.id === id) ?? null : null);
   const openTask = myTask(openTaskId);
 
-  /** Where tapping goes, or null when it only marks read (as the website's use-notification-rows.ts). */
   const target = (n: AppNotification): (() => void) | null => {
     const task = myTask(notificationTaskId(n));
     if (task) return () => setOpenTaskId(task.id);

@@ -1,5 +1,3 @@
-// The chat's follow-up sheets (M6b, chat pass 2), opened from a message's long-press menu:
-// Edit your own text, Forward to another customer's chat, and Message info (who read it, when).
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -38,7 +36,6 @@ export function EditMessageSheet({ message, onClose, onSave, saving, error }: {
   );
 }
 
-/** Pick one or more customers (not this one), then Forward. */
 export function ForwardSheet({ message, customers, currentId, onClose, onForward, sending, error }: {
   message: Message | null;
   customers: Customer[];
@@ -89,7 +86,6 @@ export function ForwardSheet({ message, customers, currentId, onClose, onForward
   );
 }
 
-/** Who has read the message: the website's message info. */
 export function MessageInfoSheet({ message, customerId, users, onClose }: {
   message: Message | null;
   customerId: string;
@@ -102,7 +98,6 @@ export function MessageInfoSheet({ message, customerId, users, onClose }: {
     enabled: !!message,
   });
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? 'Team member';
-  // The sender's own read doesn't count as "read by".
   const rows = (readers.data ?? []).filter((r) => r.userId !== message?.senderId);
   return (
     <Sheet visible={!!message} onClose={onClose}>

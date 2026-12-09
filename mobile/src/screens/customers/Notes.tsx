@@ -1,8 +1,3 @@
-// Customer notes (M4, design v2 Prompt 6): the customer's chat from the web,
-// oldest first like a chat, grouped by day; your own notes on the right.
-// Stage changes show as small centred lines. Photos in a note show as
-// thumbnails; voice notes play here and PDFs open in the phone's own viewer (a 2-minute link).
-// Voice notes play here (ChatComposer.tsx records them; the message box with 📎, @ and 🎤 lives there too).
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -14,7 +9,6 @@ import { formatDay, formatTime, istToday } from '../../lib/format';
 import { stopPlaying, togglePlay } from '../../lib/voice';
 import { colors, fonts, radius, shadow, space, type } from '../../theme/tokens';
 
-/** IST calendar day of a timestamp, as YYYY-MM-DD. */
 const istDay = (iso: string) => istToday(new Date(iso));
 
 function dayLabel(day: string): string {
@@ -25,7 +19,6 @@ function dayLabel(day: string): string {
   return formatDay(day);
 }
 
-/** What a reply quotes: the first line of the text, or what kind of message it was. */
 export function snippet(m: Message): string {
   if (m.text) return m.text.split('\n')[0];
   if (m.kind === 'voice') return 'Voice note';
@@ -42,7 +35,6 @@ function Bubble({ m, mine, sender, playing, onPlay, onLongPress, quoted, quotedS
   playing: boolean;
   onPlay: () => void;
   onLongPress: () => void;
-  /** The message this one replies to, when it's still in the chat. */
   quoted?: Message;
   quotedSender?: string;
 }) {
@@ -150,7 +142,6 @@ export function NotesList({ messages, myId, nameOf, onLongPress }: {
 }) {
   const byId = new Map(messages.map((x) => [x.id, x]));
   const [playing, setPlaying] = useState<string | null>(null);
-  // Stop any voice note when the chat closes.
   useEffect(() => () => {
     stopPlaying().catch(() => undefined);
   }, []);

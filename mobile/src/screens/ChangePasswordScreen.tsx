@@ -1,7 +1,3 @@
-// Change password (design v2, Prompt 1, screen B).
-// Forced (the admin set a temporary password): the signed-out header + card,
-// "Set a new password", and Sign out as the only way back.
-// Pushed from More (`onDone` goes back): a normal screen under the nav header.
 import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -37,14 +33,12 @@ function Rule({ label, met }: { label: string; met: boolean }) {
 
 export function ChangePasswordScreen({ onDone, forcedPreview }: {
   onDone?: () => void;
-  /** Development only (Style guide): show the forced layout for a signed-in user. */
   forcedPreview?: boolean;
 }) {
   const { changePassword, signOut } = useAuth();
   const user = useUser();
   const forced = forcedPreview || (user.mustChangePassword && !onDone);
   const [error, setError] = useState<string | null>(null);
-  // Next on the keyboard moves through the three fields; Done on the last one saves.
   const currentRef = useRef<TextFieldHandle>(null);
   const newRef = useRef<TextFieldHandle>(null);
   const confirmRef = useRef<TextFieldHandle>(null);
@@ -136,7 +130,6 @@ export function ChangePasswordScreen({ onDone, forcedPreview }: {
         )}
       />
 
-      {/* Live checklist: the web's rules, plus the match check. The server checks again. */}
       <View style={styles.rules}>
         {passwordRequirements.map((r) => (
           <Rule key={r.label} label={r.label} met={r.test(newPassword)} />

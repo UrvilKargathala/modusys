@@ -1,5 +1,3 @@
-// One lead (L8): the website's lead panel on the phone. Call / WhatsApp, status, owner and lost reason, the details,
-// Move to Tickets (at Advance paid; an admin may move it earlier after a confirm), notes and the history.
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';

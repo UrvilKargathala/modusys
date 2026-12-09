@@ -1,7 +1,3 @@
-// Attendance calendar (M6c, super admin): the website's Attendance calendar, month view, one employee at a time. Pick
-// the employee and month; the month's totals (worked / expected, payable, present · absent · leave, late, early, overtime,
-// earned, final payable); a month grid coloured by day status; tap a day for its times, hours, pay and place, and Edit
-// times (the times Payroll counts; the real check-in / out never change; locked once the month is finalized).
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -41,7 +37,6 @@ const stepMonth = (m: string, by: number) => {
   d.setUTCMonth(d.getUTCMonth() + by);
   return d.toISOString().slice(0, 7);
 };
-/** "HH:MM" (24 h, IST) of an ISO time, for the edit fields. */
 const hm = (iso: string | null) => {
   if (!iso) return '';
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso));
@@ -73,7 +68,6 @@ export function AttendanceCalendarScreen({ route, navigation }: Props) {
   const t = c?.totals;
   useLayoutEffect(() => navigation.setOptions({ title: c?.employee?.name ?? route.params?.name ?? 'Calendar' }), [navigation, c?.employee?.name, route.params?.name]);
 
-  // The month grid starts on Sunday, as the website's.
   const first = c?.days[0];
   const blanks = first ? first.weekday : 0;
   const cells: (CalendarDay | null)[] = [...Array(blanks).fill(null), ...(c?.days ?? [])];
@@ -195,7 +189,6 @@ function DaySheet({ day, locked, onClose, onSaved }: { day: CalendarDay | null; 
   }, [day]);
   const save = useMutation({
     mutationFn: () => {
-      // Sent only when it differs from the real time; equal to the real time = no edit.
       const realIn = hm(day!.realCheckIn);
       const realOut = hm(day!.realCheckOut);
       return editDayTimes(day!.recordId!, inT === realIn ? '' : inT, outT === realOut ? '' : outT);

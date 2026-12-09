@@ -1,7 +1,3 @@
-// Sign in with Face ID / Touch ID / fingerprint. After a password sign-in the user can choose to keep their email and
-// password in the iOS Keychain / Android Keystore, locked behind the phone's biometrics: reading them back needs a
-// fresh face or finger, and enrolling a new face or finger on the phone wipes them (BIOMETRY_CURRENT_SET).
-// Kept after sign-out on purpose (that is when it's needed); cleared when the password stops working.
 import * as Keychain from 'react-native-keychain';
 import { Platform } from 'react-native';
 
@@ -9,7 +5,6 @@ const SERVICE = 'com.modusys.app.biometric-login';
 
 export type Biometry = { label: string } | null;
 
-/** What the phone offers ("Face ID", "Touch ID", "fingerprint"), or null when none is set up. */
 export async function getBiometry(): Promise<Biometry> {
   const type = await Keychain.getSupportedBiometryType().catch(() => null);
   if (!type) return null;
@@ -19,7 +14,6 @@ export async function getBiometry(): Promise<Biometry> {
   return { label: 'fingerprint' };
 }
 
-/** Is a biometric sign-in saved? Doesn't ask for a face or finger. */
 export async function hasBiometricLogin(): Promise<boolean> {
   return Keychain.hasGenericPassword({ service: SERVICE }).catch(() => false);
 }
@@ -34,7 +28,6 @@ export async function saveBiometricLogin(email: string, password: string): Promi
   return !!done;
 }
 
-/** Asks for the face or finger; null when the user cancels or it fails. */
 export async function loadBiometricLogin(): Promise<{ email: string; password: string } | null> {
   try {
     const found = await Keychain.getGenericPassword({

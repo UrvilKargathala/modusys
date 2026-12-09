@@ -1,4 +1,3 @@
-// The Dashboard's small charts, drawn with plain views and react-native-svg (no chart library).
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -7,16 +6,10 @@ import { isStatusKey, statusConfig } from '../../lib/status';
 import { colors, fonts, radius, space, type } from '../../theme/tokens';
 
 const BAR_AREA = 120;
-/** Up to this many bars share the card's width; more scroll sideways at a fixed width. */
 const FIT = 8;
 const BAR_W = 34;
 
-/**
- * Vertical bars, oldest first: the newest in primary, the rest soft; tap a bar to see its value above it.
- * Used for Revenue by month, Quote trends and Customer acquisition.
- */
 export function Bars({ data, format, label }: { data: { label: string; value: number }[]; format: (v: number) => string; label: string }) {
-  // Open on the newest bar with a value, so the chart doesn't greet you with ₹0 early in a month.
   const lastWithData = () => {
     for (let i = data.length - 1; i >= 0; i--) if (data[i].value > 0) return i;
     return data.length - 1;
@@ -54,7 +47,6 @@ export function Bars({ data, format, label }: { data: { label: string; value: nu
     );
   });
   return scroll ? (
-    // Opens on the newest bars (today / this month), as the chart reads left to right.
     <ScrollView
       ref={scroller}
       horizontal
@@ -72,7 +64,6 @@ export function Bars({ data, format, label }: { data: { label: string; value: nu
   );
 }
 
-/** Horizontal bars, one row each (Top customers, Pipeline by stage): name, bar against the biggest, value. */
 export function HBars({ rows }: { rows: { key: string; label: string; value: number; text: string; color?: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
@@ -93,7 +84,6 @@ export function HBars({ rows }: { rows: { key: string; label: string; value: num
   );
 }
 
-/** The website's Conversion meter: 20 dots, filled for the conversion rate. */
 export function DotMeter({ pct }: { pct: number }) {
   const filled = Math.round((Math.min(Math.max(pct, 0), 100) / 100) * 20);
   return (
@@ -105,11 +95,9 @@ export function DotMeter({ pct }: { pct: number }) {
   );
 }
 
-/** One horizontal bar split by quote status (status colours from lib/status.ts), with a legend and counts unless `bar` only. */
 export function StatusSplit({ data, bar, compact }: { data: { status: string; count: number }[]; bar?: boolean; compact?: boolean }) {
   const total = data.reduce((s, d) => s + d.count, 0);
   const cfg = (s: string) => (isStatusKey(s) ? statusConfig[s] : { label: s, color: colors.grey, bg: colors.greyTint });
-  // Installation is a retired step: only listed when a quote still has it.
   const rows = data.filter((d) => d.status !== 'installation' || d.count > 0);
   return (
     <View style={styles.split}>
@@ -123,7 +111,6 @@ export function StatusSplit({ data, bar, compact }: { data: { status: string; co
         )}
       </View>
       {bar ? null : compact ? (
-        // A short key under the bar: only the statuses that have quotes.
         <View style={styles.key}>
           {rows.filter((d) => d.count > 0).map((d) => (
             <View key={d.status} style={styles.keyItem} accessible accessibilityLabel={`${cfg(d.status).label}: ${d.count}`}>

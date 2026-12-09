@@ -1,6 +1,3 @@
-// Apply for leave (M5b step 7): the website's form. Leave type (Other asks for a label), From and To dates, Half day
-// (First / Second half, one date only), the working days it counts, and a reason. The server checks overlaps,
-// working days and that you're linked to an employee; its message shows as is.
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -19,7 +16,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'LeaveApply'>;
 
 export function LeaveApplyScreen({ navigation }: Props) {
   const queryClient = useQueryClient();
-  // As the website: Casual is picked to start with.
   const [leaveType, setLeaveType] = useState<LeaveTypeValue>('CASUAL');
   const [custom, setCustom] = useState('');
   const [from, setFrom] = useState('');

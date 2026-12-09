@@ -1,8 +1,3 @@
-// Customer photos (M4, design v2 Prompt 6): the customer's gallery from the
-// web (CRM panel > Media), grouped by day, newest first. The first tile adds
-// photos from the camera or the phone's gallery; uploads show their progress
-// in place. Tap a photo for the full-screen viewer (swipe between photos).
-// Videos and documents show as named tiles; tap one to open it in the phone's own player / viewer (a 2-minute link).
 import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
@@ -54,7 +49,6 @@ function Tile({ size, children, onPress, label }: { size: number; children: Reac
 export function Photos({ customerId, media, onUploaded }: {
   customerId: string;
   media: MediaItem[];
-  /** Refetch the gallery after an upload. */
   onUploaded: () => void;
 }) {
   const { width } = useWindowDimensions();
@@ -65,7 +59,6 @@ export function Photos({ customerId, media, onUploaded }: {
   const [error, setError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
 
-  // Newest first, grouped by IST day; the viewer pages through the photos in the same order.
   const sorted = useMemo(() => [...media].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)), [media]);
   const photos = useMemo(() => sorted.filter((m) => m.type === 'image'), [sorted]);
   const groups = useMemo(() => {
@@ -79,8 +72,6 @@ export function Photos({ customerId, media, onUploaded }: {
     return out;
   }, [sorted]);
 
-  // iOS can't open the picker while the sheet is still sliding away, so it opens from the sheet's
-  // onDismiss there; Android has no onDismiss and opens it straight away.
   const pending = useRef<'camera' | 'gallery' | null>(null);
   const choose = (from: 'camera' | 'gallery') => {
     setChoosing(false);
@@ -203,7 +194,6 @@ export function Photos({ customerId, media, onUploaded }: {
   );
 }
 
-/** Full-screen photos on black; swipe sideways between them. */
 function Viewer({ photos, index, onClose }: { photos: MediaItem[]; index: number | null; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const [current, setCurrent] = useState(0);

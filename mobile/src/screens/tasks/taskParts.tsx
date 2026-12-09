@@ -1,5 +1,3 @@
-// Shared by the Tasks tab and Home: your tasks, the row, the detail sheet, and
-// marking a task done (shown at once; put back if the server says no).
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -24,17 +22,12 @@ export function useMyTasks() {
   return useQuery({ queryKey: ['tasks', 'mine'], queryFn: listMyTasks });
 }
 
-/**
- * The CRM's tasks, by the website's rule: a super admin sees everyone's tasks (All Tasks); everyone else sees the
- * tasks assigned to them (the server only sends those).
- */
 export function useCrmTasks() {
   const all = useUser().role === 'super-admin';
   const query = useQuery({ queryKey: ['tasks', all ? 'all' : 'mine'], queryFn: all ? listAllTasks : listMyTasks });
   return { ...query, seesAll: all };
 }
 
-/** customerId → name, from the customers list the Customers tab already loads. */
 export function useCustomerNames() {
   const customers = useQuery({ queryKey: ['customers'], queryFn: listCustomers, staleTime: 5 * 60_000 });
   return (id: string | null) => (id ? customers.data?.find((c) => c.id === id)?.name ?? null : null);
@@ -45,7 +38,6 @@ export function useUserNames() {
   return (id: string) => users.data?.find((u) => u.id === id)?.name ?? null;
 }
 
-/** Tick a task done or not done. Every task list (yours, everyone's) changes at once; an error puts them back. */
 export function useToggleTask() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -89,10 +81,6 @@ export function PriorityPill({ priority }: { priority: string }) {
   );
 }
 
-/**
- * Swipe a task row to the left to mark it done (or not done again, on the Done tab), a shortcut for the tick (M6d).
- * The row springs back and the list moves it, with the same Undo as the tick.
- */
 function SwipeToggle({ done, onToggle, children }: { done: boolean; onToggle: () => void; children: React.ReactNode }) {
   const ref = useRef<Swipeable>(null);
   return (
@@ -121,7 +109,6 @@ function SwipeToggle({ done, onToggle, children }: { done: boolean; onToggle: ()
 export function TaskRow({ task, customerName, assigneeName, onToggle, onOpen }: {
   task: Task;
   customerName: string | null;
-  /** In All Tasks: whose task it is, when it isn't yours. */
   assigneeName?: string | null;
   onToggle: () => void;
   onOpen: () => void;
@@ -160,7 +147,6 @@ export function TaskSheet({ task, customerName, creatorName, assigneeName, onClo
   onToggle: () => void;
   onOpenCustomer: () => void;
   busy: boolean;
-  /** Super admin only (as the website): edit or delete the task. */
   onEdit?: () => void;
   onDelete?: () => void;
   deleting?: boolean;
@@ -229,7 +215,7 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   rowText: { flex: 1, gap: 3 },
-  swipeBox: { borderRadius: radius.lg }, // the swipe container clips; round it so the card's shadow isn't boxed
+  swipeBox: { borderRadius: radius.lg },
   swipeAction: { width: 96, marginLeft: space.sm, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', gap: 2 },
   swipeDone: { backgroundColor: colors.success },
   swipeUndo: { backgroundColor: colors.textSecondary },

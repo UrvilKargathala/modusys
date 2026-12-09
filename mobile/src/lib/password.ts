@@ -1,5 +1,3 @@
-// Same rules as the web (~/modusys/components/auth/password-requirements.tsx).
-// The server checks them again; this is only for showing ticks while typing.
 export const passwordRequirements = [
   { label: 'Minimum 8 characters', test: (v: string) => v.length >= 8 },
   { label: 'One uppercase letter', test: (v: string) => /[A-Z]/.test(v) },

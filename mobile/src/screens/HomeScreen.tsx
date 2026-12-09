@@ -1,8 +1,3 @@
-// Home (design v2, Prompt 2). Super admin: the greeting and bell, then the Dashboard (as the website,
-// where the Dashboard is their first page), with no check-in card. Everyone else: Today's Summary,
-// for admins (the roles that see Quotes on the web) this month's KPI tiles and
-// the newest quotes (Version B, from /api/mobile/home; read-only, quotes open on the web), then today's tasks (due today or
-// overdue, as on the Tasks tab) and the most recently active customers.
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -85,7 +80,6 @@ function TeamHome() {
   const pull = usePullRefresh(() =>
     Promise.all([today.refetch(), tasks.refetch(), customers.refetch(), notifications.refetch(), isAdmin ? business.refetch() : null]),
   );
-  // Hide the card only once we know the login has no employee record (attendance can't be recorded).
   const showToday = today.isLoading || !!today.data?.employee;
 
   const day = istToday();
@@ -164,7 +158,6 @@ function TeamHome() {
   );
 }
 
-// Quotes themselves are web-only, so the rows don't open anything.
 function BusinessSection({ summary }: { summary: UseQueryResult<HomeSummary> }) {
   const s = summary.data;
   return (

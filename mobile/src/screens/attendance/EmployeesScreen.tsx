@@ -1,6 +1,3 @@
-// Employees (M6c, super admin, More > Payroll): the website's Employees page. Every managed employee with their schedule
-// and pay ("Schedule missing" / "Rate missing" when Payroll can't work them out); tap to edit, + to add. Below, the company
-// holidays: add one day or a range, remove one (asks first). Changes use the website's own routes and rules.
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -27,7 +24,6 @@ export const scheduleText = (e: StaffEmployee) => (e.scheduleStart && e.schedule
 export const payText = (e: StaffEmployee) =>
   e.monthlySalary != null ? `${formatInr(e.monthlySalary)} / month` : e.hourlyRate != null ? `${formatInr(e.hourlyRate)} / hour` : null;
 
-/** A holiday range saved as one row per day shows as one entry (consecutive days with the same name). */
 function groupHolidays(list: Holiday[]) {
   const groups: { name: string; from: string; to: string; ids: string[] }[] = [];
   for (const h of list) {
