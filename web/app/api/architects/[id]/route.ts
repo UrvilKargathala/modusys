@@ -27,7 +27,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
   for (const k of ["prefix","firstName","lastName","mobile","office","company","instagram","address","city","state","postcode","birthdayMonth","birthdayDay","birthdayYear"] as const) {
     if (b[k] !== undefined) data[k] = b[k];
   }
-  if (b.deletedAt !== undefined) data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  if (b.deletedAt !== undefined) {
+    if (auth.user.role !== "super-admin") {
+      return NextResponse.json({ error: "Only a super admin can delete or restore a architect" }, { status: 403 });
+    }
+    data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  }
   if (Array.isArray(b.siteEngineers)) {
     data.siteEngineers = b.siteEngineers.map((s: { prefix?: string; firstName?: string; lastName?: string; mobile?: string }) => ({
       prefix: s.prefix ?? "",

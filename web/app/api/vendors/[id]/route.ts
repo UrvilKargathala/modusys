@@ -27,7 +27,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (b.code !== undefined) data.code = String(b.code).trim();
   for (const k of ["category", "area", "salesPerson"] as const) if (b[k] !== undefined) data[k] = String(b[k]).trim();
   if (Array.isArray(b.emails)) data.emails = (b.emails as unknown[]).map((x) => String(x ?? "").trim()).filter(Boolean);
-  if (b.deletedAt !== undefined) data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  if (b.deletedAt !== undefined) {
+    if (auth.user.role !== "super-admin") {
+      return NextResponse.json({ error: "Only a super admin can delete or restore a vendor" }, { status: 403 });
+    }
+    data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  }
   if (data.name !== undefined && !String(data.name).trim()) {
     return NextResponse.json({ error: "Vendor name is required" }, { status: 400 });
   }

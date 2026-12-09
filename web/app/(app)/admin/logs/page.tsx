@@ -51,6 +51,7 @@ const ACTION_LABELS: Record<string, string> = {
   USER_ROLE_CHANGED: "Changed a user's role",
   USER_PASSWORD_SET_BY_ADMIN: "Set a user's password",
   USER_PASSWORD_CHANGED_SELF: "Changed their own password",
+  ATTENDANCE_PHOTO_DELETED: "Deleted an attendance photo",
   USER_DELETED: "Deleted a user",
   USER_EMPLOYEE_LINKED: "Linked user to employee",
   USER_EMPLOYEE_UNLINKED: "Unlinked user from employee",

@@ -59,6 +59,7 @@ export function setSessionUser(user: OrgUser | null) {
 
 export async function signOut() {
   await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {});
+  navigator.serviceWorker?.controller?.postMessage("clear-private");
   setUser(null);
 }
 

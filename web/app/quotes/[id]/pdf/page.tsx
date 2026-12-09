@@ -17,6 +17,7 @@ import { fullName } from "@shared/mock/architects";
 import type { MaterialItem } from "@shared/mock/material-spec";
 import type { FurnitureLineItem, UnitTypeHardware } from "@shared/mock/unit-type";
 import type { QuoteUnit } from "@shared/mock/quote";
+import { AuthGuard } from "@/components/layout/auth-guard";
 
 function formatInr(value: number) {
   return value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -91,7 +92,7 @@ type DetailRow = {
   highlight?: boolean;
 };
 
-export default function QuotePdfPage({ params }: { params: Promise<{ id: string }> }) {
+function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const quotes = useQuotes();
   const customers = useCustomers();
@@ -842,5 +843,13 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
         </div>
       </div>
     </div>
+  );
+}
+
+export default function QuotePdfPage(props: { params: Promise<{ id: string }> }) {
+  return (
+    <AuthGuard>
+      <QuotePdfPageContent {...props} />
+    </AuthGuard>
   );
 }

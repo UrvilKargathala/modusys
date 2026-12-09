@@ -38,7 +38,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const composed = [first, last].filter(Boolean).join(" ");
     if (composed) data.name = composed;
   }
-  if (b.deletedAt !== undefined) data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  if (b.deletedAt !== undefined) {
+    if (auth.user.role !== "super-admin") {
+      return NextResponse.json({ error: "Only a super admin can delete or restore a customer" }, { status: 403 });
+    }
+    data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  }
   if (b.stage !== undefined || b.touch) data.lastActivity = new Date();
   const c = await prisma.customer.update({ where: { id }, data });
   void logAudit({

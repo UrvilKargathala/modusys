@@ -46,9 +46,9 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ recordId
   }
 
   void logAudit({
-    action: "USER_PASSWORD_CHANGED_SELF",
+    action: "ATTENDANCE_PHOTO_DELETED",
     actor: { id: user.id, email: user.email, name: user.name },
-    target: { type: "USER", id: record.employeeId, label: `Deleted photo attendance photo (${side})` },
+    target: { type: "ATTENDANCE", id: record.employeeId, label: `Deleted photo attendance photo (${side})` },
     details: { recordId, side },
     req,
   });
