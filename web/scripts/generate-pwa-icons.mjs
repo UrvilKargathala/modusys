@@ -1,7 +1,3 @@
-// One-off PWA icon generator — run from web/ with `node scripts/generate-pwa-icons.mjs`.
-// Reuses the existing app/icon.svg (mauve bg + white "M") design; the
-// maskable variant redraws the same glyph with extra safe-zone padding so
-// Android's circular/squircle crop doesn't clip it.
 import sharp from "sharp";
 import { writeFileSync } from "fs";
 
@@ -14,9 +10,6 @@ const anySvg = `
   <path fill="#FFFFFF" d="${M_PATH}"/>
 </svg>`;
 
-// Full-bleed background (no rounding — the OS applies its own mask shape),
-// glyph translated into a larger virtual canvas so it occupies ~40% of the
-// icon instead of ~64%, safely inside the ~80%-diameter safe-zone circle.
 const maskableSvg = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
   <rect width="160" height="160" fill="${BRAND}"/>

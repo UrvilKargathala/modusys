@@ -21,7 +21,7 @@ function blankLineItem(sourceLinkId?: string): FurnitureLineItem {
   return {
     id: `utc-new-${Date.now()}-${seq}`,
     sourceLinkId,
-    isExtra: !!sourceLinkId, // grouped extras get the "+ Custom" tag; standalone additions don't need it
+    isExtra: !!sourceLinkId,
     widthFormula: "",
     heightFormula: "",
     thicknessId: "",
@@ -32,12 +32,6 @@ function blankLineItem(sourceLinkId?: string): FurnitureLineItem {
   };
 }
 
-// Components tab is Cabinet Type-driven: attaching a Cabinet Type snapshots
-// its Components in (fresh ids, tagged sourceLinkId), editable per row
-// without touching the source template. The same Cabinet Type can be
-// attached more than once — each attachment is its own link with a unique
-// id, so groups never collide even when they share a cabinetTypeId.
-// Components with no sourceLinkId are standalone/manual, in their own section.
 export function UnitTypeComponentsSection({
   cabinetTypeLinks,
   components,
@@ -52,9 +46,6 @@ export function UnitTypeComponentsSection({
   const cabinetTypes = useCabinetTypes();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
-  // Custom Popover-based dropdown instead of a native <SelectField> — a native
-  // select's option list renders as OS-level browser chrome, and clicks on
-  // it can get swallowed by the modal Dialog's focus trap.
   const [addOpen, setAddOpen] = useState(false);
   const [addCabinetTypeOpen, setAddCabinetTypeOpen] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
@@ -70,8 +61,6 @@ export function UnitTypeComponentsSection({
     });
   };
 
-  // Always adds a new link, even if this Cabinet Type is already attached —
-  // the same Cabinet Type can be added multiple times as separate groups.
   const attachCabinetType = (cabinetTypeId: string) => {
     const source = cabinetTypes.find((c) => c.id === cabinetTypeId);
     if (!source) return;

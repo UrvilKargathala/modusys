@@ -30,13 +30,9 @@ import type { Architect } from "@shared/mock/architects";
 
 const phonePattern = /^(\+91[\s-]?)?[6-9]\d{9}$/;
 
-// Adult birth-year range for the Birthday selector (newest first).
 const currentYear = new Date().getFullYear();
 const birthYears = Array.from({ length: 70 }, (_, i) => String(currentYear - 18 - i));
 
-// Same shape used for the architect's own mobile, each partner, and each
-// site engineer — kept as a standalone schema so all three validate
-// identically instead of drifting.
 const optionalMobile = z.string().refine((v) => v === "" || phonePattern.test(v.replace(/\s/g, "")), {
   message: "Enter a valid 10-digit Indian mobile number",
 });
@@ -131,7 +127,6 @@ export function ArchitectFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled from this record.
   architect?: Architect;
   onSubmit: (values: ArchitectFormOutput) => void;
   variant?: "sheet" | "dialog";

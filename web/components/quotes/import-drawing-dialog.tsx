@@ -14,10 +14,6 @@ import { rateAfterDiscount } from "@shared/mock/pricing-list";
 import { normalizeVariantId } from "@shared/variant-id";
 import { KITCHEN_ACCESSORIES, LIGHT_UNIT, type Draft, type FinalDraft } from "@shared/drawing-import";
 
-// Quotes → New → Import from drawing (docs/PDF_TO_QUOTE_PLAN.md): upload the layout + elevation PDF, Claude reads it
-// (/api/quotes/import-drawing), staff look over the result here, then "Fill quote" puts the Material Specification
-// and the units into the draft, each unit Auto Populated exactly as its button would. Nothing is saved until Save Quote.
-
 type ImportResult = { final: FinalDraft; spec: Draft["spec"]; excluded: Draft["excluded"]; seconds: number };
 type Step = { kind: "pick" } | { kind: "reading" } | { kind: "review"; result: ImportResult } | { kind: "error"; message: string };
 
@@ -41,7 +37,6 @@ export function ImportDrawingDialog({
   const [seconds, setSeconds] = useState(0);
   const abort = useRef<AbortController | null>(null);
 
-  // A running count while Claude reads, so a 1–2 minute wait doesn't look stuck.
   useEffect(() => {
     if (step.kind !== "reading") return;
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -80,7 +75,6 @@ export function ImportDrawingDialog({
     const price = final.spec.variant
       ? furnitureItems.find((i) => !i.deleted && normalizeVariantId(i.variantId) === normalizeVariantId(final.spec.variant!.variantId))
       : undefined;
-    // Same five fields the Variant ID picker sets.
     const shutter = price
       ? {
           shutterFinishId: price.externalColourId,
@@ -111,7 +105,6 @@ export function ImportDrawingDialog({
     const accessoriesId = typeId(KITCHEN_ACCESSORIES);
     if (accessoriesId) {
       const unit = makeUnit(accessoriesId, spaceId, none, "");
-      // Keep only the cutlery tray that fits the drawer under the hob (all of them when that drawer wasn't found).
       const trayMm = (h: UnitTypeHardware) => Number(/Cutlery Tray\s*(\d+)\s*mm/i.exec(description(h))?.[1] ?? NaN);
       const cabinets = unit.cabinets.map((c) => ({
         ...c,
@@ -144,7 +137,6 @@ export function ImportDrawingDialog({
     const lightId = typeId(LIGHT_UNIT);
     if (lightId) {
       const unit = makeUnit(lightId, spaceId, none, "");
-      // The LED strip is priced per mm: its qty is the length added up from the drawing.
       const cabinets = unit.cabinets.map((c) => ({
         ...c,
         hardware: c.hardware.map((h) => /LED Strip/i.test(description(h))

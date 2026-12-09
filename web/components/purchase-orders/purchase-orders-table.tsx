@@ -35,41 +35,28 @@ import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-s
 import { DEFAULT_PO_STATUSES, statusColourStyle } from "@shared/mock/material-spec";
 import { asPoStatus, isDeliveryDone, isFixedPoStatus, PO_STATUS_LABEL, poStatusLabel, poStatusList, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
 
-// The same status colours as the Quotes picker.
 const PO_TO_QUOTE_TONE: Record<string, StatusKey> = { pending: "in-production", confirmed: "in-procurement", "in-production": "in-production", delivered: "completed" };
 const statusClass = (st: string) => (st === "pending" ? "bg-error-transparent text-error-700" : PO_TO_QUOTE_TONE[st] ? `${statusConfig[PO_TO_QUOTE_TONE[st]].bg} ${statusConfig[PO_TO_QUOTE_TONE[st]].color}` : "bg-grey-transparent text-grey-700");
 
-// mode: "all" lists Purchase Orders and Direct Purchase Orders together (with a Type column), "po" only the quote / PR based ones,
-// "direct" only the direct ones. `direct` is the same as mode "direct".
 export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = false, proforma = false, mode: modeProp }: { onNew?: () => void; quoteId?: string | null; onClearQuote?: () => void; direct?: boolean; proforma?: boolean; mode?: "all" | "po" | "direct" }) {
   const mode = modeProp ?? (direct ? "direct" : "po");
   direct = mode === "direct";
   const all = mode === "all" && !proforma;
   const router = useRouter();
-  // Direct Purchase Orders have their own list and pages; both lists use this table.
   const baseOf = (o: PurchaseOrder) => (proforma ? "/proforma-invoices" : o.material.direct ? "/direct-purchase-orders" : "/purchase-orders");
   const allOrders = usePurchaseOrders();
   const orders = useMemo(() => allOrders.filter((o) => (proforma ? !!o.material.proforma : !o.material.proforma && (mode === "all" || !!o.material.direct === (mode === "direct")))), [allOrders, mode, proforma]);
-  // The four built-in statuses, the ones added in Purchase Material Library > Purchase Order Status, and any other name still in use.
   const template = usePurchaseTemplateSettings();
   const materials = useMaterialItems(proforma ? "proforma-order-status" : "purchase-order-status");
-  // A status added in the library carries the colour picked there.
   const statusCategory = proforma ? "proforma-order-status" : "purchase-order-status";
-  // Proforma Invoices start with a Packing status (between In Production and Delivered); more are added from the status list or the library.
-  // Purchase Orders get the same Packing status (their four built-in ones need no entries).
   useEffect(() => {
     const [a, b, c, d] = DEFAULT_PO_STATUSES;
     void materialSpecStore.seedDefaults(statusCategory, proforma ? [a, b, c, { name: "Packing", description: "#06AED4" }, d] : [{ name: "Packing", description: "#06AED4" }]);
   }, [proforma, statusCategory]);
-  // Every status in the menu can be renamed or deleted. The fixed ones (Pending, Confirmed, In Production, Dispatched, Packing) keep
-  // their key, so only the name shown changes, and deleting just takes them off the lists (the Purchase Template settings hold both);
-  // the others are library entries, and renaming moves every order with the old name to the new one. A status still used by an order
-  // can't be deleted, and Pending never (new orders start as Pending).
   const poNames = template.layout.poStatusLabels ?? {};
   const poHidden = template.layout.poHiddenStatuses ?? [];
   const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const addStatus = (po: PurchaseOrder, name: string) => {
-    // Typing a deleted fixed status's name brings it back.
     const fixed = poHidden.find((st) => sameName(poStatusLabel(st), name) || sameName(PO_STATUS_LABEL[st] ?? st, name));
     if (fixed) {
       purchaseTemplateStore.updateLayout({ poHiddenStatuses: poHidden.filter((st) => st !== fixed) });
@@ -105,10 +92,7 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
     if (status === st) setStatus(asPoStatus(next));
     toastStore.show(`Renamed "${before}" to "${next}"${using.length ? ` on ${using.length} order${using.length === 1 ? "" : "s"}` : ""}`, "success");
   };
-  // Delete asks first in a window. A status still used anywhere (any Purchase Order, Direct PO or Proforma Invoice) can't be deleted:
-  // the window lists those orders instead. Pending never (new orders start as Pending).
   const [deleteAsk, setDeleteAsk] = useState<{ st: string; using: PurchaseOrder[] } | null>(null);
-  // Delivery Done: the order whose Invoice & Transport Details popup is open.
   const [deliveryFor, setDeliveryFor] = useState<string | null>(null);
   const deleteStatus = (st: string) => setDeleteAsk({ st, using: allOrders.filter((o) => asPoStatus(o.status) === st) });
   const confirmDelete = (st: string) => {
@@ -132,15 +116,12 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
   const colours = useMemo(() => Object.fromEntries(materials.map((m) => [asPoStatus(m.name), m.description])), [materials]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- poHidden is read inside poStatusList (set from the same settings)
   const statuses = useMemo(() => poStatusList(orders, materials.map((m) => m.name)), [orders, materials, poHidden]);
-  // Every status has its own pill (Purchase Orders no longer have Work Order / Packing tabs).
   const listed = statuses;
   const customers = useCustomers();
   const quotes = useQuotes();
   const [search, setSearch] = useState("");
-  // The status tab you last opened comes back when you return from a PO (Cancel / Back / Save). Kept for this browser tab only.
   const tabKey = `po-status-tab-${proforma ? "proforma" : mode}`;
   const [statusPick, setStatusState] = useState<PoStatus>("pending");
-  // Proforma Invoices (and the Purchase Orders page, mode "all") also have an "All" pill (value "all") listing every order.
   const status = ((proforma || all) && statusPick === "all") || listed.includes(statusPick) ? statusPick : "pending";
   const setStatus = (st: PoStatus) => {
     setStatusState(st);
@@ -175,7 +156,6 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
   const count = (st: PoStatus) => orders.filter((o) => asPoStatus(o.status) === st && (!quoteId || o.quoteId === quoteId)).length;
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(rows);
 
-  // The columns, in the order this person dragged them into (useColumnOrder; "Reset columns" puts them back).
   type Row = (typeof paged)[number];
   const ownFactory = useOwnFactory();
   const productTypes = useMaterialItems(proforma ? "proforma-product-type" : "purchase-product-type");
@@ -206,8 +186,6 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
     { key: "customer", head: "Customer", className: "text-xs font-body text-grey-700", cell: ({ customer }) => customer || "—" },
     { key: "quote", head: "Quote", className: "font-number text-xs text-grey-700", cell: ({ quote }) => quote || "—" },
     { key: "amount", head: "Amount", right: true, className: "text-right font-number text-xs text-grey-900", cell: ({ total }) => formatInr(total) },
-    // Own factory: how much of the PO is on Proforma Invoices (Send to PI), or of the PI on its Work Order (Send to Work Order),
-    // shown like the Requirement Orders' RO Status.
     ...(ownFactory
       ? [{
           key: "detailStatus",
@@ -224,14 +202,11 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
           },
         }]
       : []),
-    // PO Status: on Purchase Orders only, and not with own factory (they show only their PO Detail Status). Proforma Invoices have
-    // no status column; a PI's status is changed on its own page.
     ...(proforma || ownFactory
       ? []
       : [{
           key: "status",
           head: "PO Status",
-          // Changeable here like the Quotes status. Completing needs the PO's required fields filled in.
           cell: ({ po }: Row) => (
             <StatusMenu
               label={`Status of ${po.poNumber || "this PO"}`}
@@ -245,13 +220,11 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
             />
           ),
         }]),
-    // Purchase Order Details fields, shown when picked in "Columns" (kept in this browser per list).
     ...extraCols.filter((c) => extraShown.includes(c.key)),
     {
       key: "actions",
       head: "Actions",
       right: true,
-      // Purchase Orders: Transport Details first (blue once the PO has some), opening the same details as its Purchase Order Details tab.
       cell: ({ po }) => (
         <PoRowActions
           po={po}
@@ -276,7 +249,6 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
   const colDrag = useColumnOrder(`po-columns-${proforma ? "proforma" : mode}`, cols.map((c) => c.key));
   const shownCols = colDrag.order.map((k) => cols.find((c) => c.key === k)!);
 
-  // Proforma Invoices ask for a date and notes first (one shared popup, see proforma-status-change); the other lists change at once.
   const askProforma = useProformaStatusChange();
   const changeStatus = async (po: PurchaseOrder, status: PoStatus) => {
     if (status === "delivered" && !po.material.direct) {
@@ -295,13 +267,11 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
     try {
       await purchaseOrdersStore.update(po.id, { status });
       toastStore.show(`${po.poNumber || "PO"} marked ${poStatusLabel(status)}`, "success");
-      // Delivery Done: straight on to its Invoice & Transport Details.
       if (isDeliveryDone(status) && !proforma) setDeliveryFor(po.id);
     } catch (e) {
       toastStore.show(e instanceof Error ? e.message : "Could not change status", "error");
     }
   };
-  // Product Type name ("Kitchen (KT)") for the Order Tracker.
   const trackerOptions = () => ({
     proforma,
     branding: template.branding,
@@ -310,7 +280,6 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
       return m ? (m.description ? `${m.name} (${m.description})` : m.name) : "";
     },
   });
-  // In Production and Packing also ask for a date and notes, then open that tab of the page.
   const askChange = (po: PurchaseOrder, status: PoStatus) => (proforma || status === "in-production" || status.toLowerCase() === "packing" ? askProforma(po, status) : void changeStatus(po, status));
 
   return (
@@ -325,9 +294,7 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
           </button>
         </div>
       )}
-      {/* Plain table: no frame or lines, full width with a small side gap. */}
       <div className="overflow-hidden">
-      {/* Two rows: the buttons (Columns, Tracker, Search, Create) in the top right corner, then the status pills from the left. */}
       <div className="flex flex-col items-start gap-1.5 py-1">
         <div className="flex flex-wrap items-center justify-end gap-1.5 self-end">
           <Popover>
@@ -381,7 +348,6 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
             </GlassButton>
           )}
         </div>
-        {/* Liquid Glass: the status pills are glass tabs; the selection slides as a lens. */}
         <GlassTabs
           aria-label="Purchase order status"
           size="sm"
@@ -389,7 +355,7 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
           onValueChange={(st) => setStatus(st)}
           className="max-w-full flex-wrap font-body"
           highlightClassName="bg-white text-primary"
-          options={/* Proforma: Packing has its own tab on the page, so no Packing pill here (its invoices still show under All Invoices). */
+          options={
           (proforma ? ["all", ...statuses.filter((st) => st.toLowerCase() !== "packing" && st !== "in-production")] : all ? ["all", ...listed] : listed).map((st) => ({
             value: st,
             label: (

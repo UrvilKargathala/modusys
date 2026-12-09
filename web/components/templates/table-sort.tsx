@@ -4,10 +4,6 @@ import { useState, type ReactNode } from "react";
 import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Shared clickable-column-header sorting for the template tables. Inactive
-// sortable columns show a neutral up/down glyph; the active column shows a
-// solid directional arrow. Callers supply a `valueFor(row, key)` that returns
-// the comparable value for a given column.
 export function useTableSort<K extends string>(defaultKey: K) {
   const [sort, setSort] = useState<{ key: K; asc: boolean }>({ key: defaultKey, asc: true });
 

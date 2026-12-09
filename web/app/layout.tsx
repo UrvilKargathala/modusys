@@ -54,15 +54,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Dark theme before first paint (see lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col font-body">
         <Providers>{children}</Providers>
-        {/* One toast area for every page (app, sign-in, PDFs). */}
         <ToastViewport />
         <GlassToaster />
-        {/* The app's own confirm / text popups (ask.confirm, ask.text) in place of the browser's. */}
         <AskDialogHost />
         <PWAInstallPrompt />
         <ServiceWorkerRegister />

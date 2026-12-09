@@ -10,17 +10,12 @@ type KpiCardProps = {
   trend?: { value: string; positive: boolean };
   className?: string;
   notTracked?: boolean;
-  // A short card: icon beside the label and number, no extra height.
   compact?: boolean;
-  // Liquid Glass: the card is drawn as glass (default). `glass={false}` keeps the plain white card.
   glass?: boolean;
-  // Colour of the full card (not compact): "gradient" = brand blue gradient, "dark" = navy, "alert" = soft red for something that
-  // needs attention. Left out: the glass / white card.
   tone?: "gradient" | "dark" | "alert";
   accent?: "primary" | "success" | "error" | "warning" | "secondary" | "info" | "orange" | "teal";
 };
 
-// Icon in a soft tint of the accent (top right), the number large, and the change as a green / red chip.
 const accentStyles: Record<string, string> = {
   primary: "bg-primary-transparent text-primary",
   success: "bg-success-transparent text-success",

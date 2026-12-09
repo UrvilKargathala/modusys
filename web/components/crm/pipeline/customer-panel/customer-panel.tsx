@@ -38,20 +38,12 @@ export function CustomerPanel() {
 
   const currentUser = getCurrentUser();
   const canEdit = currentUser.role === "super-admin" || currentUser.role === "admin";
-  // Delete icon shows for everyone — the actual delete is gated inside
-  // openDelete(). Non-super-admin taps get a toast telling them they
-  // can't delete.
   const canDelete = true;
   const deleteAllowed = currentUser.role === "super-admin";
 
-  // Brief simulated fetch so the skeleton state is real, not just designed —
-  // real data is synchronous mock today but this is where a real API call
-  // would go (Phase B2).
   useEffect(() => {
     if (!customerId) return;
     setLoading(true);
-    // Details-only view (opened from the Customers table) has nothing else
-    // to show, so open it expanded by default instead of requiring a click.
     setDetailsExpanded(!showActivity);
     const t = setTimeout(() => setLoading(false), 350);
     return () => clearTimeout(t);
@@ -82,10 +74,6 @@ export function CustomerPanel() {
       <Sheet open={customerId !== null} onOpenChange={(open) => !open && customerPanelStore.close()}>
         <SheetContent
           side="right"
-          // The base Sheet styles the [data-side=right] width at higher CSS
-          // specificity than a plain `w-full` override, so it has to be
-          // matched at the same [data-side=right] selector shape to actually
-          // win — full-screen on mobile, fixed max-width from sm: up.
           className="flex flex-col gap-0 p-0 data-[side=right]:w-screen sm:data-[side=right]:w-full sm:data-[side=right]:max-w-[460px]"
           showCloseButton={false}
         >
@@ -145,7 +133,6 @@ export function CustomerPanel() {
               birthdayYear: values.birthdayYear,
               architectId: values.architectId,
             });
-            // Edit metadata (who/when) still stays client-only — no DB column for it.
             profileOverridesStore.setFields(customer.id, {
               updatedAt: new Date().toISOString(),
               updatedById: CURRENT_USER_ID,

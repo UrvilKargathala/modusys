@@ -18,9 +18,6 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // The DB row is the source of truth for the gallery; storage delete is best-effort after it,
-  // so a missing object can't block removing the item. Gallery files are single-owner (never
-  // shared by forwarding), so this is a direct delete — no reference count needed.
   await prisma.mediaAttachment.delete({ where: { id: mediaId } });
   try {
     await deleteKey(media.pathname);

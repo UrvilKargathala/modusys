@@ -29,8 +29,6 @@ import { formatInr } from "@/lib/format";
 import { blankQuoteUnit, type QuoteCabinet, type QuoteUnit } from "@shared/mock/quote";
 import { cn } from "@/lib/utils";
 
-// Carcass, Shutter and Other Panel tabs: one table of that group's lines across the quote, edited in place (as inside the cabinet).
-// Carcass is laid out like the Purchase Order: a row per cabinet (its type and carcass size), its components in a table under it.
 type FurnLine = QuoteCabinet["components"][number];
 const FURN = {
   carcass: { label: "Component", level: false, pick: (c: QuoteCabinet) => c.components, put: (items: FurnLine[]): Partial<QuoteCabinet> => ({ components: items }) },
@@ -38,11 +36,8 @@ const FURN = {
   panel: { label: "Other Panel", level: true, pick: (c: QuoteCabinet) => c.panels, put: (items: FurnLine[]): Partial<QuoteCabinet> => ({ panels: items }) },
 };
 type FurnView = keyof typeof FURN;
-// Carcass tab cabinet row: toggle, Sr No, Cabinet Type, Unit, W, D, H, Qty, Sq.ft, Amount, Auto Populate.
 const CABINET_ROW = "24px 36px minmax(150px,1fr) minmax(120px,0.8fr) 52px 52px 52px 44px 56px 84px 26px";
-// Requirement Order: Cabinet Name (Purchase Material Library) and Unit Name (space · code — unit type) in place of Unit.
 const CABINET_ROW_RO = "24px 36px minmax(150px,1fr) minmax(130px,0.8fr) minmax(200px,1.2fr) 52px 52px 52px 44px 56px 84px 26px";
-// The W/D/H a line's formulas use: Carcass follows its cabinet's own size (when set), the others the unit's.
 const dimsFor = (view: FurnView, u: QuoteUnit, c: QuoteCabinet) => {
   const d = view === "carcass" ? carcassUnitFor(c, u) : u;
   return { W: d.width, D: d.depth, H: d.height };
@@ -52,8 +47,6 @@ function newId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// Deep clone a unit and regenerate every id in the tree so React and dnd-kit
-// treat the duplicate as its own row.
 function cloneUnit(u: QuoteUnit): QuoteUnit {
   return {
     ...u,
@@ -81,14 +74,9 @@ export function UnitsSection({
   shutterFinishId: string;
   shutterFinishOverrides?: Record<string, string>;
   onChange: (units: QuoteUnit[]) => void;
-  // Shown inside the Units tab: no frame and no header row; the tab line carries the count and the Expand / Collapse / Add Unit buttons.
   bare?: boolean;
-  // Requirement Order only (Send to PO): the line ids that can go to a PO, those already on one (id → PO number), why sending is not
-  // possible right now (e.g. unsaved changes) and what Send to PO does with the ticked ids. Adds a tick box to every line of the line tabs.
   send?: { sendable: Set<string>; sent: Map<string, string>; blocked?: string; onSend: (ids: string[]) => void };
 }) {
-  // The unit changed last (its fields, cabinets or lines, from any tab) shows highlighted until another unit changes. Opening or folding
-  // a unit is not a change; neither is moving one.
   const [lastEdited, setLastEdited] = useState<string | null>(null);
   const onChange = (next: QuoteUnit[]) => {
     const changed = changedUnitId(units, next);
@@ -99,18 +87,14 @@ export function UnitsSection({
   const [collapsedState, setSectionCollapsed] = useState(true);
   const sectionCollapsed = !bare && collapsedState;
   const addUnit = () => onChange([...units, blankQuoteUnit()]);
-  // Filter: All Units (the table), or every Carcass / Shutter / Other Panel / Hardware line of the quote listed together, still editable.
   const [view, setView] = useState<"units" | FurnView | "hardware" | "merge" | "pending">("units");
   const furn = view in FURN ? FURN[view as FurnView] : null;
-  // Send to PO: the ticked lines (a line already on a PO can't be ticked; once sent it drops out by itself) and the All / Pending / Sent filter.
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [lineFilter, setLineFilter] = useState<"all" | "pending" | "sent">("all");
   const canPick = (id: string) => !!send && send.sendable.has(id) && !send.sent.has(id);
   const pickedLive = [...picked].filter(canPick);
   const pick = (ids: string[], on: boolean) => setPicked((cur) => { const next = new Set(cur); for (const id of ids) if (on) next.add(id); else next.delete(id); return next; });
   const passes = (ids: string[]) => !send || lineFilter === "all" || (lineFilter === "sent" ? ids.length > 0 && ids.every((id) => send.sent.has(id)) : ids.some((id) => !send.sent.has(id)));
-  // A tick box for one line, a cabinet or a whole table: ticks the lines of it that can still go to a PO. Ticked and greyed out when every
-  // line of it is on a PO already.
   const tickInput = (ids: string[], label: string) => {
     if (!send) return null;
     const live = ids.filter(canPick);
@@ -132,7 +116,6 @@ export function UnitsSection({
     if (ids.length === 0) return <span className="w-6 shrink-0" />;
     return <span className="flex w-6 shrink-0 items-center justify-center self-stretch">{tickInput(ids, label)}</span>;
   };
-  // A table row (or heading) with its tick box in front.
   const withTick = (ids: string[], label: string, node: React.ReactNode, key?: string) =>
     send ? <div key={key} className="flex items-stretch">{tickBox(ids, label)}<div className="min-w-0 flex-1">{node}</div></div> : node;
   const hardwarePrices = useHardwarePriceItems();
@@ -144,8 +127,6 @@ export function UnitsSection({
   const spaces = useMaterialItems("space");
   const unitTypes = useUnitTypes();
   const cabinetTypes = useCabinetTypes();
-  // Formula hover for lines filled before formulas were kept with them: Carcass uses its cabinet type's formulas, Shutter / Other
-  // Panel / Hardware the unit's Unit Type's.
   const unitTypeOf = (u: QuoteUnit) => unitTypes.find((t) => t.id === u.unitTypeId);
   const typeFormulas = (v: FurnView, u: QuoteUnit, c: QuoteCabinet) =>
     cabinetFormulas(v === "carcass" ? cabinetTypes.find((t) => t.id === c.cabinetTypeId)?.components : v === "shutter" ? unitTypeOf(u)?.externalFinishes : unitTypeOf(u)?.otherPanels);
@@ -156,8 +137,6 @@ export function UnitsSection({
   const internals = useMaterialItems("internal-colour");
   const nameOf = (list: { id: string; name: string }[], id?: string) => list.find((m) => m.id === id)?.name ?? "";
 
-  // Requirement Order: the Panel Calculator on the Other Panel tab too (see PanelCalculatorContext). This tab lists every
-  // unit's lines, so its window asks which unit (and cabinet, when a unit has several) gets the panels.
   const PanelCalculator = useContext(PanelCalculatorContext);
   const [calcOpen, setCalcOpen] = useState(false);
   const calcTargets = units.flatMap((u, i) =>
@@ -171,12 +150,10 @@ export function UnitsSection({
     const [unitId, cabinetId] = (calcTarget || calcTargets[0]?.key || "").split("|");
     onChange(units.map((u) => (u.id !== unitId ? u : { ...u, cabinets: u.cabinets.map((c) => (c.id === cabinetId ? { ...c, panels: [...c.panels, ...lines] } : c)) })));
   };
-  // Search box and column sorting of the line tables (Carcass, Shutter, Other Panel, Hardware, Merge Hardware).
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<LineSort>(null);
   const onSort = (key: string) => setSort((cur) => nextLineSort(cur, key));
   const changeView = (k: typeof view) => {
-    // Rate Pending lists the lines without a rate as they are when the tab opens, so a line stays put while its rate is typed in.
     if (k === "pending") setPendingIds(new Set(units.flatMap((u) => u.cabinets.flatMap((c) => [...[...c.components, ...c.externalFinishes, ...c.panels].filter(noFurnRate), ...c.hardware.filter(noHwRate)].map((x) => x.id)))));
     setView(k);
     setQuery("");
@@ -184,7 +161,6 @@ export function UnitsSection({
   };
   const compare = (a: string | number, b: string | number) =>
     typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
-  // Keeps the rows that contain the search text in any column, then orders them by the clicked column.
   const arrange = <T,>(rows: T[], valuesOf: (r: T) => Record<string, string | number>, search = true): T[] => {
     const q = search ? query.trim().toLowerCase() : "";
     let out = q ? rows.filter((r) => Object.values(valuesOf(r)).join(" ").toLowerCase().includes(q)) : rows;
@@ -243,8 +219,6 @@ export function UnitsSection({
       level: nameOf(levelTypes, f.levelTypeId),
     };
   };
-  // Merge Hardware: the same hardware item (same article / category / brand / description / level type / rate) repeated across the
-  // quote is added up into one line with its total quantity and amount.
   const merged = (() => {
     const map = new Map<string, { item: QuoteCabinet["hardware"][number]; qty: number; amount: number; lines: number; rate: number; ids: Set<string> }>();
     for (const u of units)
@@ -263,11 +237,8 @@ export function UnitsSection({
     return [...map.values()];
   })();
   const dimsOf = (u: QuoteUnit) => ({ W: u.width, D: u.depth, H: u.height });
-  // Applies a change to every hardware line (`fn` returns the new line, or null to delete it).
   const updateHardware = (fn: (h: QuoteCabinet["hardware"][number], u: QuoteUnit) => QuoteCabinet["hardware"][number] | null) =>
     onChange(units.map((u) => ({ ...u, cabinets: u.cabinets.map((c) => ({ ...c, hardware: c.hardware.flatMap((h) => { const r = fn(h, u); return r ? [r] : []; }) })) })));
-  // Editing a merged line edits every line behind it: other fields are set on all of them; a new total quantity adds the difference to the
-  // first lines (or takes it off from the first lines), so the total comes out as typed.
   const editMerged = (m: (typeof merged)[number], patch: Partial<QuoteCabinet["hardware"][number]>) => {
     const { qtyFormula, ...rest } = patch;
     const first = units.flatMap((u) => u.cabinets.flatMap((c) => c.hardware.map((h) => ({ u, h })))).find((x) => m.ids.has(x.h.id));
@@ -289,7 +260,6 @@ export function UnitsSection({
   const count = (pick: (c: QuoteCabinet) => number) => units.reduce((n, u) => n + u.cabinets.reduce((m, c) => m + pick(c), 0), 0);
   const furnCount = (v: FurnView) => count((c) => FURN[v].pick(c).length);
   const hardwareCount = count((c) => c.hardware.length);
-  // Rate Pending (like the Purchase Order's): every line with no rate (none in the price list and none typed in).
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const noFurnRate = (f: FurnLine) => !(effectiveFurnitureRate(f, furniturePrices) ?? 0);
   const noHwRate = (h: QuoteCabinet["hardware"][number]) => !(effectiveHardwareRate(h, hardwarePrices) ?? 0);
@@ -297,18 +267,11 @@ export function UnitsSection({
   const patchCabinet = (unitId: string, cabinetId: string, patch: Partial<QuoteCabinet>) =>
     onChange(units.map((u) => (u.id === unitId ? { ...u, cabinets: u.cabinets.map((c) => (c.id === cabinetId ? { ...c, ...patch } : c)) } : u)));
 
-
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
-  // Carcass tab, laid out like the Purchase Order: one row per cabinet (Sr No, Cabinet Type, its unit, carcass W/D/H/Qty, Sq.ft, Amount and Auto
-  // Populate), its components in a table under it. Cabinets are numbered through the quote (1, 2, 3 …), their components 1.1, 1.2 …
-  // Everything stays editable as inside the cabinet. The search shows a cabinet whose type or unit matches, or only its matching components.
-  // Carcass tab: every cabinet starts collapsed; the ones opened here stay open while switching tabs.
   const [openCabinets, setOpenCabinets] = useState<Set<string>>(new Set());
   const cabinetNameKey = useLibKey("purchase-cabinet-type");
   const cabinetNames = useMaterialItems(cabinetNameKey);
-  // Rate Pending tab: a table per group (Carcass, Shutter, Other Panel, Hardware) of the lines that had no rate when the tab opened,
-  // numbered by unit (1.1, 1.2 ... 2.1) and edited in place.
   const ratePending = () => {
     const numbered = <T extends { id: string }>(pick: (c: QuoteCabinet) => T[]) =>
       units.flatMap((u, i) => {
@@ -397,7 +360,6 @@ export function UnitsSection({
       const no = String(++n);
       const type = cabinetTypes.find((t) => t.id === c.cabinetTypeId);
       const ut = unitTypes.find((t) => t.id === u.unitTypeId);
-      // Requirement Order shows the whole unit name (Kitchen · BUSC2TD — Base Unit Cabinet With 2 Tandem Drawers), like its POs.
       const unitText = [nameOf(spaces, u.spaceId ?? ""), ro ? [ut?.shortCode, ut?.name].filter(Boolean).join(" — ") : ut?.shortCode].filter(Boolean).join(" · ");
       const dims = dimsFor("carcass", u, c);
       const all = c.components.map((item, k) => ({ u, c, item, no: `${no}.${k + 1}` }));
@@ -406,7 +368,6 @@ export function UnitsSection({
       const lines = arrange(all, values, !headMatch).filter((r) => passes([r.item.id]));
       const sum = (k: "sqft" | "amount") => all.reduce((t, r) => t + values(r)[k], 0);
       return { u, c, no, type, unitText, dims, lines, values, show: (headMatch && lineFilter === "all") || lines.length > 0, sqft: sum("sqft"), amount: sum("amount"), qty: all.reduce((t, r) => t + r.item.qty, 0) };
-    // A cabinet with no Cabinet Type and no carcass lines has nothing for this tab (its number stays, so it matches All Units).
     })).filter((x) => x.type || x.c.components.length > 0);
     const shown = cabs.filter((x) => x.show);
     const num = "h-6 w-full bg-card px-1 text-center text-xs font-number [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
@@ -424,7 +385,6 @@ export function UnitsSection({
             </div>
             ))}
             {shown.map(({ u, c, no, type, unitText, dims, lines, values, sqft, amount }) => {
-              // While searching, every shown cabinet is open so its matching components can be seen.
               const open = openCabinets.has(c.id) || q !== "";
               const size = carcassUnitFor(c, u);
               return (
@@ -510,7 +470,6 @@ export function UnitsSection({
       </div>
     );
   };
-  // Search and sorting of the units table; each unit keeps its own number.
   const shownUnits = arrange(units.map((unit, index) => ({ unit, index })), ({ unit, index }) => unitValues(unit, index));
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -572,7 +531,6 @@ export function UnitsSection({
       )}
 
       {bare && units.length > 0 && (
-        // Requirement Order (send): the whole row in 12px.
         <div className={`flex flex-wrap items-center justify-between gap-2 ${send ? "[&_*]:!text-xs" : ""}`}>
           <div className="flex w-fit rounded-lg border border-grey-100 p-0.5" role="tablist" aria-label="Show">
             {([["units", "All Units", units.length], ["carcass", "Carcass", furnCount("carcass")], ["shutter", "Shutter", furnCount("shutter")], ["panel", "Other Panel", furnCount("panel")], ["hardware", "Hardware", hardwareCount], ["merge", "Merge Hardware", merged.length], ["pending", "Rate Pending", pendingCount]] as const).map(([k, label, n]) => (
@@ -582,17 +540,14 @@ export function UnitsSection({
                 role="tab"
                 aria-selected={view === k}
                 onClick={() => changeView(k)}
-                // Rate Pending with lines still missing a rate: light red with black text, so it can't be missed.
                 className={`rounded-md px-3 py-1 text-sm font-body font-medium transition-colors ${k === "pending" && n > 0 ? `bg-error-200 text-grey-900 hover:bg-error-200 ${view === k ? "font-semibold" : ""}` : view === k ? "bg-blush font-semibold text-grey-900" : "text-grey-600 hover:bg-light-600"}`}
               >
                 {label} <span className="font-number">({n})</span>
               </button>
             ))}
           </div>
-          {/* Requirement Order: All / Pending / Sent lines, and Send to PO once something is ticked. */}
           {send && (
             <div className="flex flex-wrap items-center gap-2">
-              {/* The filter is for the line tabs; All Units has a tick per unit. */}
               {view !== "units" && <div className="flex rounded-lg border border-grey-100 p-0.5" role="tablist" aria-label="Lines">
                 {(["all", "pending", "sent"] as const).map((k) => (
                   <button key={k} type="button" role="tab" aria-selected={lineFilter === k} onClick={() => setLineFilter(k)} className={`rounded-md px-2.5 py-0.5 text-xs font-body font-medium ${lineFilter === k ? "bg-blush font-semibold text-grey-900" : "text-grey-600 hover:bg-light-600"}`}>
@@ -647,7 +602,6 @@ export function UnitsSection({
                         key={m.item.id}
                         table
                         rowNo={String(i + 1)}
-                        // The merged line shows the total quantity; the first line behind it supplies the other details.
                         value={{ ...m.item, qtyFormula: String(m.qty) }}
                         onChange={(patch) => editMerged(m, patch)}
                         onRemove={() => removeMerged(m)}
@@ -672,7 +626,6 @@ export function UnitsSection({
       ) : bare && view !== "units" && units.length > 0 ? (
         <div className="quote-dense">
           {(() => {
-            // One table of every line of the group (or hardware) in the quote, numbered by unit: 1.1, 1.2, 1.3 ... then 2.1 ...
             const numbered = <T,>(pick: (c: QuoteCabinet) => T[]) =>
               units.flatMap((u, i) => {
                 let n = 0;
@@ -700,7 +653,6 @@ export function UnitsSection({
               <div className="-mx-2 overflow-x-auto">
                 <div className="min-w-[1140px]">
                   {withTick(shownIds, "every line shown", furn ? <FurnitureTableHeader showComponentName showLevelType={furn.level} nameLabel={furn.label} withNo sort={sort} onSort={onSort} /> : <HardwareTableHeader withNo sort={sort} onSort={onSort} />)}
-                  {/* Dragging is off here (the number takes the handle's place); rows are reordered inside their unit. */}
                   <DndContext sensors={sensors} collisionDetection={closestCenter}>
                     <SortableContext items={[...shownShutter, ...shownHardware].map((r) => r.item.id)} strategy={verticalListSortingStrategy}>
                       {furn && shownShutter.map((r) => {
@@ -749,7 +701,6 @@ export function UnitsSection({
                       ), item.id))}
                     </SortableContext>
                   </DndContext>
-                  {/* Hardware: the amount total of the lines listed above, under the Amount column. */}
                   {view === "hardware" && shownHardware.length > 0 && withTick([], "", (
                     <div className="grid items-center gap-x-1.5 border-t border-grey-100 bg-[var(--table-head)] px-2 py-1.5 text-sm font-semibold text-grey-900" style={{ gridTemplateColumns: HARDWARE_TABLE_COLUMNS.replace("20px", "44px") }}>
                       <span style={{ gridColumn: "1 / 10" }}>Total ({shownHardware.length} lines)</span>
@@ -757,7 +708,6 @@ export function UnitsSection({
                       <span />
                     </div>
                   ))}
-                  {/* Carcass / Shutter / Other Panel: the totals of the lines listed above, under their own columns (Qty, Sq.ft and Amount). */}
                   {furn && shownShutter.length > 0 && withTick([], "", (
                     <div className="grid items-center gap-x-1.5 border-t border-grey-100 bg-[var(--table-head)] px-2 py-1.5 text-sm font-semibold text-grey-900" style={{ gridTemplateColumns: furnitureTableColumns(true, furn.level, true) }}>
                       <span style={{ gridColumn: "1 / 5" }}>Total</span>
@@ -787,7 +737,6 @@ export function UnitsSection({
                 <div className={cn(send ? UNIT_ROW_GRID_TICK : UNIT_ROW_GRID, "unit-top unit-head bg-[var(--table-head)] px-2 py-1 text-xs font-body font-medium text-grey-900")}>
                   {send ? (
                     <>
-                      {/* Send to PO: a tick for every unit shown, in line with the units' own ticks (after the drag handle's width). */}
                       <span className="flex items-center gap-0.5">
                         <span className="w-5 shrink-0" />
                         {tickInput(shownUnits.flatMap(({ unit }) => unit.cabinets.flatMap((c) => [...c.components, ...c.externalFinishes, ...c.panels, ...c.hardware].map((x) => x.id))).filter((id) => send.sendable.has(id)), "every unit shown")}
@@ -814,7 +763,6 @@ export function UnitsSection({
                     key={unit.id}
                     striped={i % 2 === 1}
                     highlighted={unit.id === lastEdited}
-                    // Send to PO: one tick for every line of the unit that can still go to a PO (right after the drag handle).
                     tick={send ? tickInput(unit.cabinets.flatMap((c) => [...c.components, ...c.externalFinishes, ...c.panels, ...c.hardware].map((x) => x.id)).filter((id) => send.sendable.has(id)), `unit ${index + 1}`) : undefined}
                     unit={unit}
                     index={index}

@@ -5,8 +5,6 @@ import { ChartTooltipCard } from "@/components/charts/chart-theme";
 
 export type DonutDatum = { name: string; value: number; color: string };
 
-// Ring with the total in the middle and a legend list (count + share) beside it, so identity never rests on colour alone.
-// `size` shrinks the ring for narrow cards (default 200px); the legend tightens with it.
 export function DonutChart({ data, centerLabel = "Total", size = 200 }: { data: DonutDatum[]; centerLabel?: string; size?: number }) {
   const small = size < 160;
   const shown = data.filter((d) => d.value > 0);

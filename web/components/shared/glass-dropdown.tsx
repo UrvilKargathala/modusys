@@ -5,12 +5,6 @@ import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, 
 import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, useGlassPopup } from "@/components/liquid-glass/glass-popup";
 import { cn } from "@/lib/utils";
 
-// Liquid Glass drop-in for the shadcn DropdownMenu (same part names and the props this app uses:
-// className / style / aria-label / title on the trigger, align + className on the content, onClick + className on items).
-// A file switches by changing its import to "@/components/shared/glass-dropdown".
-// The trigger keeps its own look at rest; on open the list pours out of it as glass on a neck
-// (the kit's GlassPopup "stretch" opening, as on the Quotes PDF menu).
-
 export function DropdownMenu({ children }: { children?: ReactNode }) {
   const popup = useGlassPopup({ opening: "stretch" });
   return (
@@ -30,7 +24,6 @@ export function DropdownMenuTrigger({
   return (
     <MenuTrigger
       data-glass-host=""
-      // The glass on the trigger only shows while the list is open.
       className={cn("relative isolate [&:not([aria-expanded=true])>canvas]:opacity-0", className)}
       style={style}
       {...props}

@@ -57,24 +57,16 @@ function CreateQuotePage() {
   const readonly = params.get("mode") === "view";
 
   const quotes = useQuotes();
-  // Create mode seeds a blank quote immediately; edit/view mode waits for the
-  // requested quote to hydrate from the store.
   const [quote, setQuote] = useState<Quote | null>(() => (editId ? null : initialQuote()));
   const [clearOpen, setClearOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  // Saving an edit: the Remarks dialog is open (leave = go back to the list after saving, as the top Save does).
   const [remarksFor, setRemarksFor] = useState<{ leave: boolean } | null>(null);
-  // Tabs sit under the page header; a new quote starts on Customer Details, a saved one on its Units.
   const [tab, setTab] = useState<TabKey>(editId ? "items" : "client");
   const loaded = useRef(false);
-  // Undo stack for the Units section only (Cmd/Ctrl+Z). Every units change
-  // pushes the previous snapshot; the shortcut pops the most recent and
-  // re-saves so the persisted state matches what the user sees.
   const unitsHistory = useRef<QuoteUnit[][]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const hasQuote = quote !== null;
-  // The sticky tab bar sits right under the sticky page header, so it needs that header's height.
   useEffect(() => {
     const header = headerRef.current;
     const root = rootRef.current;
@@ -91,8 +83,6 @@ function CreateQuotePage() {
     function onKey(e: KeyboardEvent) {
       const isUndo = (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === "z" || e.key === "Z");
       if (!isUndo) return;
-      // Let native undo win inside text/number inputs — that's the finer-grain
-      // per-character stack the browser maintains on the focused field.
       const el = document.activeElement as HTMLElement | null;
       const tag = el?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
@@ -127,13 +117,9 @@ function CreateQuotePage() {
         for (const k of shutterKeys) overrides[k] = next[k];
         next.units = applyShutterFinishToUnits(next.units, overrides);
       }
-      // Changing the quote's Product Type never changes the Product Type of existing finish options: they keep the one the quote had
-      // (options made before this showed the quote's current type, so they are pinned to the old one here).
       if (patch.productTypeId !== undefined && patch.productTypeId !== q.productTypeId && q.productTypeId && (next.finishOptions ?? []).some((o) => !o.productTypeId)) {
         next.finishOptions = (next.finishOptions ?? []).map((o) => (o.productTypeId ? o : { ...o, productTypeId: q.productTypeId }));
       }
-      // Finish Options start empty; an option is only added with the Add Option button, at the price it has at that moment, and its price
-      // never changes afterwards (nothing here touches the options when the selection or the Final Offer Amount changes).
       return next;
     });
 
@@ -153,24 +139,19 @@ function CreateQuotePage() {
     if (!quote.hingesTypeId) missing.push("Hinges");
     if (!quote.tandemDrawerTypeId) missing.push("Tandem Drawer Type");
     if (missing.length > 0) {
-      // Jump to the tab holding the first missing field (the first six are Customer Details, the rest Material Specification).
       setTab(missing[0] && CLIENT_REQUIRED.includes(missing[0]) ? "client" : "material");
       toastStore.show(`Required: ${missing.join(", ")}`, "error", { durationMs: 6000 });
       return;
     }
-    // Editing a saved quote asks for Remarks first (the dialog below); they go to the quote's History with what changed.
     if (editId) {
       askRemarks(true);
       return;
     }
-    // A new quote for a customer who already has quotes becomes their next sub-quote (A, B, C...).
     const saved = quotesStore.saveQuote(quotesStore.assignSubQuoteNumber(quote));
     toastStore.show(`${saved.quoteNumber} saved`);
     router.push("/quotes");
   };
 
-  // Same persistence as the top Save button, minus the redirect — for the
-  // Remark box's own inline Save action, which shouldn't navigate away.
   const handleSaveRemark = () => {
     if (!quote) return;
     if (editId) {
@@ -181,7 +162,6 @@ function CreateQuotePage() {
     toastStore.show("Remark saved");
   };
 
-  // An edit with nothing changed saves nothing (and asks nothing); otherwise the Remarks dialog opens.
   const savedQuote = editId ? quotes.find((q) => q.id === editId) : undefined;
   const askRemarks = (leave: boolean) => {
     if (!quote || !savedQuote) return;
@@ -206,14 +186,12 @@ function CreateQuotePage() {
     return <p className="p-6 text-sm font-body text-grey-400">Loading quote…</p>;
   }
 
-  // Snapshot the outgoing state before overwrite so Cmd/Ctrl+Z can pop it.
   const changeUnits = (units: QuoteUnit[]) => {
     unitsHistory.current.push(quote.units);
     if (unitsHistory.current.length > UNDO_LIMIT) unitsHistory.current.shift();
     patchQuote({ units });
   };
   const setAllUnitsCollapsed = (collapsed: boolean) => changeUnits(quote.units.map((u) => ({ ...u, collapsed })));
-  // Import from drawing: the Material Specification and units read from the PDF replace the draft's (Ctrl+Z brings the old units back).
   const fillFromDrawing = (patch: Partial<Quote>, toCheck: number) => {
     unitsHistory.current.push(quote.units);
     setQuote((q) => (q ? { ...q, ...patch } : q));
@@ -284,7 +262,6 @@ function CreateQuotePage() {
       <QuoteInfoStrip quote={quote} />
 
       <div className="rounded-xl border border-grey-100 bg-card">
-        {/* Sticks just under the page header while the units scroll (the header height is measured into --quote-header-h). */}
         <div className="sticky top-[calc(var(--quote-header-h,0px)-1rem)] z-10 flex items-center justify-between gap-3 rounded-t-xl border-b border-grey-100 bg-card px-3 lg:top-[calc(var(--quote-header-h,0px)-1.5rem)]">
           <div role="tablist" className="flex gap-1 overflow-x-auto">
             {TABS.map(({ key, label, icon: Icon }) => (
@@ -331,9 +308,6 @@ function CreateQuotePage() {
           )}
         </div>
 
-        {/* View mode: block editing but keep the controls that only change what is shown clickable: collapse/expand,
-            the Units view tabs (All Units, Carcass, Shutter, Other Panel, Hardware, Merge Hardware, Rate Pending) and
-            the line search box. Every panel stays mounted (just hidden) so nothing loses its state when switching tabs. */}
         <div
           className={cn(
             "px-2 py-2",
@@ -342,7 +316,6 @@ function CreateQuotePage() {
           )}
         >
           <div role="tabpanel" className={cn("flex-col gap-5", tab === "items" ? "flex" : "hidden")}>
-            {/* Each cabinet's Other Panel (and the Other Panel tab) gets the Calculator button, as in a Requirement Order. */}
             <PanelCalculatorContext.Provider value={PanelCalculatorForm}>
             <UnitsSection
               bare

@@ -4,8 +4,6 @@ import { useSyncExternalStore } from "react";
 import { fetchJson } from "@/lib/store/api-sync";
 import type { FurnitureLineItem } from "@shared/mock/unit-type";
 
-// Panel Calculator tickets (shared for everyone, latest 5 kept by the server). Unlike the whole-list stores, each Save and
-// Delete is its own request, so two people saving at once don't overwrite each other.
 export type PanelCalcTicket = { id: string; no: number; rows: FurnitureLineItem[]; createdBy: string; createdAt: string };
 
 let tickets: PanelCalcTicket[] = [];
@@ -41,7 +39,6 @@ export const panelCalcTicketStore = {
     return empty;
   },
   refresh,
-  // Returns the saved ticket, or null when the save failed.
   async save(rows: FurnitureLineItem[]): Promise<PanelCalcTicket | null> {
     try {
       const res = await fetch("/api/panel-calc-tickets", {
@@ -72,6 +69,5 @@ export function usePanelCalcTickets() {
   return useSyncExternalStore(panelCalcTicketStore.subscribe, panelCalcTicketStore.getSnapshot, panelCalcTicketStore.getServerSnapshot);
 }
 
-// "30/10/2026, 14:05"
 export const ticketTime = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });

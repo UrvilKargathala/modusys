@@ -4,18 +4,13 @@ import { LiveClock } from "@/components/dashboard/live-clock";
 import { statusChartColor, statusConfig, type StatusKey } from "@shared/status";
 
 type Stat = { label: string; value: string };
-// Fills dark enough for white text; the rest (yellow, cyan, grey) get dark text.
 const DARK_FILL = new Set<StatusKey>(["approved", "in-procurement", "completed", "cancelled"]);
 
-// Hero: greeting on the left, big headline numbers on the right, and the quote pipeline as one row of
-// segmented pills (width = share of quotes in that status). Draft is the striped pill.
-// "Good morning / afternoon / evening" by the hour on this device.
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-// summary: one line of today's numbers under the greeting, e.g. "₹2.1 L quoted today · 4 POs pending · 11 tasks overdue".
 export function DashboardHero({ name, stats, distribution, summary }: { name: string; stats: Stat[]; distribution: { status: StatusKey; count: number }[]; summary?: string[] }) {
   const total = distribution.reduce((s, d) => s + d.count, 0);
   const shown = distribution.filter((d) => d.count > 0);

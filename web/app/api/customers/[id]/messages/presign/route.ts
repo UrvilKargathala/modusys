@@ -18,14 +18,10 @@ const ACCEPT = [
   "audio/mpeg",
 ];
 
-// Chat attachment upload, step 1 of 3: presigned PUT straight to Garage, then the message row
-// is saved via POST /api/customers/[id]/messages with the returned key(s). Replaces the old
-// Vercel Blob token route.
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(req: Request, { params }: Ctx) {
   const { id: customerId } = await params;
-  // Sign-in first, so a signed-out caller can't probe which customer ids exist.
   const auth = await requireUser();
   if (auth.response) return auth.response;
   const customer = await prisma.customer.findFirst({ where: { id: customerId, deletedAt: null }, select: { id: true } });

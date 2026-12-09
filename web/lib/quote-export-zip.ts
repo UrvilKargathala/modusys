@@ -1,10 +1,5 @@
 "use client";
 
-// Builds the 3-file "Export_<QuoteNo>.zip" bundle (Manufacturing cutting
-// list, PO board-procurement list, consolidated Hardware list) matching the
-// business's existing external export format. Client-side only — reuses the
-// same pricing/formula helpers the Quote PDF uses, just mapped into a wider
-// set of columns.
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import type { Quote, QuoteUnit, QuoteCabinet } from "@shared/mock/quote";
@@ -32,8 +27,6 @@ const HARDWARE_HEADER = [
   "CATEGORY", "BRAND", "DESCRIPTION", "ARTICLE NO", "UNIT", "QTY", "MRP", "DISCOUNT %", "RATE", "AMOUNT",
 ];
 
-// Unit Wise uses the business's older short column labels (W/D/H) — a
-// distinct 4th sheet, not a replacement for Manufacturing's own header.
 const UNIT_WISE_HEADER = [
   "NO", "NAME", "W", "D", "H", "QTY", "DESIGN TYPE", "MATERIAL", "REMARK",
   "IN.COLOUR", "EX.COLOUR", "FRONT EDGE", "BACK EDGE", "TOP EDGE", "BOTTOM EDGE",
@@ -66,8 +59,6 @@ function ddmmyyyy(iso: string) {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
-// Every FurnitureLineItem (component/shutter/panel) resolved into one
-// cutting-list row — the "PANEL-{unit}.{n}" rows under a carcass.
 function pieceRow(
   item: FurnitureLineItem,
   label: string,
@@ -93,8 +84,6 @@ function pieceRow(
   };
 }
 
-// A blank row with a label + total pinned to the end, sized to whichever
-// header it's appended under.
 function finalAmountRow(total: number, columnCount: number): (string | number)[] {
   const row = new Array(columnCount).fill("");
   row[1] = "FINAL AMOUNT";
@@ -102,21 +91,16 @@ function finalAmountRow(total: number, columnCount: number): (string | number)[]
   return row;
 }
 
-// Same as finalAmountRow but also carries a Total sqft figure — matches the
-// business's own Manufacturing/PO template, which shows both under every
-// section (Total-A/B/C, and the sheet's grand Total).
 function totalRow(label: string, sqft: number, amount: number, columnCount: number): (string | number)[] {
   const row = new Array(columnCount).fill("");
   row[1] = label;
-  row[columnCount - 3] = Number(sqft.toFixed(3)); // SQFT column
-  row[columnCount - 1] = Number(amount.toFixed(2)); // AMOUNT column
+  row[columnCount - 3] = Number(sqft.toFixed(3));
+  row[columnCount - 1] = Number(amount.toFixed(2));
   return row;
 }
 
 type CabinetCtx = { no: number; unit: QuoteUnit; cabinet: QuoteCabinet; designType: string };
 
-// One running number across every unit's every cabinet (1, 2, 3…) — the
-// template numbers cabinets globally, not per-unit.
 function orderedCabinets(quote: Quote, deps: Deps): CabinetCtx[] {
   const list: CabinetCtx[] = [];
   quote.units.forEach((unit) => {
@@ -161,12 +145,6 @@ function carcassRow(ctx: CabinetCtx, deps: Deps, sqft: number, amount: number): 
   ];
 }
 
-// Manufacturing: matches the business's own template — Carcass+Components
-// for every cabinet, then (if any) every cabinet's Shutter items as one
-// block, then every cabinet's Other Panel items as one block, each block
-// separated by a blank row, ending in a single grand Total row. The carcass
-// row's own Amount is the sum of just its components (not cabinetTotal,
-// which also folds in hardware that this sheet never lists).
 function manufacturingRows(quote: Quote, deps: Deps): (string | number)[][] {
   const cabinets = orderedCabinets(quote, deps);
   const rows: (string | number)[][] = [];
@@ -208,9 +186,6 @@ function manufacturingRows(quote: Quote, deps: Deps): (string | number)[][] {
   return rows;
 }
 
-// PO: same 3-block layout as Manufacturing, but Section A lists just the
-// carcass header rows (no component detail) — and every block gets its own
-// Total-A/B/C subtotal, ending in a grand FINAL AMOUNT row.
 function poRows(quote: Quote, deps: Deps): (string | number)[][] {
   const cabinets = orderedCabinets(quote, deps);
   const rows: (string | number)[][] = [];
@@ -255,12 +230,6 @@ function poRows(quote: Quote, deps: Deps): (string | number)[][] {
   return rows;
 }
 
-// Unit Wise ("Unit Wise_<QuoteNo>.xlsx"): a 4th sheet alongside Manufacturing/
-// PO/Hardware — one block per cabinet, the carcass row immediately followed
-// by that cabinet's own pieces in Components -> Shutter -> Other Panel
-// order, labeled "<cabinet>.<n>" (e.g. 1, 1.1, 1.2, 2, 2.1). No grand total
-// row (matches the business's reference file, which doesn't carry one
-// either).
 function unitWiseRows(quote: Quote, deps: Deps): (string | number)[][] {
   const cabinets = orderedCabinets(quote, deps);
   const rows: (string | number)[][] = [];
@@ -283,11 +252,6 @@ function unitWiseRows(quote: Quote, deps: Deps): (string | number)[][] {
   return rows;
 }
 
-// Same hardware line (same Hardware Price List SKU, or same
-// category/brand/description/article-no combo when it isn't pinned to one)
-// used across multiple cabinets collapses into a single row — quantities
-// sum and the description gets an "xN" suffix, matching how a consolidated
-// hardware BOM is normally read.
 function hardwareRows(quote: Quote, deps: Deps): (string | number)[][] {
   type Group = {
     category: string; brand: string; description: string; articleNo: string;
@@ -302,9 +266,6 @@ function hardwareRows(quote: Quote, deps: Deps): (string | number)[][] {
         const brandId = item.brandId ?? matched?.brandId;
         const categoryId = item.categoryId ?? matched?.categoryId;
         const rawQty = evaluateFormula(item.qtyFormula, { W: unit.width, D: unit.depth, H: unit.height });
-        // Unresolved formula (e.g. still "H/450" at Unit Type stage rather
-        // than a real Quote) can't be summed — count it as 1 rather than
-        // dropping it from the total.
         const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
         const rate = effectiveHardwareRate(item, deps.hardwareItems) ?? 0;
         const description = item.description ?? matched?.description ?? "—";

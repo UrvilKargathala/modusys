@@ -19,10 +19,6 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json(serializeUser(user));
 }
 
-// A user may PATCH their own record (used by the forced-change-password flow
-// to clear mustChangePassword on themselves) without being an admin. Editing
-// someone else, or changing any role, requires super-admin — matches
-// users-table.tsx's canEditUser/canSetPassword, both super-admin-only.
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -51,7 +47,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
     if (body[k] !== undefined) data[k] = body[k];
   }
   if (body.passwordUpdatedAt !== undefined) data.passwordUpdatedAt = new Date();
-  // Deactivating signs the person out on every device straight away.
   if (body.status === "inactive") data.sessionVersion = { increment: 1 };
   if (typeof data.email === "string") {
     const taken = await prisma.user.findFirst({ where: { email: data.email, NOT: { id } }, select: { id: true } });

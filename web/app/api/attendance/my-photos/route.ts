@@ -5,7 +5,6 @@ import { getCurrentEmployee } from "@backend/server/current-employee";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-// GET — every Photo Attendance photo owned by the caller.
 export async function GET() {
   const { user, employee } = await getCurrentEmployee();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

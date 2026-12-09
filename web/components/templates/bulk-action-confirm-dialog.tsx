@@ -11,9 +11,6 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
 
-// Shared confirm step for all Hardware Price List bulk actions (add category,
-// set brand, adjust discount) — applying instantly on select was too easy to
-// trigger by accident on a multi-row selection.
 export function BulkActionConfirmDialog({
   open,
   onOpenChange,

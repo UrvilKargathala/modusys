@@ -15,7 +15,6 @@ import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/session";
 import type { Vendor } from "@shared/purchase-order";
 
-// The vendor list (Purchase Orders) or, with `dealers`, the dealer list (Proforma Invoices): same table, own data.
 export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
   const canDelete = getCurrentUser().role === "super-admin";
   const vendorList = useVendors();
@@ -31,7 +30,6 @@ export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
     const q = search.toLowerCase();
     return vendors.filter((v) => `${v.name} ${v.code ?? ""} ${v.city} ${v.state} ${v.gst} ${(v.emails ?? []).join(" ")}`.toLowerCase().includes(q));
   }, [vendors, search]);
-  // Every column but Action sorts on click: A→Z, then Z→A, then back to the saved order (numbers in order, case ignored).
   const cols: [string, (v: Vendor) => string][] = [
     [word, (v) => v.name],
     ["Code", (v) => v.code ?? ""],
@@ -46,7 +44,6 @@ export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
   const sorted = useMemo(() => {
     const get = sort && cols.find(([h]) => h === sort.col)?.[1];
     if (!get) return filtered;
-    // Blanks always last.
     return [...filtered].sort((a, b) => {
       const x = get(a), y = get(b);
       if (!x || !y) return x ? -1 : y ? 1 : 0;
@@ -58,7 +55,6 @@ export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
   const toggleSort = (col: string) => setSort((s) => (s?.col !== col ? { col, desc: false } : !s.desc ? { col, desc: true } : null));
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(sorted);
 
-  // One cell per heading, shown in the order the columns are dragged into.
   const cell = (v: Vendor): Record<string, React.ReactNode> => ({
     [word]: <td className="px-2 py-0.5 text-xs font-body text-grey-900">{v.name}</td>,
     Code: <td className="px-2 py-0.5 font-number text-xs text-grey-700">{v.code || "—"}</td>,

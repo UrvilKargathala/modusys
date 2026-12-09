@@ -11,11 +11,6 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-// Which customer's detail panel is open — a single shared value so clicking
-// a different card while the panel is open just swaps its contents instead
-// of needing to close/reopen (per spec). `showActivity` is false when opened
-// from the Customers table (details only, no chat/activity thread) and true
-// from the CRM Pipeline Kanban/List (full panel incl. chat).
 export const customerPanelStore = {
   subscribe(listener: () => void) {
     listeners.add(listener);

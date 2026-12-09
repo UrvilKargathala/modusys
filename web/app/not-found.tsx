@@ -12,9 +12,6 @@ declare global {
   }
 }
 
-// Any URL that doesn't exist (old bookmark, mistyped or deleted link). Same
-// card as the "Something went wrong" screen, plus the offline page's waiting
-// game "Module Stack" (public/offline-game.js, shared so there is one game).
 export default function NotFound() {
   useEffect(() => {
     let stop: (() => void) | undefined;

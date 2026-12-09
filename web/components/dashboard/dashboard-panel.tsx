@@ -2,8 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-// Frame for the dashboard's list panels: same height in a row (so no empty gaps under short lists), a header with
-// a tinted icon, title, optional count chip and actions, and a body that scrolls when the list is long.
 export function DashboardPanel({
   icon: Icon,
   tone = "bg-secondary-transparent text-secondary",

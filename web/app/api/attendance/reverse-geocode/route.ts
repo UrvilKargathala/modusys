@@ -5,8 +5,6 @@ import { reverseGeocodeShort } from "@backend/server/reverse-geocode";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Powers the live GPS badge on the check-in selfie (My Attendance) — a
-// short "Adajan, Surat" label, not the full address stored on the record.
 export async function GET(req: NextRequest) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

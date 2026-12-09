@@ -12,7 +12,6 @@ import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { architectPanelStore } from "@/lib/store/architect-panel-store";
 import { fullName } from "@shared/mock/architects";
 
-
 export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?: "icon" | "row"; collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -22,7 +21,6 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
   const quotes = useQuotes();
 
   useEffect(() => {
-    // Only the sidebar's search listens for Ctrl/Cmd + K (the mobile top bar also mounts one, which would open a second dialog).
     if (variant !== "row") return;
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -36,7 +34,6 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
 
   const customerName = (id: string | null) => (id ? customers.find((c) => c.id === id)?.name ?? "" : "");
 
-  // Liquid Glass pilot: one search field over three layers (Customers, Architects, Quotes). Typing ranks the matches.
   const layers = useMemo<GlassSearchLayer[]>(
     () => [
       {
@@ -81,7 +78,6 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
   return (
     <>
       {variant === "row" ? (
-        // The sidebar's Search row (icon only when the sidebar is collapsed).
         <button
           type="button"
           aria-label="Search"

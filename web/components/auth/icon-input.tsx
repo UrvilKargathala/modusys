@@ -15,7 +15,6 @@ type IconInputProps = InputHTMLAttributes<HTMLInputElement> & {
 export const IconInput = forwardRef<HTMLInputElement, IconInputProps>(
   ({ icon: Icon, label, error, helperText, id, className, type, ...props }, ref) => {
     const inputId = id ?? props.name;
-    // Password boxes get a show/hide eye so the user can check what they typed.
     const isPassword = type === "password";
     const [visible, setVisible] = useState(false);
 

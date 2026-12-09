@@ -3,9 +3,6 @@
 import { useSyncExternalStore } from "react";
 import type { Vendor } from "@shared/purchase-order";
 
-// Backed by /api/vendors. One fetch on first use, no polling. Writes are
-// optimistic then persisted, with a reconciling refetch on failure.
-
 const EMPTY: Vendor[] = [];
 let vendors: Vendor[] = EMPTY;
 let hydrated = false;
@@ -22,7 +19,6 @@ async function refetch() {
     vendors = (await res.json()) as Vendor[];
     emit();
   } catch {
-    // keep in-memory on transient failure
   }
 }
 
@@ -84,7 +80,6 @@ export const vendorsStore = {
   },
 };
 
-// The three views of the one list: vendors only (Purchase Orders), dealers only (Proforma Invoices), and everything (looking a name up by id).
 let cache: { src: Vendor[]; vendors: Vendor[]; dealers: Vendor[] } = { src: EMPTY, vendors: EMPTY, dealers: EMPTY };
 function split() {
   const src = vendorsStore.getSnapshot();

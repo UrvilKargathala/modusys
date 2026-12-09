@@ -23,7 +23,6 @@ import { useMasters } from "./masters-context";
 const SELECT = "h-9 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const partyLabel = (name: string, type: string) => (type ? `${name} · ${PARTY_LABEL[type]}` : name);
 
-// The merged "Account Head" pick is one value: h:<headId>, p:<partyType>:<partyId>, or n:<typed name>.
 const headPick = (e?: EntryRow) =>
   !e ? "" : e.headId ? `h:${e.headId}` : e.partyType ? `p:${e.partyType}:${e.partyId}` : e.partyName ? `n:${e.partyName}` : "";
 
@@ -43,7 +42,6 @@ const toForm = (e?: EntryRow): EntryInput => ({
   attachmentName: "",
 });
 
-// Add or edit one entry: Entry No., Date, Type, Account Head (a head or a party), Bank/Cash, Amount, Mode, Remarks, Attachment.
 export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
   const router = useRouter();
   const { heads, accounts, modes, parties } = useMasters();
@@ -66,18 +64,14 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
 
   const type = watch("type");
   const transfer = type === "transfer";
-  // Active choices, plus whatever this entry already uses even if it has been deactivated since.
   const headOptions = heads.filter((h) => h.type === type && (h.isActive || h.id === entry?.headId));
   const modeOptions = [
     ...modes.filter((m) => m.isActive || m.name === entry?.paymentMode).map((m) => ({ name: m.name, isActive: m.isActive })),
-    // The entry's own mode if it was renamed since: it stays pickable so an edit does not have to change it.
     ...(entry?.paymentMode && !modes.some((m) => m.name === entry.paymentMode) ? [{ name: entry.paymentMode, isActive: false }] : []),
   ];
   const accountOptions = accounts.filter((a) => a.isActive || a.id === entry?.accountId || a.id === entry?.toAccountId);
   const typedNames = [...new Set(typed)];
 
-  // Picking a head or a party fills the form fields behind the one dropdown. An old entry that has both keeps its
-  // party while its head stays picked, so editing it never drops data silently.
   const choose = (value: string) => {
     setPick(value);
     const keepParty = !!entry && value === headPick(entry) && value.startsWith("h:");
@@ -102,7 +96,6 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
   const err = (k: keyof EntryInput) => (errors[k]?.message ? <p className="text-xs text-error">{String(errors[k]?.message)}</p> : null);
 
   const onSubmit = async (v: EntryValues) => {
-    // A transfer has no head or party.
     const body: EntryValues = transfer ? { ...v, headId: "", partyType: "", partyId: "", partyName: "" } : v;
     const from = accounts.find((a) => a.id === v.accountId)?.name ?? "";
     const summary = transfer
@@ -169,7 +162,6 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
                     onChange={(e) => {
                       const t = e.target.value as EntryInput["type"];
                       setValue("type", t, { shouldValidate: false });
-                      // A head of the other type no longer fits; a party fits income and expense alike.
                       if (pick.startsWith("h:") && !heads.some((h) => h.id === pick.slice(2) && h.type === t)) choose("");
                     }}>
                     {ENTRY_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}

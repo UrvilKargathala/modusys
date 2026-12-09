@@ -9,8 +9,6 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
 import { fullName } from "@shared/mock/architects";
 
-// Customer/Architect store birthdayMonth as a full month name string
-// ("March", "July"). Map back to a 0-11 index for date math.
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -21,7 +19,6 @@ type Row = { id: string; name: string; role: string; phone: string; monthIdx: nu
 function nextBirthday(monthIdx: number, day: number, today: Date): Date {
   const year = today.getFullYear();
   const thisYear = new Date(year, monthIdx, day);
-  // If already past by more than a day, roll to next year.
   const startOfToday = new Date(year, today.getMonth(), today.getDate());
   return thisYear < startOfToday ? new Date(year + 1, monthIdx, day) : thisYear;
 }

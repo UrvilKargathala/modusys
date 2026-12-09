@@ -8,10 +8,6 @@ import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from "@back
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Generic message for every failure branch (unknown email, no password set,
-// wrong password, inactive account) — never reveal which part was wrong.
-// A fresh response each time: a response body can only be sent once, so a
-// shared one would go out empty after the first failed sign-in.
 const invalid = () => NextResponse.json({ error: "Incorrect email or password" }, { status: 401 });
 
 export async function POST(req: Request) {
@@ -25,9 +21,8 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
 
   const user = await prisma.user.findUnique({ where: { email } });
-  // "inactive" (deactivated) users are refused; "invited" become "active" on their first sign-in.
   if (!user || !user.passwordHash || (user.status !== "active" && user.status !== "invited")) {
-    recordLoginFailure(key); // unknown emails count too, so probing them is throttled the same way
+    recordLoginFailure(key);
     return invalid();
   }
 
@@ -59,8 +54,6 @@ export async function POST(req: Request) {
     mustChangePassword: user.mustChangePassword,
   };
 
-  // The mobile app has no cookie jar: it gets the token in the body and sends
-  // it back as "Authorization: Bearer". The web keeps the httpOnly cookie only.
   if (body?.client === "mobile") {
     return NextResponse.json({ user: sessionUser, token });
   }

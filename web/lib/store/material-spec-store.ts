@@ -4,15 +4,11 @@ import { useSyncExternalStore } from "react";
 import { mockMaterialItems, type MaterialItem, type MaterialCategoryKey } from "@shared/mock/material-spec";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-// One flat array tagged by category — backed by the shared DB via
-// /api/material-items. Reads hydrate from the API; every mutation still
-// funnels through persist(), now a debounced bulk-PUT of the whole array.
 let items: MaterialItem[] = mockMaterialItems;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
 const putAll = makeDebouncedPut("/api/material-items");
-// Saved only after the real list has loaded once, so a page that failed to load (showing the sample rows) can never overwrite it.
 let loaded = false;
 let loadedPromise: Promise<void> | null = null;
 function persist() {
@@ -56,8 +52,6 @@ export const materialSpecStore = {
   getServerSnapshot() {
     return mockMaterialItems;
   },
-  // Adds the entries of a category that are missing (judged by name, deleted ones included, so a deleted default stays deleted).
-  // Waits for the real list to load first.
   async seedDefaults(category: MaterialCategoryKey, defaults: { name: string; description: string }[]) {
     ensureHydrated();
     await loadedPromise;
@@ -72,7 +66,6 @@ export const materialSpecStore = {
   },
   createItem(input: NewMaterialItemInput) {
     ensureHydrated();
-    // Random suffix: two entries made in the same millisecond (e.g. several at once) still get different ids.
     const created: MaterialItem = { ...input, id: `mat-new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, createdAt: new Date().toISOString() };
     items = [...items, created];
     persist();
@@ -85,7 +78,6 @@ export const materialSpecStore = {
     persist();
     emit();
   },
-  // Permanent delete — Super Admin only, gated in the UI layer.
   deleteItem(id: string) {
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, deleted: true } : i));
@@ -98,9 +90,6 @@ export const materialSpecStore = {
     persist();
     emit();
   },
-  // CSV / Excel import into one list, saved once. Rows are matched to its entries by name (a Brand + Colour Code or Code + Name list:
-  // by both). upsert adds new rows and updates matches, insert-only only adds, update-only only updates. A row without a description
-  // column (undefined) keeps the entry's description. Blank names and repeats in the file are skipped. Null: the list never loaded.
   async importRows(category: MaterialCategoryKey, rows: { name: string; description?: string }[], mode: "upsert" | "insert-only" | "update-only", byPair = false) {
     ensureHydrated();
     await loadedPromise;

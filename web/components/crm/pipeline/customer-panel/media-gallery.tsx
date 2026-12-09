@@ -40,9 +40,6 @@ export function MediaGallery({ customerId }: { customerId: string }) {
     [media, filter]
   );
 
-  // Lightbox only ever shows fully-uploaded items — index into *this* array
-  // consistently, not the mixed `filtered` array, or clicking an item next
-  // to an in-progress upload opens the wrong media.
   const viewableItems = useMemo(() => filtered.filter((m) => m.status === "done"), [filtered]);
 
   const groups = useMemo(() => {

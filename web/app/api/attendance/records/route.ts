@@ -18,8 +18,6 @@ const body = z.object({
 });
 const at = (date: string, t: string) => new Date(`${date}T${t}:00+05:30`);
 
-// PUT { employeeId, date, checkIn "HH:MM", checkOut "HH:MM" | "", note }: a super admin sets or fixes one day's times
-// (IST), e.g. when someone forgot to check out. Creates the day if there was no check-in. Locked once the month is finalized.
 export async function PUT(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -37,7 +35,6 @@ export async function PUT(req: Request) {
   if (await prisma.payrollPeriod.findUnique({ where: { employeeId_period: { employeeId, period: date.slice(0, 7) } }, select: { id: true } }))
     return NextResponse.json({ error: "This month is finalized. Reopen it in Payroll to change times." }, { status: 409 });
 
-  // Same stored flags check-in / check-out write, on the employee's own schedule (company default without one).
   const le = await scheduledLateEarly(employeeId, checkIn, checkOut);
   const late = le ? le.lateMinutes : computeLateMinutes(checkIn);
   const early = checkOut ? (le ? le.earlyMinutes : computeEarlyExitMinutes(checkOut)) : 0;

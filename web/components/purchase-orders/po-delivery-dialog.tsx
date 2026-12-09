@@ -14,9 +14,6 @@ type Transport = NonNullable<PoMaterial["transport"]>[number];
 const blank = (): Transport => ({ name: "", lr: "", boxes: 0, amount: 0, invoiceNo: "", invoiceDate: "", localName: "", localBoxes: 0, localAmount: 0, labour: 0 });
 const filled = (t: Transport) => !!(t.name || t.lr || t.boxes || t.amount || t.invoiceNo || t.invoiceDate || t.localName || t.localBoxes || t.localAmount || t.labour);
 
-// Transport Details of a Purchase Order: one block per transport (+ Add Transport for more). Line 1 is the transport with its
-// invoice, line 2 its local transport. Kept on material.transport (Local Labour is the row's `labour`). Transport Name suggests the
-// names in Proforma Library > Transport Details; any name can be typed.
 export function PoTransportEditor({ rows, onChange }: { rows: Transport[]; onChange: (rows: Transport[]) => void }) {
   const names = useMaterialItems("proforma-transport");
   const patch = (i: number, p: Partial<Transport>) => onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
@@ -65,7 +62,6 @@ export function PoTransportEditor({ rows, onChange }: { rows: Transport[]; onCha
   );
 }
 
-// Delivery Done on a Purchase Order (from the list): the same Transport Details, saved straight away. A row left empty is not kept.
 export function PoDeliveryDialog({ po, onClose }: { po: PurchaseOrder; onClose: () => void }) {
   const [rows, setRows] = useState<Transport[]>(() => (po.material.transport?.length ? po.material.transport : [blank()]));
   const [busy, setBusy] = useState(false);

@@ -101,7 +101,6 @@ export function PipelineStagesEditor() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Built-in stages — read-only reference */}
       <Card className="p-4">
         <h2 className="font-heading text-sm font-semibold text-grey-900">Built-in stages</h2>
         <p className="mt-1 text-xs font-body text-grey-500">
@@ -124,7 +123,6 @@ export function PipelineStagesEditor() {
         </div>
       </Card>
 
-      {/* Add a new stage */}
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="font-heading text-sm font-semibold text-grey-900">Add a stage</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -164,7 +162,6 @@ export function PipelineStagesEditor() {
         </div>
       </Card>
 
-      {/* Custom stages list */}
       <Card className="overflow-hidden p-0">
         <div className="flex items-center justify-between border-b border-grey-100 px-4 py-3">
           <h2 className="font-heading text-sm font-semibold text-grey-900">Custom stages</h2>

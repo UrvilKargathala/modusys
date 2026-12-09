@@ -6,10 +6,6 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-// Same searchable-popover-with-inline-add UX as MaterialReferenceSelect, for
-// a plain string vocabulary that isn't (yet) a real Material Library
-// category — e.g. Panel Calculator's "Product" list. No separate Add
-// dialog needed since there's nothing to fill in beyond the name itself.
 export function TextReferenceSelect({
   label,
   options,
@@ -33,24 +29,18 @@ export function TextReferenceSelect({
   disabled?: boolean;
   allowAdd?: boolean;
   triggerClassName?: string;
-  // When set, an always-visible "+ Add new …" button at the bottom calls this instead of the inline add.
   onAddNew?: () => void;
-  // When set, each saved option gets a pencil (rename) / bin (delete) icon.
   onRename?: (from: string, to: string) => void;
   onDelete?: (name: string) => void;
-  // When set, each saved option gets a copy icon; return the copy's name to open it for renaming straight away.
   onCopy?: (name: string) => string | void;
-  // Long values: a wider list that shows each option in full, wrapping onto more lines.
   wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  // "+ Add new …" with nothing typed: the search box asks for the new name; typing it turns the button into Add "name".
   const [adding, setAdding] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // The picked value is listed too, so a name just added shows (ticked) before anything with it is saved.
   const listed = value && !options.includes(value) ? [value, ...options] : options;
   const results = listed.filter((o) => o.toLowerCase().includes(query.toLowerCase()));
   const exactMatch = listed.some((o) => o.toLowerCase() === query.trim().toLowerCase());
@@ -63,7 +53,6 @@ export function TextReferenceSelect({
     setAdding(false);
   };
 
-  // Pencil on an option: rename it in place (Enter saves, Esc cancels). A name another option already has is refused.
   const [editing, setEditing] = useState<{ from: string; to: string } | null>(null);
   const renameClash = !!editing && listed.some((o) => o !== editing.from && o.toLowerCase() === editing.to.trim().toLowerCase());
   const saveRename = () => {

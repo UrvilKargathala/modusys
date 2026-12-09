@@ -3,9 +3,6 @@
 import { useSyncExternalStore } from "react";
 import type { Quote } from "@shared/mock/quote";
 
-// Procurement copies of quotes (see /api/procurement). One fetch on first use; writes wait for the server.
-// `number`: RO-DDMMYY-NN (Requirement Order), from the day the copy was made (India time) and its order that day. Worked out here, not
-// stored: copies are never deleted, so the order (and the number) never changes.
 export type ProcurementQuote = { id: string; quoteId: string; data: Quote; createdAt: string; updatedAt: string; number?: string };
 
 const istDay = (iso: string) => {
@@ -67,12 +64,10 @@ export const procurementStore = {
   },
   getServerSnapshot: () => EMPTY,
   isLoaded: () => loaded,
-  // Loads (once) and returns the copy for a quote, if any.
   async forQuote(quoteId: string): Promise<ProcurementQuote | undefined> {
     await load();
     return rows.find((r) => r.quoteId === quoteId);
   },
-  // Copy a quote for procurement. Returns the existing copy if the quote already has one.
   async createOnceForQuote(quote: Quote): Promise<{ row: ProcurementQuote; created: boolean }> {
     await load();
     const res = await fetch("/api/procurement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quoteId: quote.id, data: quote }) });

@@ -1,4 +1,3 @@
-// WhatsApp glyph (lucide has none). Inherits colour from `currentColor`.
 export function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>

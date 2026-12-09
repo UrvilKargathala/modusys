@@ -6,9 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-// Wraps a single settings field with a label, a "renders on the client PDF"
-// hint, and a save-on-blur "Saved" blip — every Layout/Branding/Banking/
-// Signature field in this module follows this same autosave contract.
 export function PdfField({
   label,
   htmlFor,

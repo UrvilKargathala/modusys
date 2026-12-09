@@ -8,12 +8,9 @@ import { loadImportLists, readDrawing } from "@backend/server/drawing-import";
 import { keepAliveJson } from "@backend/server/keep-alive-json";
 import { finalizeDraft } from "@shared/drawing-import";
 
-// Quotes → New → Import from drawing: one PDF in, the draft quote out (docs/PDF_TO_QUOTE_PLAN.md).
-// Nothing is saved here; the quote form fills from the answer and staff save it as usual.
-
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 600; // one Claude call takes 1–5 min (a 39-unit kitchen took 260 s)
+export const maxDuration = 600;
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -22,7 +19,6 @@ export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
   if (!process.env.ANTHROPIC_API_KEY) return fail("Drawing import is not set up on this server (no Claude API key).", 503);
-  // Each read costs money: at most 20 drawings per person per hour.
   if (!rateLimit(`import-drawing:${auth.user.id}`, 20, 60 * 60 * 1000).ok) return fail("Too many drawings read in the last hour. Try again later.", 429);
 
   const form = await req.formData().catch(() => null);
@@ -32,7 +28,6 @@ export async function POST(req: Request) {
   const pdf = Buffer.from(await file.arrayBuffer());
   if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") return fail("That file is not a PDF.", 400);
 
-  // From here the answer is a 200 stream (see keepAliveJson); failures come back as { error }.
   return keepAliveJson(async () => {
     try {
       const lists = await loadImportLists(prisma);

@@ -16,9 +16,7 @@ export function QuoteSummarySection({
 }: {
   quote: Quote;
   onChange: (patch: Partial<Quote>) => void;
-  // Leave out to keep the remark with the page's other unsaved changes (Requirement Order).
   onSaveRemark?: () => void;
-  // Shown inside a tab: no frame, no collapse header (the tab name is the title).
   bare?: boolean;
 }) {
   const [collapsedState, setCollapsed] = useState(true);

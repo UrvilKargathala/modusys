@@ -20,8 +20,6 @@ export default async function ReportsPage({
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const isSuper = user.role === "super-admin";
-  // Non-super-admins see only their own row. Resolve their Employee once and
-  // pin every filter to that id — the dept/employee dropdowns won't render.
   const selfEmployee = isSuper ? null : (await getCurrentEmployee()).employee;
 
   const sp = await searchParams;
@@ -50,7 +48,6 @@ export default async function ReportsPage({
         </a>
       </div>
 
-      {/* Filters */}
       <Card className="p-4">
         <form className={`grid grid-cols-1 gap-3 ${isSuper ? "md:grid-cols-5" : "md:grid-cols-3"}`}>
           <input type="hidden" name="preset" value="custom" />
@@ -116,7 +113,6 @@ export default async function ReportsPage({
         </div>
       </Card>
 
-      {/* Summary */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8">
         <SummaryCard label="Total Hours" value={(totalMinutes / 60).toFixed(1)} />
         <SummaryCard label="Avg / Emp / Day" value={avgHoursPerEmp.toFixed(1)} />
@@ -128,7 +124,6 @@ export default async function ReportsPage({
         <SummaryCard label="Absences" value={absences.toString()} tone="error" />
       </div>
 
-      {/* Per-employee table */}
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">

@@ -7,10 +7,7 @@ import { GripVertical } from "lucide-react";
 import { useContext } from "react";
 import { PiSendContext } from "@/components/purchase-orders/pi-send-context";
 
-// Drag-and-drop for the cabinet cards of a Purchase Order / Direct PO / Proforma Invoice: a handle at the left of each cabinet, and the
-// list reorders on drop. onReorder gets the cabinet numbers in their new order.
 export function CabinetSortList({ nos, onReorder, children }: { nos: number[]; onReorder: (nos: number[]) => void; children: React.ReactNode }) {
-  // A small drag distance keeps clicks and typing in the cabinet's fields from starting a drag.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const onDragEnd = (e: DragEndEvent) => {
     const { active, over } = e;
@@ -29,7 +26,6 @@ export function CabinetSortList({ nos, onReorder, children }: { nos: number[]; o
   );
 }
 
-// lead: shown right after the drag handle (the By Unit tick box for Send to PI); the row's left gutter widens a little to fit it.
 export function SortableCabinet({ no, lead, children }: { no: number; lead?: React.ReactNode; children: React.ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: String(no), disabled: no <= 0 });
   const hasLead = !!lead && !!useContext(PiSendContext);

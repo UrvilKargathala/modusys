@@ -1,9 +1,6 @@
 import { asPoStatus, WO_STATE_KEYS, type PoMaterial, type PurchaseOrder, type WorkOrder, type WorkOrderState } from "@shared/purchase-order";
 
-// Send to PI (own factory): which lines of a Purchase Order are on a Proforma Invoice, and how far the PO is. A PI line sent from a PO
-// line keeps that line's key (lineKey), so the PO's lines on any PI made from it (material.fromPoId) are found by key.
 export type PiProgress = {
-  // PO line key → number of the PI it is on.
   sent: Map<string, string>;
   total: number;
   sentCount: number;
@@ -21,7 +18,6 @@ export function piProgress(po: PurchaseOrder, orders: PurchaseOrder[]): PiProgre
       if (keys.has(k) && !sent.has(k)) sent.set(k, pi.poNumber || "a proforma invoice");
     }
   }
-  // A PI made before line keys existed (the whole-PO Create PI; none of its lines carry this PO's keys) holds the whole PO.
   if (sent.size === 0) {
     const legacy = pisOf(po, orders).find((pi) => pi.lines.length > 0);
     if (legacy) for (const k of keys) sent.set(k, legacy.poNumber || "a proforma invoice");
@@ -32,13 +28,8 @@ export function piProgress(po: PurchaseOrder, orders: PurchaseOrder[]): PiProgre
   return { sent, total, sentCount, pct, status: sentCount === 0 ? "pending" : sentCount >= total ? "full" : "part" };
 }
 
-// The PIs made from a PO (Send to PI, or the whole-PO Create PI).
 export const pisOf = (po: PurchaseOrder, orders: PurchaseOrder[]) => orders.filter((o) => !!o.material.proforma && o.material.fromPoId === po.id);
 
-// A Proforma Invoice takes its colours from the Purchase Order it was made from (material.fromPoId): every colour still empty on the PI
-// is filled from the PO, and nothing the PI already has is changed. Lines match by line key, cabinets by number. The Primary / Secondary
-// Color Selection is taken from the PO when the PI has no colour picked there yet (or no Material Details at all).
-// Returns the PI itself when there is nothing to fill (or no such PO).
 export function withPoColours(pi: PurchaseOrder, orders: PurchaseOrder[]): PurchaseOrder {
   const po = pi.material.proforma && pi.material.fromPoId ? orders.find((o) => o.id === pi.material.fromPoId) : undefined;
   if (!po) return pi;
@@ -56,7 +47,6 @@ export function withPoColours(pi: PurchaseOrder, orders: PurchaseOrder[]): Purch
 
   type Entry = NonNullable<PoMaterial["finishEntries"]>[number];
   const coloured = (e: Entry) => !!(e.internal || e.external);
-  // Secondary rows start s-; Primary rows p- (older rows with no prefix that carry colours count as Primary).
   const inPart = (e: Entry, part: "p" | "s") => (part === "s" ? e.id.startsWith("s-") : e.id.startsWith("p-") || (!e.id.startsWith("r-") && !e.id.startsWith("s-") && coloured(e)));
   let entries = pi.material.finishEntries;
   if (!entries) {
@@ -65,7 +55,6 @@ export function withPoColours(pi: PurchaseOrder, orders: PurchaseOrder[]): Purch
     for (const part of ["p", "s"] as const) {
       const fromPo = (po.material.finishEntries ?? []).filter((e) => inPart(e, part) && coloured(e));
       if (fromPo.length === 0 || entries.some((e) => inPart(e, part) && coloured(e))) continue;
-      // The PI's own rows of that part are all empty: the PO's rows take their place.
       entries = [...entries.filter((e) => !e.id.startsWith(`${part}-`)), ...fromPo];
       changed = true;
     }
@@ -75,15 +64,11 @@ export function withPoColours(pi: PurchaseOrder, orders: PurchaseOrder[]): Purch
   return { ...pi, lines, material: { ...pi.material, cabinets, finishes, finishEntries: entries, finishColors: { shutter: fc("shutter"), cabinet: fc("cabinet") } } };
 }
 
-// Own factory: is a PO's part of the job finished? Every line is on a PI (an older whole-PO PI counts for all of them, see piProgress)
-// and every one of its PIs is Dispatched.
 export function poDoneByPis(po: PurchaseOrder, orders: PurchaseOrder[], delivered: (pi: PurchaseOrder) => boolean): boolean {
   const pis = pisOf(po, orders);
   return pis.length > 0 && pis.every(delivered) && piProgress(po, orders).status === "full";
 }
 
-// Send to Work Order (own factory): which lines of a Proforma Invoice are on one of its Work Orders (line key → Work Order number), as
-// progress. A PI from before this (no Work Orders) that is In Production or further has one Work Order holding every line, as before.
 export function woProgress(pi: PurchaseOrder): PiProgress {
   const keys = pi.lines.map(keyOf);
   const on = new Map<string, string>();
@@ -98,8 +83,6 @@ export function woProgress(pi: PurchaseOrder): PiProgress {
 
 const keyOf = (l: PurchaseOrder["lines"][number]) => l.lineKey ?? l.id;
 
-// A PI's Work Orders: its own (Send to Work Order), or for a PI from before that which is In Production or further, one Work Order (id "")
-// of all its lines whose number, date and page data are kept on the PI itself.
 export function workOrdersOf(pi: PurchaseOrder): WorkOrder[] {
   if (pi.material.workOrders) return pi.material.workOrders;
   const st = asPoStatus(pi.status);
@@ -108,15 +91,12 @@ export function workOrdersOf(pi: PurchaseOrder): WorkOrder[] {
   return [{ id: "", no: pi.material.workOrderNo ?? "", date: pi.material.workOrderDate ?? "", lines: pi.lines.map(keyOf), state }];
 }
 
-// One Work Order as its page works on it: the PI with only that Work Order's lines and that Work Order's page data.
 export function workOrderView(pi: PurchaseOrder, wo: WorkOrder): PurchaseOrder {
   const on = new Set(wo.lines);
   return { ...pi, lines: pi.lines.filter((l) => on.has(keyOf(l))), material: { ...pi.material, ...Object.fromEntries(WO_STATE_KEYS.map((k) => [k, wo.state?.[k]])) } };
 }
 
-// The PI's material with one Work Order changed (its number, date, lines or page data); the PI-wide one (id "") keeps them on the PI.
 export function withWorkOrder(pi: PurchaseOrder, woId: string, patch: Partial<Omit<WorkOrder, "id" | "state">> & { state?: WorkOrderState }): PoMaterial {
-  // A status on an older PI's one Work Order makes it a Work Order of its own (with its number, date and page data).
   if (woId === "" && !pi.material.workOrders && patch.status !== undefined) {
     const wo = workOrdersOf(pi)[0];
     return wo ? { ...pi.material, workOrders: [{ ...wo, ...patch, id: `wo-${Date.now()}`, state: { ...wo.state, ...patch.state } }] } : pi.material;
@@ -125,8 +105,6 @@ export function withWorkOrder(pi: PurchaseOrder, woId: string, patch: Partial<Om
   return { ...pi.material, workOrders: (pi.material.workOrders ?? []).map((w) => (w.id === woId ? { ...w, ...patch, state: { ...w.state, ...patch.state } } : w)) };
 }
 
-// Production Work Order number: PWO-DDMMYY-<proforma product type code>-NN, NN counting on from the numbers already given for that
-// day and code (like the PI number).
 export function nextWorkOrderNo(dateIso: string, code: string | undefined, orders: PurchaseOrder[]): string {
   const [y = "", m = "", d = ""] = dateIso.split("-");
   const base = ["PWO", `${d}${m}${y.slice(2)}`, code].filter(Boolean).join("-");

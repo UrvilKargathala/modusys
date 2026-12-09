@@ -2,7 +2,6 @@ import { PieChart } from "lucide-react";
 import { DashboardPanel } from "@/components/dashboard/dashboard-panel";
 import { statusChartColor, statusConfig, type StatusKey } from "@shared/status";
 
-// Quote status as one segmented bar (2px gaps, rounded ends) with a legend list of count and share underneath.
 export function StatusBreakdownPanel({ distribution }: { distribution: { status: StatusKey; count: number }[] }) {
   const total = distribution.reduce((s, d) => s + d.count, 0);
   return (

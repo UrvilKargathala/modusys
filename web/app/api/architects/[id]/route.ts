@@ -36,7 +36,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
       mobile: s.mobile ?? "",
     }));
   }
-  // Partners are replace-all when provided (matches the form's edit semantics).
   if (Array.isArray(b.partners)) {
     await prisma.architectPartner.deleteMany({ where: { architectId: id } });
     data.partners = {
@@ -60,7 +59,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(serializeArchitect(a));
 }
 
-// Soft delete — matches the app's established soft-delete + Undo pattern.
 export async function DELETE(req: Request, { params }: Ctx) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

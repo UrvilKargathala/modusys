@@ -13,11 +13,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// Super-admin-only "Set Password" action from the Users table — directly
-// overrides the target user's password, no confirmation from them required.
-// Does not rotate the target's session cookie (that'd be jarring for them
-// mid-session); if requirePasswordChange is set, they're routed through the
-// forced-change flow on their next sign-in instead.
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

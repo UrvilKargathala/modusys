@@ -4,8 +4,6 @@ import type { StatusKey } from "@shared/status";
 
 const TICKS = 14;
 
-// Quotes made → approved → completed, each a column of the count over a run of thin ticks (filled share of the total),
-// in grey, brand rose and dark.
 export function QuoteProgressPanel({ distribution }: { distribution: { status: StatusKey; count: number }[] }) {
   const n = (keys: StatusKey[]) => distribution.filter((d) => keys.includes(d.status)).reduce((s, d) => s + d.count, 0);
   const total = n(distribution.map((d) => d.status));

@@ -2,14 +2,10 @@ import { poStatusLabel, customerCode, poTotals, type PurchaseOrder } from "@shar
 
 type Cust = { id: string; name: string; firstName?: string; lastName?: string };
 export type TrackerOptions = {
-  // Proforma Invoices keep the original columns; Purchase Orders / Direct POs use the new ones.
   proforma?: boolean;
-  // Name of a Purchase Product Type id, e.g. "Kitchen (KT)".
   productType?: (id: string | undefined) => string;
-  // Company name and address from the Purchase Template (Templates > Template).
   branding?: { companyName: string; address: string; addressLine2?: string };
 };
-// The app's brand colour (--primary).
 const BRAND = "288AB8";
 const companyLines = (o: TrackerOptions) => [o.branding?.companyName ?? "THE FURN PROJECT LLP", [o.branding?.address, o.branding?.addressLine2].filter(Boolean).join(", ") || "ADDRESS.", "PURCHASE ORDER TRACKER DETAIL"];
 type Col = { header: string; width: number; left?: boolean; date?: boolean; amount?: boolean; value: (po: PurchaseOrder, c?: Cust) => string | number | Date | null };
@@ -47,16 +43,10 @@ const columnsFor = (o: TrackerOptions) => (o.proforma ? PROFORMA_COLS : poCols(o
 const thin = { style: "thin" as const, color: { argb: "FF9AA5B1" } };
 const border = { top: thin, left: thin, bottom: thin, right: thin };
 
-// Order Tracker: one row per PO in PO date order, laid out like the "PURCHASE ORDER DETAILS" sheet:
-// dark title bar, blue header row, bordered rows. A PO with "Highlight in Order Tracker" ticked has a yellow row;
-// a PO past its Approx Delivery Date that is not yet Completed / Delivered has red text.
-// PI Amount is the PO's final amount. Type Unit, PI Date and Vendor PI No. are left blank (typed in the sheet later).
 export async function downloadOrderTracker(orders: PurchaseOrder[], customers: Cust[], fileName: string, opts: TrackerOptions = {}) {
   const cols = columnsFor(opts);
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  // Purchase Orders / Direct POs: company, address and title lines, a blank row, then a pink header row (rows 1-5), data from row 6.
-  // Proforma Invoices keep the original dark title bar and blue header.
   const pink = !opts.proforma;
   const headRow = pink ? 5 : 3;
   const ws = wb.addWorksheet("PURCHASE ORDER DETAILS", { views: [{ state: "frozen", ySplit: headRow }] });
@@ -125,8 +115,6 @@ export async function downloadOrderTracker(orders: PurchaseOrder[], customers: C
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const ddmmyyyy = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
 
-// The same Order Tracker as a PDF: opens a print page (landscape table, same columns and rows, yellow highlight and red late rows as the
-// Excel); choose "Save as PDF" in the print window.
 export function printOrderTracker(orders: PurchaseOrder[], customers: Cust[], opts: TrackerOptions = {}, title = "PURCHASE ORDER DETAILS") {
   const cols = columnsFor(opts);
   const pink = !opts.proforma;

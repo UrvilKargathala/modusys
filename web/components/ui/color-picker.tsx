@@ -5,8 +5,6 @@ import { Pipette } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-// A colour picker like a design tool's: a square for lightness / saturation, a hue strip, a light to dark strip, an eyedropper (where the browser has one),
-// and the numbers as RGB, HEX or HSL. Works with plain "#rrggbb" values (no transparency).
 type Hsv = { h: number; s: number; v: number };
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
@@ -53,7 +51,6 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return hsvToRgb({ h, s: v ? 2 * (1 - l / v) : 0, v });
 }
 
-// Drags inside an element and reports the position as 0..1 on both axes.
 function useDrag(onMove: (x: number, y: number) => void) {
   const ref = useRef<HTMLDivElement>(null);
   const handle = (e: React.PointerEvent) => {
@@ -82,7 +79,6 @@ export function ColorPicker({ value, onChange, ariaLabel, className }: { value: 
   const [hexText, setHexText] = useState(value.toUpperCase());
   const last = useRef(value.toLowerCase());
 
-  // A colour changed from outside (the hex box, Reset) moves the picker; the hue is kept for greys, where it can't be read from the colour.
   useEffect(() => {
     if (value.toLowerCase() === last.current) return;
     last.current = value.toLowerCase();
@@ -107,7 +103,6 @@ export function ColorPicker({ value, onChange, ariaLabel, className }: { value: 
   const hue = useDrag((x) => push({ ...hsv, h: x * 360 }));
   const cur = hsvToRgb(hsv).map(Math.round) as [number, number, number];
   const hsl = rgbToHsl(...cur).map(Math.round) as [number, number, number];
-  // Light to dark: the same hue and saturation from white (left) to black (right). The saturation is remembered while the strip is at white or black, where it can't be read back.
   const sat = useRef(hsl[1]);
   if (hsl[1] > 0 && hsl[2] > 0 && hsl[2] < 100) sat.current = hsl[1];
   const lightness = useDrag((x) => pushRgb(...hslToRgb(hsv.h, sat.current, (1 - x) * 100)));
@@ -132,7 +127,6 @@ export function ColorPicker({ value, onChange, ariaLabel, className }: { value: 
         <span className="block h-full w-full rounded" style={{ backgroundColor: value }} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 gap-3 p-3">
-        {/* Lightness (up and down) and saturation (left and right) of the picked hue: from light to dark. */}
         <div
           ref={square.ref}
           onPointerDown={square.onPointerDown}
@@ -152,7 +146,7 @@ export function ColorPicker({ value, onChange, ariaLabel, className }: { value: 
                   const res = await new (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open();
                   const c = hexToRgb(res.sRGBHex);
                   if (c) pushRgb(...c);
-                } catch { /* cancelled */ }
+                } catch { }
               }}
               className="rounded-md p-1.5 text-grey-600 hover:bg-light-600 hover:text-primary"
             >
@@ -168,7 +162,6 @@ export function ColorPicker({ value, onChange, ariaLabel, className }: { value: 
             <span className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ left: `${(hsv.h / 360) * 100}%`, backgroundColor: `hsl(${hsv.h} 100% 50%)` }} />
           </div>
         </div>
-        {/* Light to dark strip. */}
         <div
           ref={lightness.ref}
           onPointerDown={lightness.onPointerDown}

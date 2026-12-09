@@ -20,9 +20,6 @@ const clock12 = (s: string | null) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-// GET /api/mobile/attendance/calendar?employee=<id>&month=YYYY-MM → the website's Attendance calendar (month view) for one
-// employee (super admin): every day from the payroll engine (status, counted / real times, hours, pay, place) and the
-// month's totals, plus the employee list for the picker. Same code as the website page, so the numbers match Payroll.
 export async function GET(req: Request) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

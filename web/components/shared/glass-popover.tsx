@@ -5,11 +5,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, useGlassPopup } from "@/components/liquid-glass/glass-popup";
 import { cn } from "@/lib/utils";
 
-// Liquid Glass popover for small triggers (a calendar icon, a colour swatch, a "Columns" button).
-// Same parts as the app's shadcn Popover (Popover / PopoverTrigger / PopoverContent), so a file can swap its import.
-// The trigger keeps its own look at rest; on open the panel pours out of it as glass on a neck
-// (the kit's GlassPopup "stretch" opening, the same motion as the PDF menu on Quotes rows).
-
 export function GlassPop({ children, ...props }: { children?: ReactNode } & Omit<ComponentProps<typeof Popover>, "children">) {
   const popup = useGlassPopup({ opening: "stretch" });
   return (
@@ -24,7 +19,6 @@ export function GlassPopTrigger({ className, children, ...props }: { className?:
   return (
     <PopoverTrigger
       data-glass-host=""
-      // The glass on the trigger only shows while the panel is open, so at rest it looks as before.
       className={cn("relative isolate [&:not([aria-expanded=true])>canvas]:opacity-0", className)}
       {...props}
     >
@@ -52,7 +46,6 @@ export function GlassPopContent({
       {...props}
     >
       {popup && <GlassPopupSurface popup={popup} />}
-      {/* A menu or select inside the panel is not this panel's anchor. */}
       <GlassPopupContext.Provider value={null}>
         <div data-glass-list="">{children}</div>
       </GlassPopupContext.Provider>

@@ -17,7 +17,6 @@ import { remarkWithStatusNote, type StatusKey } from "@shared/status";
 import type { Quote } from "@shared/mock/quote";
 import { cn } from "@/lib/utils";
 
-// Label above the box, so every box in a row starts at the same place whatever its label is.
 function Field({
   label,
   htmlFor,
@@ -51,12 +50,8 @@ export function ClientDetailsSection({
 }: {
   quote: Quote;
   onChange: (patch: Partial<Quote>) => void;
-  // Only Edit mode has existing data worth confirming before overwriting —
-  // a brand-new quote has nothing to lose, so Create mode applies changes
-  // immediately with no popup.
   confirmChanges?: boolean;
   procurementNumber?: string;
-  // Shown inside a tab: no frame, no collapse header (the tab name is the title).
   bare?: boolean;
 }) {
   const [collapsedState, setCollapsed] = useState(false);
@@ -74,7 +69,6 @@ export function ClientDetailsSection({
     [confirmChanges, onChange]
   );
 
-  // Picking a customer brings in the architect set on that customer (Add/Edit Customer); one without an architect leaves the quote's as it is.
   const customers = useCustomers();
   const pickCustomer = (id: string) => {
     const architectId = id && (customers.find((c) => c.id === id)?.architectId || profileOverridesStore.getSnapshot()[id]?.architectId);
@@ -152,7 +146,6 @@ export function ClientDetailsSection({
             </div>
           </Field>
 
-          {/* Procurement copy only: its own PR number, as a separate field beside the quote number. */}
           {procurementNumber && (
             <Field label="Requirement No" htmlFor="q-pr-number" helper="Auto-generated">
               <div className="flex h-9 items-center rounded-lg border border-grey-100 bg-light-600 px-3 text-sm font-number font-medium text-grey-700">
@@ -240,7 +233,6 @@ export function ClientDetailsSection({
           </tr>
         </SpecTable>
       )}
-
 
       <ConfirmDialog
         open={pending !== null}

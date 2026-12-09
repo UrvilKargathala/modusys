@@ -23,8 +23,6 @@ import { useNavAttention, badgeFor } from "@/lib/nav-badges";
 import { useTheme } from "@/lib/theme";
 import { NavPill } from "@/components/layout/nav-pill";
 
-// The desktop navigation: a left sidebar that collapses to icons and expands again. Groups (the order stages, Masters, Attendance, Admin) open
-// as a list when expanded, and as a pop-out menu beside the icon when collapsed. The mobile bottom bar is separate.
 type Entry = { kind: "link"; item: NavItem } | { kind: "group"; label: string; icon: LucideIcon; items: NavItem[] };
 
 const GROUP_ICON: Record<string, LucideIcon> = { Quotes: FileText, Purchase: ShoppingCart, "Production Planning": DraftingCompass, "Manufacturing & Dispatch": Factory, Masters: Contact, Accounts: Landmark };
@@ -35,7 +33,6 @@ export function Sidebar() {
   const user = useCurrentUser();
   const ownFactory = useOwnFactory();
   const [collapsed, setCollapsed] = useState(false);
-  // The group the user opened or closed by hand, valid for the page it was done on; otherwise only the group holding the current page is open.
   const [choice, setChoice] = useState<{ label: string | null; path: string } | null>(null);
 
   useEffect(() => {
@@ -43,7 +40,6 @@ export function Sidebar() {
       setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
     } catch {}
   }, []);
-  // Ctrl/Cmd + B collapses and expands the sidebar.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") {
@@ -55,7 +51,6 @@ export function Sidebar() {
     return () => window.removeEventListener("keydown", onKey);
   });
   const toggle = () => {
-    // Start the menu from the top after collapsing/expanding (the active page is then scrolled into view).
     requestAnimationFrame(() => document.querySelector("aside nav")?.scrollTo({ top: 0 }));
     setCollapsed((c) => {
       try {
@@ -92,8 +87,6 @@ export function Sidebar() {
     await signOut();
     router.push("/sign-in");
   };
-  // Sections, each under a small heading: Overview (Dashboard, CRM), Orders (quotes to dispatch), Records (masters, accounts,
-  // templates) and Team (attendance, payroll, admin).
   const entryKey = (e: Entry) => (e.kind === "link" ? e.item.label : e.label);
   const SECTION_OF: Record<string, string> = {
     Dashboard: "Overview", CRM: "Overview",
@@ -103,7 +96,6 @@ export function Sidebar() {
   };
   const sections = ["Overview", "Orders", "Records", "Team"].map((name) => ({ name, entries: entries.filter((e) => (SECTION_OF[entryKey(e)] ?? "Records") === name) })).filter((x) => x.entries.length);
 
-  // Counts that need attention: overdue tasks on CRM, drafts on Draft Quotes, pending POs on Purchase Orders.
   const attention = useNavAttention();
   const [theme, toggleTheme] = useTheme();
   const entryBadge = (e: Entry) => (e.kind === "link" ? badgeFor(e.item.href, attention) : e.items.reduce((n, m) => n + badgeFor(m.href, attention), 0));
@@ -113,14 +105,10 @@ export function Sidebar() {
         {n > 99 ? "99+" : n}
       </span>
     ) : null;
-  // Collapsed: a small orange dot on the icon instead of the number.
   const dotOn = (n: number) => (n > 0 ? <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-orange ring-2 ring-card" /> : null);
 
-  // A light card: the active page is a bold blue pill with white text, the rest are plain grey.
   const row = (active: boolean) =>
     cn(
-      // The blue pill behind the active row is one shared element (NavPill) that slides between rows; the text turns
-      // white just after it arrives.
       "relative z-[1] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-body transition-colors duration-200",
       active ? "font-semibold text-white delay-100" : "font-medium text-grey-600 hover:bg-light-600 hover:text-grey-900",
       collapsed && "justify-center px-0 py-[7px]"
@@ -166,7 +154,6 @@ export function Sidebar() {
     return (
       <div key={e.label} className="flex flex-col gap-1">
         <button type="button" onClick={() =>
-            // Only one group stays open: opening a group closes the others.
             setChoice({ label: open ? null : e.label, path: pathname })
           } aria-expanded={open} data-nav-active={(groupActive && !open) || undefined} className={cn(row(groupActive && !open), "w-full", open && !groupActive && "bg-light-600 text-grey-900", open && groupActive && "bg-primary-transparent font-semibold text-primary")}>
           <Icon className="h-[18px] w-[18px] shrink-0" />
@@ -192,7 +179,6 @@ export function Sidebar() {
   };
 
   return (
-    // A light floating card on the left, with a gap around it.
     <aside className={cn("relative z-10 my-3 ml-3 hidden shrink-0 flex-col rounded-2xl border border-grey-100 bg-card/95 text-grey-700 shadow-[0_8px_30px_rgb(24_38_52/0.07)] backdrop-blur-xl transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[68px]" : "w-60")}>
       <button
         type="button"
@@ -223,7 +209,6 @@ export function Sidebar() {
       </div>
       <div className="px-2 pb-1 pt-3">
         <GlobalSearch variant="row" collapsed={collapsed} />
-        {/* Alert pill: overdue tasks, straight to the CRM task list. */}
         {attention.overdueTasks > 0 && (
           <Link
             href="/crm?tab=tasks"
@@ -260,7 +245,6 @@ export function Sidebar() {
       </nav>
 
       <div className="flex flex-col gap-1 p-2">
-        {/* Credits left: a dark card with the balance and a bar against the total. Red bar when under 20%. */}
         {(() => {
           const pct = Math.max(0, Math.min(100, (MOCK_CREDITS_BALANCE / MOCK_CREDITS_TOTAL) * 100));
           const low = pct < 20;
@@ -282,7 +266,6 @@ export function Sidebar() {
             </Link>
           );
         })()}
-        {/* The signed-in user: name and role, with Change Password, Install App and Sign out in its menu. */}
         <DropdownMenu>
           <DropdownMenuTrigger title={collapsed ? user.name || "Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 p-2 text-left transition-colors hover:bg-light-500", collapsed && "justify-center border-transparent bg-transparent p-1")}>
             <Avatar className="h-8 w-8 shrink-0">

@@ -64,7 +64,6 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-// Two label / value pairs per row (the Vendor and Order Details tabs); an odd last pair leaves the right half empty.
 function pairRows(cells: { label: React.ReactNode; required?: boolean; node: React.ReactNode }[]) {
   const rows: React.ReactNode[] = [];
   for (let i = 0; i < cells.length; i += 2) {
@@ -88,7 +87,6 @@ function pairRows(cells: { label: React.ReactNode; required?: boolean; node: Rea
   return rows;
 }
 
-// A read-only value inside a table cell.
 const cellText = (value: string) => <span className="block whitespace-pre-line px-1 py-1 text-sm font-body text-grey-900"><Nums>{value || "—"}</Nums></span>;
 
 export function PurchaseOrderEditor({ id }: { id: string }) {
@@ -98,25 +96,19 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const lib = isProforma ? "proforma" : "purchase";
   const base = isProforma ? "/proforma-invoices" : pathname.startsWith("/direct-purchase-orders") ? "/direct-purchase-orders" : "/purchase-orders";
   const orders = usePurchaseOrders();
-  // Send to PI (own factory, Purchase Orders and Direct POs): ticked line keys, the All / Pending / Sent filter, and which lines are on a
-  // Proforma Invoice already (from the saved PO, as Send to PI copies the saved lines).
   const ownFactory = useOwnFactory();
   const [piPicked, setPiPicked] = useState<Set<string>>(new Set());
   const [piFilter, setPiFilter] = useState<"all" | "pending" | "sent">("all");
   const [piSending, setPiSending] = useState<string[] | null>(null);
   const storedPo = orders.find((o) => o.id === id);
-  // A Proforma Invoice does the same towards Work Orders (Send to Work Order): each send is a Work Order of its own, kept on the PI.
   const piProg = useMemo(() => (ownFactory && storedPo ? (isProforma ? woProgress(storedPo) : piProgress(storedPo, orders)) : null), [ownFactory, isProforma, storedPo, orders]);
   const [woSending, setWoSending] = useState<string[] | null>(null);
-  // Take off needs the PI saved; set once `dirty` is known below.
   const dirtyRef = useRef(false);
-  // Saves the PI's Work Orders straight away (Send / Take off need no unsaved changes), and keeps the draft in step.
   const saveWorkOrders = async (workOrders: WorkOrder[]) => {
     if (!storedPo) return;
     await purchaseOrdersStore.update(storedPo.id, { material: { ...storedPo.material, workOrders } });
     setDraft((d) => (d ? { ...d, material: { ...d.material, workOrders } } : d));
   };
-  // A new Work Order of the ticked lines, dated today and numbered PWO-DDMMYY-<product type code>-NN.
   const newWorkOrder = (lines: string[]): WorkOrder => {
     const date = new Date().toISOString().slice(0, 10);
     const code = materialSpecStore.getSnapshot().find((m) => m.id === storedPo?.material.productTypeId)?.description;
@@ -135,7 +127,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
                   takeOff: (key: string) => {
                     if (dirtyRef.current) return toastStore.show("Save your changes first", "error");
                     if (!storedPo) return;
-                    // An older PI's one Work Order becomes a Work Order of its own here; one left without lines goes.
                     const next = workOrdersOf(storedPo)
                       .map((w) => (w.id === "" ? { ...w, id: `wo-${Date.now()}`, no: w.no || newWorkOrder([]).no, date: w.date || new Date().toISOString().slice(0, 10) } : w))
                       .map((w) => ({ ...w, lines: w.lines.filter((k) => k !== key) }))
@@ -152,7 +143,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const piPickedLive = piProg && storedPo ? [...piPicked].filter((k) => !piProg.sent.has(k) && storedPo.lines.some((l) => (l.lineKey ?? l.id) === k)) : [];
   const [orderTypeDialog, setOrderTypeDialog] = useState(false);
   const [productTypeDialog, setProductTypeDialog] = useState(false);
-  // The colour picked for each status added in Purchase Material Library > Purchase Order Status.
   const statusColours = Object.fromEntries(
     useSyncExternalStore(materialSpecStore.subscribe, materialSpecStore.getSnapshot, materialSpecStore.getServerSnapshot)
       .filter((m) => m.category === libKey(lib, "purchase-order-status") && !m.deleted)
@@ -160,7 +150,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   );
   const vendorList = useVendors();
   const dealerList = useDealers();
-  // A Proforma Invoice picks its dealer where the others pick a vendor.
   const vendors = isProforma ? dealerList : vendorList;
   const customers = useCustomers();
   const custCode = customerCode;
@@ -173,22 +162,14 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
-  // By component: all cabinets' Carcass rows together, then Shutter, etc. By cabinet: one card per cabinet.
-  // The Carcass list (all cabinet blocks) starts closed; click the heading to open it.
   const [carcassOpen, setCarcassOpen] = useState(true);
   const [hardwareOpen, setHardwareOpen] = useState(true);
   const [view, setView] = useState<"component" | "cabinet" | "pending" | "vendor" | "hardware">("component");
-  // Rate pending: the rows without a rate when the tab was opened. Kept while you type rates so a row doesn't vanish mid-edit.
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
-  // Inside Rate Pending: Pending = rows with no rate yet, Used = rows that already have one (both grouped by price combination).
   const [rateTab, setRateTab] = useState<"pending" | "used">("pending");
   const [brandSearch, setBrandSearch] = useState("");
-  // Brand whose "+ Add new vendor" form is open; the vendor saved there is picked for that brand.
   const [newVendorFor, setNewVendorFor] = useState<string | null>(null);
 
-  // Seed the draft once the PO has loaded; later store updates (our own save)
-  // re-seed through reset() below, not through this effect.
-  // A Proforma Invoice opens with the colours it is still missing filled in from its Purchase Order (withPoColours); Save keeps them.
   const filledFromPo = useRef(false);
   useEffect(() => {
     if (!saved || draft) return;
@@ -201,7 +182,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     }
   }, [saved, draft, isProforma, orders]);
 
-  // Rows still at rate 0 pick up a matching Purchase Furniture Price List rate as soon as the PO and prices are loaded.
   const materials = useSyncExternalStore(materialSpecStore.subscribe, materialSpecStore.getSnapshot, materialSpecStore.getServerSnapshot);
   useEffect(() => {
     if (!draft || materials.length === 0 || (purchasePrices.length === 0 && hardwarePrices.length === 0)) return;
@@ -209,15 +189,11 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     if (lines.some((l, i) => l.rate !== draft.lines[i].rate)) setDraft({ ...draft, lines });
   }, [draft, purchasePrices, hardwarePrices, materials]);
 
-
-  // Unit codes for the Import from Calculator cabinet picker's Unit Name.
   const unitTypes = useUnitTypes();
-  // Loads the Purchase Template settings, which hold the renamed / deleted PO status names used by the status menu.
   usePurchaseTemplateSettings();
   const dirty = useMemo(() => !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
   dirtyRef.current = dirty;
   const totals = useMemo(() => (draft ? poTotals(draft) : null), [draft]);
-  // Cabinets in quote order; internal/external lists are what the rows actually use.
   const cabinetNos = useMemo(
     () => (draft ? [...new Set([...draft.lines.map((l) => l.srNo), ...Object.keys(draft.material.cabinets ?? {}).map(Number)])].filter((n) => n > 0 || !(base.startsWith("/direct") || isProforma)).sort((a, b) => a - b) : []),
     [draft, base, isProforma]
@@ -229,9 +205,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       external: distinct(draft?.lines.map((l) => l.externalColour) ?? []),
     };
   }, [draft]);
-  // Shutter Details applies to the shutter rows; Cabinet Details to the carcass and other-panel rows.
   const inScope = (scope: "shutter" | "cabinet", g: string) => (scope === "shutter" ? g === "shutter" : g === "carcass" || g === "other-panel");
-  // The Details cards show what was picked there (saved separately); older POs fall back to what all rows share.
   const finishKey = (scope: "shutter" | "cabinet", key: "internalColour" | "externalColour") =>
     `${scope}${key === "internalColour" ? "Internal" : "External"}Colour` as const;
   const commonFinish = (scope: "shutter" | "cabinet", key: "internalColour" | "externalColour") => {
@@ -240,7 +214,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     const rows = draft?.lines.filter((l) => inScope(scope, l.group)) ?? [];
     return mostUsed(rows.map((l) => l[key]));
   };
-  // Direct PO: cabinets that hold their own value for this field take the new one too (blank ones follow the card live).
   const syncCabinets = (m: PurchaseOrder["material"], scope: "shutter" | "cabinet", key: "internalColour" | "externalColour" | "material", value: string) =>
     (base.startsWith("/direct") || isProforma) && scope === "cabinet" && m.cabinets
       ? { ...m, cabinets: Object.fromEntries(Object.entries(m.cabinets).map(([k, c]) => [k, c[key] ? { ...c, [key]: value } : c])) }
@@ -255,19 +228,16 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
 
   const [compGroup, setCompGroup] = useState<string>("");
   const [directTab, setDirectTab] = useState<"carcass" | "shutter" | "other-panel" | "hardware" | "pending">("carcass");
-  // Finish entries being edited: changes wait here until the entry's tick is pressed.
   const [finishDrafts, setFinishDrafts] = useState<Record<string, NonNullable<PurchaseOrder["material"]["finishEntries"]>[number]>>({});
   const { ask: askBrandVendor, dialog: brandVendorDialog } = useConfirmChange("row");
   const [partyOpen, setPartyOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
-  // The page is split into tabs; the tab line sticks just under the sticky page header, whose height is measured into --po-header-h.
   const [tab, setTab] = useState<"vendor" | "details" | "material" | "summary">("vendor");
-  // A copy made from the list (?copy=1) only stays in the list once it has been saved; Cancel before that deletes it again.
   const isFreshCopy = useSearchParams().get("copy") === "1";
   const savedOnce = useRef(false);
   const leave = async () => {
     if (isFreshCopy && !savedOnce.current) {
-      try { await purchaseOrdersStore.remove(id); } catch { /* the copy stays in the list if it can't be removed */ }
+      try { await purchaseOrdersStore.remove(id); } catch { }
     }
     router.push(base);
   };
@@ -288,8 +258,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const [pendingApply, setPendingApply] = useState<{ scope: "shutter" | "cabinet"; run: () => void; cancel?: () => void; extra?: boolean } | null>(null);
   const fromQuote = useMemo(() => (draft?.quoteId ? quoteCabinetInfo(quotes.find((q) => q.id === draft.quoteId) ?? ({ units: [] } as never)) : new Map<number, { cabinetTypeId: string; unitQty: number }>()), [draft?.quoteId, quotes]);
 
-  // The automatic PO number (<running no>/<customer code>-<product type code>-NN, the same as a new PO). A purchase order opened without
-  // a number gets it, and so does the box when it is left empty; it can still be typed over. A proforma keeps its own PI numbering.
   const autoPoNumber = (d: PurchaseOrder) => {
     const c = customers.find((x) => x.id === d.customerId);
     const type = materials.find((m) => m.id === d.material.productTypeId)?.description;
@@ -298,7 +266,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const autoNumbered = useRef<string | null>(null);
   useEffect(() => {
     if (!draft || isProforma || autoNumbered.current === draft.id) return;
-    // Only an order that opens with no number; clearing the box later is handled when it is left (onBlur below).
     if (draft.poNumber.trim()) { autoNumbered.current = draft.id; return; }
     if (!customers.length || !orders.length) return;
     autoNumbered.current = draft.id;
@@ -322,9 +289,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const vendor = vendors.find((v) => v.id === draft.vendorId);
   const customer = customers.find((c) => c.id === draft.customerId);
   const quote = quotes.find((q) => q.id === draft.quoteId);
-  // Panel rows pick up their rate from the Purchase Furniture Price List when thickness, raw material and both finishes match.
-  // Changing the PO's vendor re-rates every panel row from that vendor's prices. The top vendor wins: cabinets and rows that had
-  // their own vendor go back to following it (pick theirs again afterwards if needed).
   const set = (fields: Partial<PurchaseOrder>) => {
     const vendorId = fields.vendorId ?? draft.vendorId;
     const vendorChanged = vendorId !== draft.vendorId;
@@ -346,9 +310,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
 
   const productTypes = materials.filter((m) => m.category === libKey(lib, "purchase-product-type") && !m.deleted);
 
-  // Saves the given draft (default: what's on screen). A blank vendor / PO number is fine while Pending.
-  // Required before saving: vendor, customer, product type, PO number and date. Raw Material and the Primary / Secondary colours
-  // are optional: a PO saves without them.
   const missingFields = (d: PurchaseOrder) =>
     [
       [!d.vendorId, isProforma ? "Dealer" : "Vendor"],
@@ -360,7 +321,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       .filter(([miss]) => miss)
       .map(([, label]) => label as string);
 
-  // Resolves true when saved, false when it didn't go through (missing fields or an error).
   const save = async (d: PurchaseOrder = draft) => {
     const missing = missingFields(d);
     if (missing.length) {
@@ -370,7 +330,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     setSaving(true);
     try {
       const { id: _id, createdAt: _c, vendorName: _v, ...fields } = d;
-      // The PO's internal/external lists mirror the finishes picked on the rows.
       fields.material = { ...fields.material, internalColours: usedFinishes.internal, externalColours: usedFinishes.external };
       const next = await purchaseOrdersStore.update(id, fields);
       savedOnce.current = true;
@@ -385,7 +344,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     }
   };
 
-  // Any status. Delivered needs a vendor and a PO number; it saves everything on screen too.
   const setStatus = (status: PurchaseOrder["status"]) => {
     if (status === "delivered" && !isDirect && (!draft.vendorId || !draft.poNumber.trim())) {
       toastStore.show(isProforma ? "Add a dealer and a PI number before marking it Dispatched" : "Add a vendor and a PO number before marking it Dispatched", "error");
@@ -396,18 +354,14 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     void save(next);
   };
 
-  // Older POs lack the cabinet type / unit qty that Auto Populate needs: read them back from the quote.
   const cabinetFor = (no: number) => {
     const c = draft.material.cabinets?.[String(no)];
     const q = fromQuote.get(no);
     return c && q && !c.cabinetTypeId ? { ...c, cabinetTypeId: q.cabinetTypeId, unitQty: q.unitQty } : c;
   };
 
-  // A PO with no rows yet (new manual PO) starts in the cabinet view, where cabinets and rows are added.
   const isDirect = base.startsWith("/direct") || isProforma;
-  // A Direct PO shows only the cabinet list (cabinet types added with Add Cabinet Type).
   const shownView = isDirect || draft.lines.length === 0 ? "cabinet" : view;
-  // Import from Calculator: Purchase > Calculator's rows as Other Panel lines, under the cabinet picked in its window.
   const calcImport = (
     <PoImportFromCalculator
       cabinets={cabinetNos.filter((no) => no > 0).map((no) => {
@@ -420,8 +374,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       onImport={(rows) => set({ lines: [...draft.lines, ...rows].map((x, i) => ({ ...x, position: i })) })}
     />
   );
-  // Which rows the Excel Import / Export buttons work on: the open tab on a Direct PO / Proforma; on a Purchase Order the open group of
-  // By Component, Rate Pending or Hardware (By Unit and Vendor have no buttons).
   const pickedGroup = PO_GROUPS.find((g) => g.key === compGroup && draft.lines.some((l) => l.group === g.key))?.key ?? PO_GROUPS.find((g) => draft.lines.some((l) => l.group === g.key))?.key;
   const lineKind: LinesKind | null = isDirect ? directTab : shownView === "pending" ? "pending" : shownView === "hardware" ? "hardware" : shownView === "component" && pickedGroup ? (pickedGroup as LinesKind) : null;
 
@@ -432,17 +384,11 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
         ...draft.material.cabinets,
         [String(no)]: {
           label: "", unitName: "", space: "", width: 0, depth: 0, height: 0, qty: 1, cabinetTypeId: "", unitQty: 1,
-          // A Direct PO's cabinet starts with what the Cabinet Details card has.
           ...(isDirect ? { internalColour: draft.material.finishes?.cabinetInternalColour ?? "", externalColour: draft.material.finishes?.cabinetExternalColour ?? "", material: draft.material.cabinetRawMaterial } : {}),
         },
       },
     });
   };
-  // Picking a raw material in Shutter / Cabinet Details also sets the Material column of that scope's rows.
-  // Direct PO: changing the Material or a colour in Shutter / Cabinet Details also changes rows already added, so ask first.
-  // Highlight colours for the Internal / External Brand & Colour on the Shutter / Cabinet Details cards (kept as "internal|label" / "external|label").
-  // The same brand & colour has one highlight colour everywhere (internal or external, shutter or cabinet): a colour already set for it
-  // in any of the four places is used, and changing it changes all four.
   const finishPalette = (side: "shutter" | "cabinet", kind: "internal" | "external") => {
     const all = draft?.material.finishColors ?? {};
     const out: Record<string, string> = {};
@@ -467,10 +413,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       lines: draft.lines.map((l) => (inScope(scope, l.group) ? { ...l, material: name } : l)),
     });
 
-
-  // ---- Finish section: any number of entries, each a raw material and its colour (internal + external) for one place of use. "Where to Use"
-  // is "Shutter", "All Cabinets" or a cabinet name from the library (every cabinet with that name). Older documents have no entries and
-  // show their Shutter and Cabinet values as the first two until the section is edited.
   type FinishEntry = NonNullable<PurchaseOrder["material"]["finishEntries"]>[number];
   const finishEntries = (): FinishEntry[] =>
     draft.material.finishEntries?.map((e) => ({ ...e, where: e.where === "shutter" ? "Shutter" : e.where === "cabinets" || e.where === "All Cabinets" ? "Carcass" : e.where })) ?? [
@@ -478,20 +420,16 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       { id: "fe-cabinets", where: "Carcass", rawMaterial: draft.material.cabinetRawMaterial, internal: commonFinish("cabinet", "internalColour"), external: commonFinish("cabinet", "externalColour") },
     ];
   const whereOptions = ["Carcass", "Shutter", "Other Panel"];
-  // Rules from the library (Finish Rules): this raw material at this place of use gets these colours.
   const finishRulesFor = (raw: string, where: string) =>
     materials
       .filter((m) => m.category === libKey(lib, "purchase-finish-rule") && !m.deleted && m.name === raw)
       .map((m) => parseFinishRule(m.description))
       .filter((r) => r.where.toLowerCase() === where.toLowerCase());
-  // An entry keeps several colours in one text ("A||B"); the first is put on the rows, the others are the additional picks.
   const labels = (v: string) => v.split("||").map((x) => x.trim()).filter(Boolean);
   const whereList = (w: string) => w.split(",").map((x) => x.trim()).filter(Boolean);
-  // Puts a raw material / colours on the rows (and cabinet records) of one place of use.
   const applyFinishTo = (d: PurchaseOrder, where: string, f: { rawMaterial?: string; internal?: string; external?: string }): PurchaseOrder => {
     let material = d.material;
     let lines = d.lines;
-    // Carcass also sets the cabinet-level values; Other Panel only changes its rows; Shutter has its own values.
     const inTarget = (l: { group: string }) => (where === "Shutter" ? l.group === "shutter" : where === "Carcass" ? l.group === "carcass" : l.group === "other-panel");
     const docLevel = where === "Shutter" || where === "Carcass";
     const scope = where === "Shutter" ? "shutter" : "cabinet";
@@ -508,9 +446,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     }
     return { ...d, material, lines };
   };
-  // Three tables like a sheet: Raw Material Detail, Primary Color Selection, Secondary Color Selection. Every row is one place of use
-  // ("Use For") and is saved with its own tick. Row ids start r- / p- / s- (older entries with both raw material and colours show in
-  // Raw Material and Primary). Secondary colours are extra picks: their external colours go to Additional External on the PDFs.
   type Part = "raw" | "primary" | "secondary";
   const inPart = (e: FinishEntry, part: Part) =>
     part === "secondary" ? e.id.startsWith("s-")
@@ -518,14 +453,11 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     : part === "raw" ? e.id.startsWith("r-") || (!e.id.startsWith("p-") && !!e.rawMaterial)
     : e.id.startsWith("p-") || (!e.id.startsWith("r-") && !!(e.internal || e.external));
   const sideOf = (where: string) => (where === "Shutter" ? "shutter" : "cabinet") as "shutter" | "cabinet";
-  // No Save button: a row applies as soon as it is complete; until then (or when a duplicate / "apply to rows?" answer says no) it stays a draft.
   const editFinishEntry = (id: string, patch: Partial<FinishEntry>, part: Part) => {
     const base = finishDrafts[id] ?? finishEntries().find((e) => e.id === id);
     if (!base) return;
     const next: FinishEntry = { ...base, ...patch };
     const ready = whereList(next.where).length > 0 && (part === "raw" ? !!next.rawMaterial : labels(next.internal).length > 0 && labels(next.external).length > 0);
-    // A complete row goes straight to the check / "change the rows already added?" question and is only kept if that is accepted;
-    // an incomplete row is held as a draft.
     if (ready) confirmFinishEntry(next, part);
     else setFinishDrafts((d) => ({ ...d, [id]: next }));
   };
@@ -547,7 +479,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       let d: PurchaseOrder = { ...draft, material: { ...draft.material, finishEntries: entries.map((e) => (e.id === id ? next : e)) } };
       if (part === "raw") {
         for (const w of places) d = applyFinishTo(d, w, { rawMaterial: next.rawMaterial });
-        // A Finish Rule for this raw material at these places also gives the Primary colours (when exactly one rule matches and none are set).
         const rules = places.flatMap((w) => finishRulesFor(next.rawMaterial, w));
         const hasPrimary = entries.some((e) => inPart(e, "primary") && overlap(e.where) && e.internal && e.external);
         if (rules.length === 1 && rules[0].internal && rules[0].external && !hasPrimary) {
@@ -555,9 +486,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           d = { ...d, material: { ...d.material, finishEntries: [...(d.material.finishEntries ?? []), { id: `p-${Date.now()}`, where, rawMaterial: "", internal: rules[0].internal, external: rules[0].external }] } };
         }
       } else {
-        // Primary: the first colours go on the rows, the others are Additional External. Secondary: every external colour is Additional External.
         const ext = labels(next.external);
-        // A second Primary row for the same place does not replace the first one's colours on the rows; its external colour is an extra pick.
         const first = part === "primary" && !entries.some((e) => e.id !== id && inPart(e, "primary") && overlap(e.where) && e.external);
         if (first) for (const w of places) d = applyFinishTo(d, w, { internal: labels(next.internal)[0] ?? "", external: ext[0] ?? "" });
         const more = first ? ext.slice(1) : ext;
@@ -570,9 +499,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       set({ material: d.material, lines: d.lines });
       discardFinishDraft(id);
     };
-    // Saying no to the "change the rows already added?" question puts the row back as it was.
-    // Changing a row that already has data asks first, in every document (Purchase Order too); a new row (nothing there before)
-    // applies straight away.
     const before = entries.find((e) => e.id === id);
     const hadValue = part === "raw" ? !!before?.rawMaterial : !!(before?.internal || before?.external);
     if (!hadValue) run();
@@ -620,10 +546,8 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
               {colour ? (
                 <>
                   <td className="px-1 py-1">{whereSel}</td>
-                  {/* Primary and Secondary: one internal and one external colour per row. */}
                   <td className="px-1 py-1"><PoFinishSelect free kind="internal" value={labels(e.internal)[0] ?? ""} onChange={(v) => editFinishEntry(saved.id, { internal: v }, part)} colors={finishPalette(scope, "internal")} onColor={(label, hex) => { setFinishColour(scope, "internal", label, hex); }} /></td>
                   <td className="px-1 py-1"><PoFinishSelect free kind="external" value={labels(e.external)[0] ?? ""} onChange={(v) => editFinishEntry(saved.id, { external: v }, part)} colors={finishPalette(scope, "external")} onColor={(label, hex) => {
-                    // The same brand & colour already coloured on the internal side gives its colour to the external pick.
                     const fromInternal = finishPalette(scope, "internal")[label];
                     setFinishColour(scope, "external", label, hex === DEFAULT_HIGHLIGHT && fromInternal ? fromInternal : hex);
                   }} /></td>
@@ -660,7 +584,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     );
   };
 
-  // Copy a whole cabinet: its size / details and every row (carcass, shutter, other panel, hardware) become the next cabinet number.
   const copyCabinet = (no: number) => {
     const next = Math.max(0, ...cabinetNos) + 1;
     const src = cabinetFor(no);
@@ -671,7 +594,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     });
     toastStore.show(`Cabinet ${no} copied as cabinet ${next}`, "success");
   };
-  // A cabinet's own vendor re-rates only that cabinet's panel rows (no price → 0, highlighted). The PO's vendor is untouched.
   const setCabinet = (no: number, next: PoCabinet) => {
     const material = { ...draft.material, cabinets: { ...draft.material.cabinets, [String(no)]: next } };
     if ((next.vendorId ?? "") === (draft.material.cabinets?.[String(no)]?.vendorId ?? "")) return set({ material });
@@ -682,16 +604,12 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     });
   };
   const pendingCount = draft.lines.filter((l) => !l.rate).length;
-  // Vendor tab: each hardware brand used in this PO, with the vendor it's bought from (blank = the PO's vendor).
   const brandVendors = draft.material.brandVendors ?? {};
-  // Brands come from Material Library > Brand; listed: those on this PO's hardware rows plus any added here.
   const libraryBrands = materials.filter((m) => m.category === "brand" && !m.deleted).map((m) => m.name.trim());
   const brandName = (key: string) => libraryBrands.find((b) => brandKey(b) === key) ?? draft.lines.find((l) => brandKey(l.brand) === key)?.brand.trim() ?? key;
   const hardwareBrands = [...new Set([...draft.lines.filter((l) => l.group === "hardware" && l.brand.trim()).map((l) => brandKey(l.brand)), ...Object.keys(brandVendors)])].map(
     (key) => [key, brandName(key)] as const
   );
-  // Updates from the latest draft: "+ Add new brand" calls back after its form closes, when this render's draft is stale.
-  // vendorId undefined = add the brand only (keeps a vendor already set).
   const setBrandVendor = (key: string, vendorId: string | undefined) =>
     setDraft((d) => {
       if (!d) return d;
@@ -715,8 +633,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     const { [String(no)]: _gone, ...rest } = draft.material.cabinets;
     set({ lines: draft.lines.filter((l) => l.srNo !== no).map((l, i) => ({ ...l, position: i })), material: { ...draft.material, cabinets: rest } });
   };
-  // Drag and drop: the cabinets are renumbered 1, 2, 3 ... in the new order (their rows, cabinet details and the Packing / Production ticks
-  // follow), so every view and PDF lists them in that order. Rows without a cabinet (number 0) stay first.
   const reorderCabinets = (all: number[]) => {
     const ordered = all.filter((n) => n > 0);
     const positives = cabinetNos.filter((n) => n > 0);
@@ -740,9 +656,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     });
   };
 
-  // Rate Pending: panel rows with no rate are grouped by what decides their price (thickness, internal + external colour, raw material and
-  // vendor), so each combination is listed once with one Price box; typing it prices every row with that combination. Hardware rows have
-  // their own MRP and stay as a table.
   const vendorOfRow = (l: { srNo: number; vendorId?: string }) => l.vendorId || draft.material.cabinets?.[String(l.srNo)]?.vendorId || draft.vendorId;
   const comboOf = (l: { depth: number; internalColour: string; externalColour: string; material: string; srNo: number; vendorId?: string }) => [l.depth, l.internalColour, l.externalColour, l.material, vendorOfRow(l)].join("|");
   const groupByCombo = (rows: typeof draft.lines) => [...rows.reduce((m, l) => m.set(comboOf(l), [...(m.get(comboOf(l)) ?? []), l]), new Map<string, typeof rows>()).entries()];
@@ -754,7 +667,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     toastStore.show("Rate applied to every row with this combination", "success");
   };
   const th = "px-3 py-2.5 text-left text-xs font-body font-semibold uppercase tracking-wide text-grey-900";
-  // One table of price combinations (thickness, colours, raw material, vendor), each with its Price box and the number of rows it prices.
   const comboTable = (rows: typeof draft.lines) => {
     const combos = groupByCombo(rows.filter((l) => l.group !== "hardware"));
     if (combos.length === 0) return null;
@@ -802,7 +714,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
                       className="ml-auto w-32 text-right font-number"
                     />
                   </td>
-                  {/* Total Sq.Ft x Price (each row's sq.ft x its rate). */}
                   <td className="px-3 py-2 text-right text-sm font-number font-semibold text-grey-900">{formatInr(group.reduce((t, l) => t + lineAmount(l), 0))}</td>
                 </tr>
               );
@@ -860,7 +771,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     <PoLibraryContext.Provider value={isProforma ? "proforma" : "purchase"}>
     <PoAllowedColoursContext.Provider value={(() => {
       const colourRows = finishEntries().filter((e) => inPart(e, "primary") || inPart(e, "secondary"));
-      // Both pickers list every colour chosen in Primary / Secondary, internal and external together.
       const all = [...new Set(colourRows.flatMap((e) => [...labels(e.internal), ...labels(e.external)]))];
       return { internal: all, external: all };
     })()}>
@@ -870,12 +780,10 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
     <PoDimNotesContext.Provider
       value={{
         notes: draft.material.dimNotes ?? {},
-        // Functional, so it lands on top of the row change made in the same click.
         set: (key, value) => setDraft((d) => (d ? { ...d, material: { ...d.material, dimNotes: { ...d.material.dimNotes, [key]: value } } } : d)),
       }}
     >
     <div ref={rootRef} className={`-mx-2 flex flex-col gap-2 lg:-mx-4${isDirect ? " no-spin" : ""}${isProforma ? " po-proforma" : ""}`}>
-      {/* Stays at the top while the page scrolls. */}
       <div ref={headerRef} className="sticky -top-4 z-30 -mx-2 -mt-4 flex flex-wrap items-center justify-between gap-3 bg-background px-2 pb-2 pt-2 lg:-top-6 lg:-mt-6 lg:bg-grey-transparent">
         <div className="flex items-center gap-3">
           <Link href={base} aria-label="Back" className="rounded-md p-1.5 text-grey-500 hover:bg-light-600">
@@ -892,7 +800,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
               >
                 {poStatusLabel(draft.status)}
               </span>
-              {/* Own factory: how much of the PO is on Proforma Invoices (Send to PI). */}
               {piProg && piProg.total > 0 && (
                 <span className="flex items-center gap-2 font-body text-xs font-normal" title={`${piProg.sentCount} of ${piProg.total} lines on ${isProforma ? "the work order" : "a proforma invoice"}, ${piProg.total - piProg.sentCount} pending`}>
                   <span className={`whitespace-nowrap rounded-full px-2 font-semibold leading-5 ${REQUIREMENT_STATUS_STYLE[piProg.status]}`}>{REQUIREMENT_STATUS_LABEL[piProg.status]}</span>
@@ -905,7 +812,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Same status list as the Purchase Orders / Direct Purchase Orders lists: the four built-in ones plus the Purchase Order Status library. */}
           <StatusMenu
             label="Status"
             value={asPoStatus(draft.status)}
@@ -918,7 +824,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             size="sm"
             disabled={dirty}
             title={dirty ? "Save your changes first — the PDF shows the saved version" : undefined}
-            // A Proforma Invoice has no "Unit Wise All Details" PDF, so its Export PDF opens the Proforma Invoice sheet.
             onClick={() => window.open(`/purchase-orders/${id}/pdf${isProforma ? "?part=cabinets" : ""}`, "_blank")}
           >
             <FileText className="h-4 w-4" />
@@ -928,12 +833,10 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             <Trash2 className="h-4 w-4" />
             Delete
           </Button>
-          {/* Cancel: back to the purchase orders list. With unsaved edits it asks first, then throws them away. */}
           <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => (dirty ? setDiscardOpen(true) : void leave())}>
             <X className="h-4 w-4" />
             Cancel
           </Button>
-          {/* Save keeps you on this page and shows a message; Cancel is the way back to the list. */}
           <Button type="button" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
             <Save className="h-4 w-4" />
             {saving ? "Saving…" : "Save"}
@@ -941,7 +844,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
         </div>
       </div>
 
-      {/* Read-only recap under the title; everything shown here is edited in the tabs below. */}
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-grey-100 bg-white sm:grid-cols-2 lg:grid-cols-5">
         <StripCell icon={<Store className="h-4 w-4" />} label={isProforma ? "Dealer" : "Vendor"}>{vendor?.name ?? "Not selected"}</StripCell>
         {!isProforma ? (
@@ -955,7 +857,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       </div>
 
       <div className="rounded-xl border border-grey-100 bg-card">
-        {/* Sticks just under the page header while the lines scroll. */}
         <div role="tablist" className="sticky top-[calc(var(--po-header-h,0px)-1rem)] z-10 flex gap-1 overflow-x-auto rounded-t-xl border-b border-grey-100 bg-card px-3 lg:top-[calc(var(--po-header-h,0px)-1.5rem)]">
           {([
             ["vendor", isProforma ? "Dealer Details" : "Vendor Details", Store],
@@ -1060,7 +961,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
                     onChange={(e) => set({ material: { ...draft.material, productTypeId: e.target.value || undefined } })}
                     addLabel={isProforma ? "Add new proforma product type" : "Add new purchase product type"}
                     searchPlaceholder={isProforma ? "Search proforma product type" : "Search purchase product type"}
-                    // Opens the same Add form as Purchase Material Library > Purchase Product Type; the new type is picked here.
                     onAddClick={() => setProductTypeDialog(true)}
                   >
                     <option value="">Select product type…</option>
@@ -1111,7 +1011,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
                     onChange={(e) => setMaterial({ orderType: e.target.value || undefined })}
                     addLabel={isProforma ? "Add new proforma type" : "Add new purchase order type"}
                     searchPlaceholder={isProforma ? "Search proforma type" : "Search purchase order type"}
-                    // Opens the same Add form as Purchase Material Library > Purchase Order Type; the new type is picked here.
                     onAddClick={() => setOrderTypeDialog(true)}
                   >
                     <option value="">{isProforma ? "Select proforma type…" : "Select order type…"}</option>
@@ -1149,7 +1048,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
               },
             ])}
           </SpecTable>
-          {/* Purchase Orders (not a Proforma Invoice, whose Packing page keeps its own transports in the same list). Saved with Save. */}
           {!isProforma && (
             <section className="mt-4 flex flex-col gap-2">
               <h3 className="font-heading text-base font-semibold text-grey-900">Transport Details</h3>
@@ -1159,7 +1057,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           </div>
           <div role="tabpanel" className={tab === "material" ? "block" : "hidden"}>
         <section className="po-card flex flex-col gap-4 rounded-xl border border-grey-100 bg-white p-4 shadow-sm">
-          {/* Wide screens: a compact Raw Material table, then Primary and Secondary side by side, the same in Direct PO, Purchase Order and Proforma. */}
           <div className={`grid items-start gap-x-6 gap-y-4 xl:grid-cols-[max-content_minmax(0,1fr)_minmax(0,1fr)]`}>
             {finishTable("Raw Material Detail", "raw")}
             {finishTable("Primary Color Selection", "primary")}
@@ -1167,7 +1064,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           </div>
         </section>
           </div>
-          {/* Item Details sits under the Material Details tables (it has no tab of its own). */}
           <div role="tabpanel" className={tab === "material" ? "mt-4 block" : "hidden"}>
       <div className={`${card} po-dense`}>
         <div className="flex items-center justify-between gap-3">
@@ -1179,7 +1075,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           <div className="ml-auto flex items-center gap-2">
             {lineKind && (
               <>
-                {/* Excel for the open tab: Export writes its rows (headers only when empty = the import template); Import adds the file's rows. */}
                 <Button type="button" variant="outline" size="sm" onClick={() => void exportLinesExcel(lineKind, draft.lines, `${draft.poNumber || (isProforma ? "proforma-invoice" : isDirect ? "direct-po" : "purchase-order")}-${lineKind}.xlsx`)}>
                   <Download className="h-4 w-4" />
                   Export
@@ -1231,7 +1126,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
                 ))}
               </div>
             )}
-            {/* Own factory: All / Pending / Sent lines, and Send to PI once something is ticked. */}
             {piCtx && (
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex rounded-lg border border-grey-100 p-0.5" role="tablist" aria-label="Lines on a proforma invoice">
@@ -1272,7 +1166,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             </div>)}
           </div>
         </div>
-        {/* Like the Shutter / Other Panel band: the group name and count on the left, total and Add button on the right. */}
         {shownView === "cabinet" && (!isDirect || directTab === "carcass") && (
           <div className="flex items-center justify-between rounded-md border-l-4 border-primary bg-white px-3 py-2">
             <h3 className="font-heading text-base font-semibold text-grey-900">
@@ -1298,7 +1191,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             key={directTab}
             group={directTab}
             title={{ carcass: "Cabinet Components", shutter: "Shutter", "other-panel": "Other Panel", hardware: "Hardware" }[directTab]}
-            // New Shutter rows take the Shutter Details card's material and finishes; Other Panel rows take the Cabinet Details card's.
             newRowDefaults={
               directTab === "shutter"
                 ? { material: draft.material.shutterRawMaterial, internalColour: draft.material.finishes?.shutterInternalColour ?? "", externalColour: draft.material.finishes?.shutterExternalColour ?? "" }
@@ -1417,7 +1309,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
         ) : shownView === "pending" ? rateBlock
         : shownView === "component"
           ? [PO_GROUPS.filter((g) => draft.lines.some((l) => l.group === g.key))].flatMap((present) => {
-            // Carcass | Shutter | Other Panel | Hardware as tabs across; only the picked group's table shows below.
             const picked = present.find((g) => g.key === compGroup) ?? present[0];
             return [
               <div key="group-tabs" className="flex flex-wrap items-center justify-between gap-2">
@@ -1560,7 +1451,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             </div></div>
 </CabinetSortList>
           )}
-        {/* The same Add button under the last cabinet, so one can be added without scrolling back up. */}
         {shownView === "cabinet" && (!isDirect || directTab === "carcass") && cabinetNos.length > 0 && (
           <div className="flex justify-end">
             <Button type="button" variant="outline" size="sm" onClick={addCabinet}>
@@ -1774,7 +1664,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
         }}
       />
       {storedPo && piSending && <SendToPiDialog po={storedPo} lineKeys={piSending} open onOpenChange={(o) => !o && setPiSending(null)} />}
-      {/* Proforma Invoice: Send to Work Order adds the ticked lines to the PI's Work Order (its page shows only the lines sent). */}
       <ConfirmDialog
         open={woSending !== null}
         onOpenChange={(o) => !o && setWoSending(null)}
@@ -1785,7 +1674,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           const keys = woSending ?? [];
           setWoSending(null);
           if (!storedPo) return;
-          // A Work Order of its own for these lines (like Send to PO), then it opens.
           const wo = newWorkOrder(keys);
           void saveWorkOrders([...(storedPo.material.workOrders ?? []), wo]).then(() => {
             toastStore.show(`${keys.length} ${keys.length === 1 ? "line" : "lines"} sent to Work Order ${wo.no}`, "success");

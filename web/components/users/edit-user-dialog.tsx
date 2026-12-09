@@ -25,9 +25,6 @@ const editUserSchema = z.object({
 });
 type EditUserValues = z.infer<typeof editUserSchema>;
 
-// Super Admin-only rename/re-email — role and password changes go through
-// their own dedicated dialogs (RoleCell / SetPasswordDialog) rather than
-// this one, keeping each mutation's audit trail specific to what changed.
 export function EditUserDialog({
   open,
   onOpenChange,

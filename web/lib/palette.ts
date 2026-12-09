@@ -1,11 +1,6 @@
-// The Colour Palette (Templates > Colour Palette): four colours people can change, saved only in this browser. With nothing saved, the
-// app keeps the colours defined in globals.css. Applying sets CSS variables on <html>; the app reads them (var(--table-head), var(--sb-1) ...).
-// Section headers (Carcass / Shutter / Other Panel / Hardware) on Quotes and Purchase Orders: header colour plus the coloured left edge.
 export const SECTIONS = ["carcass", "shutter", "otherPanel", "hardware"] as const;
 export type SectionKey = (typeof SECTIONS)[number];
 export type SectionColours = { bg: string; edge: string };
-// Other colours people can change (Colour Palette tab), by group. "scale" also sets the -transparent tint and the 100-900 shades, "solid" just the
-// colour, "var" a single --name used as var(--name, fallback). All of them recolour every place the app uses that colour.
 type TokenBase = { key: string; label: string; group: "status" | "cards" | "other" | "pdf"; def: string };
 export type Token = TokenBase & ({ kind: "scale" | "solid"; name: string } | { kind: "var"; name: string });
 export const TOKENS: Token[] = [
@@ -38,7 +33,6 @@ export const DEFAULT_SECTIONS: Record<SectionKey, SectionColours> = {
   hardware: { bg: "#FFEACC", edge: "#2F80ED" },
 };
 export const DEFAULT_PALETTE: Palette = { primary: "#288AB8", tableHead: "#ADDEF5", sidebar: "#288AB8", page: "#DEDDF7", sections: DEFAULT_SECTIONS, tokens: DEFAULT_TOKENS };
-// CSS variable names: --sec-carcass / --sec-carcass-edge ... (kebab-case of the key).
 export const secVar = (k: SectionKey, edge = false) => `--sec-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}${edge ? "-edge" : ""}`;
 
 const KEY = "modusys-palette";
@@ -65,14 +59,12 @@ export function loadPalette(): Palette | null {
   }
 }
 
-// c mixed toward black by t.
 function darken(hex: string, t: number) {
   const n = parseInt(hex.slice(1), 16);
   const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - t));
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
 }
 
-// c mixed toward white by t (0 = c, 1 = white).
 function lighten(hex: string, t: number) {
   const n = parseInt(hex.slice(1), 16);
   const ch = (shift: number) => Math.round(((n >> shift) & 255) + (255 - ((n >> shift) & 255)) * t);
@@ -82,8 +74,6 @@ function lighten(hex: string, t: number) {
 const VARS = SECTIONS.flatMap((k) => [secVar(k), secVar(k, true)]).concat(TOKENS.flatMap(tokenVars)).concat(["--primary", "--ring", "--table-head", "--sb-1", "--sb-2", "--sb-3", "--sb-accent", "--page-1", "--page-2", "--page-3", "--color-primary-transparent"])
   .concat([900, 800, 700, 600, 500, 400, 300, 200, 100].map((n) => `--color-primary-${n}`));
 
-// Every CSS variable a palette sets (only the colours that differ from the built-in ones, so the rest keep following the theme).
-// The Colour Palette tab also puts these on its preview boxes, so a preview shows the unsaved choice.
 export function paletteVars(p: Palette): Record<string, string> {
   const v: Record<string, string> = { "--primary": p.primary, "--ring": p.primary, "--table-head": p.tableHead };
   SHADES.forEach((n, i) => (v[`--color-primary-${n}`] = lighten(p.primary, SHADE_T[i])));
@@ -120,20 +110,19 @@ export function applyPalette(p: Palette | null) {
   if (p) Object.entries(paletteVars(p)).forEach(([k, val]) => root.setProperty(k, val));
 }
 
-// The PDF pages sit outside the app shell, so they take only the PDF colours from the saved palette.
 export function applyPdfColours() {
   const p = loadPalette();
   TOKENS.filter((t) => t.group === "pdf").forEach((t) => document.documentElement.style.setProperty(t.name, p?.tokens[t.key] ?? t.def));
 }
 
 export function savePalette(p: Palette) {
-  try { window.localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* colours just aren't kept */ }
+  try { window.localStorage.setItem(KEY, JSON.stringify(p)); } catch { }
   applyPalette(p);
   window.dispatchEvent(new Event(EVENT));
 }
 
 export function resetPalette() {
-  try { window.localStorage.removeItem(KEY); } catch { /* ignore */ }
+  try { window.localStorage.removeItem(KEY); } catch { }
   applyPalette(null);
   window.dispatchEvent(new Event(EVENT));
 }

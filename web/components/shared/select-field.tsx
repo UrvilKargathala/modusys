@@ -15,7 +15,6 @@ const text = (n: ReactNode): string =>
     .map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : isValidElement(c) ? text((c.props as { children?: ReactNode }).children) : ""))
     .join("");
 
-// Reads <option> children (also inside fragments and .map arrays), so a native <SelectField> can be swapped in place.
 function options(children: ReactNode): Opt[] {
   return Children.toArray(children).flatMap((c): Opt[] => {
     if (!isValidElement(c)) return [];
@@ -26,8 +25,6 @@ function options(children: ReactNode): Opt[] {
   });
 }
 
-// The app's one dropdown: a button that opens a list in a popover, with a search box once the list is long.
-// Drop-in for <SelectField>: same value / onChange (e.target.value) / <option> children / className.
 export function SelectField({
   value,
   defaultValue,
@@ -50,7 +47,6 @@ export function SelectField({
 }: {
   value?: string | number;
   defaultValue?: string | number;
-  // For form libraries and FormData: the chosen value is mirrored into a hidden input with this name / ref.
   name?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onBlur?: (e: any) => unknown;
@@ -61,16 +57,11 @@ export function SelectField({
   disabled?: boolean;
   id?: string;
   title?: string;
-  // When given, the list ends with an "Add new" box: type a name and onAdd runs with it.
   onAdd?: (name: string) => void;
-  // Text of the add row ("Add new purchase order type") and of the search box.
   addLabel?: string;
-  // Instead of the inline name box, the add row just calls this (for example to open the full Add form).
   onAddClick?: () => void;
   searchPlaceholder?: string;
-  // Size of the open list (default w-72), e.g. "w-max" for a list as wide as its longest option.
   menuClassName?: string;
-  // Once a value is chosen, picking a different one first asks "are you sure" with this title / text (Change / Cancel).
   confirmChange?: { title: string; description: string };
   "aria-label"?: string;
 }) {

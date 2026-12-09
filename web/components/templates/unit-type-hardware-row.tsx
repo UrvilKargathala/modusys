@@ -20,11 +20,7 @@ import { useSentPo } from "@/components/shared/sent-lines-context";
 import { SortLabel, type LineSort } from "@/components/templates/line-sort";
 import type { UnitTypeHardware } from "@shared/mock/unit-type";
 
-
-// Column widths for the table layout (Quotes' cabinet groups): drag, Article No., Category, Brand, Description, Level Type, Qty, Unit,
-// Rate, Amount, actions. The group's header row uses the same string so the columns line up.
 export const HARDWARE_TABLE_COLUMNS = "20px 104px minmax(100px,0.9fr) minmax(90px,0.8fr) minmax(140px,1.6fr) minmax(90px,0.8fr) 56px 44px 76px 84px 76px";
-// The table's columns: a 44px first column for a row number (withNo), 36px for the drag handle plus a tick box (withTick).
 export const hardwareTableColumns = (withNo = false, withTick = false) => withNo ? HARDWARE_TABLE_COLUMNS.replace("20px", "44px") : withTick ? HARDWARE_TABLE_COLUMNS.replace("20px", "36px") : HARDWARE_TABLE_COLUMNS;
 export function HardwareTableHeader({ withNo = false, sort, onSort, tick }: { withNo?: boolean; sort?: LineSort; onSort?: (key: string) => void; tick?: ReactNode }) {
   const heads: [string, string?][] = [[withNo ? "No." : "", "no"], ["Article No.", "articleNo"], ["Category", "category"], ["Brand", "brand"], ["Description", "description"], ["Level Type", "levelType"], ["Qty", "qty"], ["Unit", "unit"], ["Rate", "rate"], ["Amount", "amount"], ["", undefined]];
@@ -39,9 +35,6 @@ export function HardwareTableHeader({ withNo = false, sort, onSort, tick }: { wi
   );
 }
 
-// The table of hardware rows (the quote's layout, also Unit Type): the header plus the rows passed as children, scrolling sideways
-// when the space is narrow. Rows use UnitTypeHardwareRow with `table`.
-// tick: a tick box in the header that selects every row (rows then get their own `tick`).
 export function HardwareTable({ tick, children }: { tick?: ReactNode; children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-md border border-grey-100 bg-card">
@@ -53,11 +46,6 @@ export function HardwareTable({ tick, children }: { tick?: ReactNode; children: 
   );
 }
 
-// Article No. is a free text field. Brand and Description each pick from
-// Hardware Price List distinct values (unfiltered by Category so the user
-// isn't gated by a category choice). Level Type is picked from Material
-// Library. Unit and Rate are still derived when a specific HPL item is
-// pointed at via hardwareItemId; otherwise they show "—".
 export function UnitTypeHardwareRow({
   value,
   onChange,
@@ -75,20 +63,13 @@ export function UnitTypeHardwareRow({
   onRemove: () => void;
   onCopy?: () => void;
   rateReadOnly?: boolean;
-  // Templates' Unit Type builder only — Quotes keeps every row always
-  // expanded since users are actively pricing there.
   collapsible?: boolean;
-  // Quotes' cabinet groups: one compact table line per row (columns from hardwareTableColumns) instead of the card form.
   table?: boolean;
-  // Table layout only: a row number (1.1, 1.2 ...) shown in place of the drag handle.
   rowNo?: string;
-  // Table layout only: a tick box after the drag handle (the table's header passes its own `tick` too).
   tick?: ReactNode;
-  // Quotes: how the Qty was worked out from its formula (hardwareQtyHint), shown when hovering the Qty box.
   qtyHint?: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: value.id });
-  // On a Purchase Order already (Requirement Order editor): locked.
   const sentPo = useSentPo(value.id);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pendingChange, setPendingChange] = useState<{ label: string; patch: Partial<UnitTypeHardware> } | null>(null);
@@ -109,29 +90,21 @@ export function UnitTypeHardwareRow({
   const units = useMaterialItems("unit");
   const unitName = (id?: string) => units.find((u) => u.id === id)?.name ?? "—";
 
-  // Filter hardware items by the row's selected category, so Brand and
-  // Description narrow to just that category's SKUs. If no category picked,
-  // show the whole list.
   const itemsForCategory = useMemo(
     () => (value.categoryId ? hardwareItems.filter((h) => h.categoryId === value.categoryId) : hardwareItems),
     [hardwareItems, value.categoryId]
   );
 
-  // Description is further narrowed by the picked brand — matches the
-  // Hardware Price List's real category → brand → description hierarchy.
   const itemsForCategoryAndBrand = useMemo(
     () => (value.brandId ? itemsForCategory.filter((h) => h.brandId === value.brandId) : itemsForCategory),
     [itemsForCategory, value.brandId]
   );
 
-  // Distinct brand ids that show up in the (category-filtered) Hardware
-  // Price List.
   const brandOptions = useMemo(() => {
     const ids = new Set(itemsForCategory.map((h) => h.brandId).filter(Boolean));
     return brands.filter((b) => ids.has(b.id)).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
   }, [itemsForCategory, brands]);
 
-  // Distinct product descriptions from the (category+brand-filtered) HPL.
   const descriptionOptions = useMemo(
     () => Array.from(new Set(itemsForCategoryAndBrand.map((h) => h.description).filter(Boolean))).sort(),
     [itemsForCategoryAndBrand]
@@ -139,10 +112,6 @@ export function UnitTypeHardwareRow({
 
   const matched = hardwareItems.find((h) => h.id === value.hardwareItemId);
 
-  // Whenever category/brand/description narrows to a single HPL SKU, pin it
-  // as hardwareItemId so Unit/Rate/Amount resolve. Also back-fill any of
-  // Category/Brand/Article No./Level Type/description the user hasn't set
-  // yet, so picking one end of the chain fills the rest.
   const resolveFromCombo = (
     patch: Partial<UnitTypeHardware>,
     current: UnitTypeHardware
@@ -168,14 +137,11 @@ export function UnitTypeHardwareRow({
         ...(changed ? { rateOverride: undefined } : {}),
       };
     }
-    // Not unique — clear any stale pin so Unit/Rate go back to "—" until
-    // the user narrows further.
     return { ...patch, hardwareItemId: "" };
   };
 
   const handleCategoryChange = (categoryId: string) => {
     const patch: Partial<UnitTypeHardware> = { categoryId };
-    // Drop brand/description if they no longer belong to this category.
     if (value.brandId && !hardwareItems.some((h) => h.categoryId === categoryId && h.brandId === value.brandId)) {
       patch.brandId = "";
     }
@@ -219,21 +185,14 @@ export function UnitTypeHardwareRow({
         patch.description = match.description;
         if (!value.levelTypeId && match.levelTypeId) patch.levelTypeId = match.levelTypeId;
       } else {
-        // Typed a free-form article no. that doesn't match any HPL SKU.
         patch.hardwareItemId = "";
       }
     }
     onChange(patch);
   };
-  // qtyFormula is a raw formula ("H/450") in the Unit Type builder but a
-  // resolved plain number once Auto Populate runs it against a real unit —
-  // only compute Amount once it's a concrete number. Manual rateOverride
-  // wins over the price-list rate — same rule quote-pricing.ts's
-  // effectiveHardwareRate applies for group/quote totals.
   const resolvedQty = Number(value.qtyFormula);
   const priceListRate = matched ? rateAfterDiscount(matched) : undefined;
   const effectiveRate = value.rateOverride ?? priceListRate;
-  // Always two decimals (68.20), except while typing in the box.
   const rateText = effectiveRate === undefined ? "" : rateFocused ? String(Math.round(effectiveRate * 100) / 100) : effectiveRate.toFixed(2);
   const amount = effectiveRate !== undefined && Number.isFinite(resolvedQty) ? effectiveRate * resolvedQty : undefined;
 
@@ -515,11 +474,6 @@ export function UnitTypeHardwareRow({
   );
 }
 
-// Same search + list + "Add new" popover as MaterialReferenceSelect, but for
-// Description — which isn't a Material Library category, just a distinct
-// string pulled from the Hardware Price List (see the note atop this file).
-// "Add new" is always pinned at the bottom (like "+Add new category") and
-// opens a small dialog rather than accepting the search box's text directly.
 function DescriptionCombobox({
   value,
   options,

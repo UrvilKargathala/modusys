@@ -8,12 +8,8 @@ import { cabinetTypeStore, useCabinetTypes } from "@/lib/store/cabinet-type-stor
 import { useLibKey } from "@/components/purchase-orders/po-library-context";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 
-// A cabinet's type, picked from Templates > Cabinet Type (active types). The name is saved as text and the
-// type's id is passed along so Auto Populate uses that type's formulas.
-// Shown as the cabinet's heading; `fallback` is the name it came with from the quote until another one is picked.
 export function PoCabinetNameSelect({ value, fallback, onChange, field = false }: { value: string; fallback: string; onChange: (name: string, cabinetTypeId: string) => void; field?: boolean }) {
   const types = useCabinetTypes().filter((t) => t.active && !t.deleted);
-  // "+ Add new cabinet type" opens the same Add dialog as Templates > Cabinet Type and selects the new type.
   const [addOpen, setAddOpen] = useState(false);
   return (
     <div className={field ? "min-w-0" : "min-w-0 max-w-[300px]"}>
@@ -37,7 +33,6 @@ export function PoCabinetNameSelect({ value, fallback, onChange, field = false }
   );
 }
 
-// A labelled Cabinet Name field (own value, separate from the heading), from the same library list.
 export function PoCabinetNameField({ value, onChange, stacked = false }: { value: string; onChange: (name: string) => void; stacked?: boolean }) {
   const cabinetNameKey = useLibKey("purchase-cabinet-type");
   const items = useMaterialItems(cabinetNameKey);

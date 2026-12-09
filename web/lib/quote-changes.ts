@@ -1,10 +1,6 @@
 import type { Quote, QuoteUnit } from "@shared/mock/quote";
 import { statusConfig, type StatusKey } from "@shared/status";
 
-// What changed between the saved quote and the edited one, as lines for the quote's History ("Handle: Hettich → Blum").
-// nameOf turns an id (customer, material item, user, unit type…) into its name; finalOf gives a quote's Final Offer amount.
-// UI-only state (a unit's collapsed / autoPopulated) is ignored.
-
 const FIELDS: [keyof Quote, string][] = [
   ["quoteNumber", "Quote No"],
   ["date", "Date"],
@@ -62,7 +58,6 @@ export function quoteChanges(before: Quote, after: Quote, nameOf: (id: string) =
     out.push(`Finish Options changed (${(before.finishOptions ?? []).length} → ${(after.finishOptions ?? []).length})`);
   }
 
-  // Units, matched by id: added, removed, or what changed inside one.
   const unitLabel = (u: QuoteUnit, i: number) => `${i + 1}. ${[u.spaceId ? nameOf(u.spaceId) : "", u.unitTypeId ? nameOf(u.unitTypeId) : ""].filter(Boolean).join(" — ") || "Unit"}`;
   const oldById = new Map(before.units.map((u, i) => [u.id, { u, i }]));
   const newIds = new Set(after.units.map((u) => u.id));
@@ -83,7 +78,6 @@ export function quoteChanges(before: Quote, after: Quote, nameOf: (id: string) =
     }
     if (old.u.cabinets.length !== u.cabinets.length) parts.push(`Cabinets ${old.u.cabinets.length} → ${u.cabinets.length}`);
     for (const [key, label] of SECTIONS) {
-      // Row ids are left out: Auto Populate makes new rows with new ids, which is only a change if their contents differ.
       const rows = (x: QuoteUnit) => x.cabinets.flatMap((c) => (c[key] ?? []) as { id: string }[]).map(({ id: _id, ...r }) => r);
       const a = rows(old.u);
       const b = rows(u);
@@ -101,8 +95,6 @@ export function quoteChanges(before: Quote, after: Quote, nameOf: (id: string) =
   return out;
 }
 
-// The unit an edit changed (its fields, cabinets or lines; a new unit counts too), for highlighting the last edited one. Opening or
-// folding a unit (collapsed) and moving one are not changes. Undefined when nothing changed.
 export function changedUnitId(before: QuoteUnit[], next: QuoteUnit[]): string | undefined {
   const prev = new Map(before.map((u) => [u.id, u]));
   const plain = (u: QuoteUnit) => JSON.stringify({ ...u, collapsed: undefined });

@@ -5,8 +5,6 @@ import { CHART, axisProps, gridProps, tooltipContent } from "@/components/charts
 
 export type BarDatum = { label: string; value: number; color?: string };
 
-// Light blue bars with the highest one in a brand-rose gradient and its value labelled on top (the bar to look at).
-// Pass a per-bar `color` to override.
 export function BarChart({
   data,
   format = (n) => n.toLocaleString("en-IN"),

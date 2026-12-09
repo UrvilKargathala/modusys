@@ -6,9 +6,6 @@ import { presignGet } from "@backend/server/s3";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// GET /api/mobile/file?message=<id> (a chat PDF) or ?media=<id> (a Photos video / document) → { url }: a 2-minute storage
-// link the phone hands to its own viewer (which can't send the Bearer header). Same access as the website's file links:
-// any signed-in user.
 export async function GET(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

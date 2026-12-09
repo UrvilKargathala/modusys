@@ -7,12 +7,8 @@ import { withAttendancePhotos } from "@backend/server/serialize";
 export const dynamic = "force-dynamic";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const MAX_DAYS = 93; // about three months: enough for the mobile history list
+const MAX_DAYS = 93;
 
-// GET /api/attendance/me/history?from=YYYY-MM-DD&to=YYYY-MM-DD
-// The caller's own attendance days (newest first) and approved leaves in the range.
-// Always pinned to the signed-in user's Employee, whatever their role: this is
-// "My Attendance", not a team view. Defaults to the current IST month up to today.
 export async function GET(req: NextRequest) {
   const { user, employee } = await getCurrentEmployee();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -44,10 +40,6 @@ export async function GET(req: NextRequest) {
     }),
   ]);
 
-  // Same counting as GET /api/attendance/reports (which hides some names, so it
-  // can't serve every user's own view): present = days with a record, leave =
-  // approved leave weekdays inside the range, absent = the remaining weekdays.
-  // Days after today are not counted (not absent yet).
   const todayDate = istMidnight(today);
   const countTo = to < todayDate ? to : todayDate;
   const workingDays = weekdaysBetween(from, countTo);

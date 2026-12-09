@@ -1,4 +1,3 @@
-// Title + one line of help on the left, buttons on the right. Same look as the Payroll pages.
 export function PageHeader({ title, help, children }: { title: string; help: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

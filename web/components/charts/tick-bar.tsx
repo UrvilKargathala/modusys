@@ -1,7 +1,5 @@
 import { cn } from "@/lib/utils";
 
-// A row of thin ticks filled up to `pct` (over 100% fills all and turns orange), with an optional dark marker
-// at `markPct` (e.g. where the month should be by today).
 export function TickBar({ pct, markPct, ticks = 44 }: { pct: number; markPct?: number; ticks?: number }) {
   const filled = Math.round((Math.min(Math.max(pct, 0), 100) / 100) * ticks);
   const over = pct > 100;

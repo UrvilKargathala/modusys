@@ -9,9 +9,6 @@ import { Button } from "@/components/ui/button";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { generateSecurePassword } from "@/lib/generate-password";
 
-// Shared Password + Confirm Password pair (generate/copy/live strength
-// checklist) reused by Invite New User and Set Password — same fields,
-// generic over any form whose values include `password`/`confirmPassword`.
 export function PasswordFields<T extends FieldValues & { password: string; confirmPassword: string }>({
   register,
   setValue,
@@ -52,7 +49,6 @@ export function PasswordFields<T extends FieldValues & { password: string; confi
           <Input
             id="pw-password"
             type="text"
-            // Another person's password: keep the admin's own browser from saving or suggesting it.
             autoComplete="off"
             placeholder="Enter or generate a password"
             className="pr-9"

@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dialog";
 import { InviteForm } from "@/components/users/invite-form";
 
-// One form: name, email, role, password. Roles are changed in the table itself.
 export function AccessModal({
   open,
   onOpenChange,

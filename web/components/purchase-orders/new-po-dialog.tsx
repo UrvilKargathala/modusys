@@ -21,15 +21,10 @@ import { addDaysIso } from "@/components/purchase-orders/po-dates";
 const select = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Manual purchase order, not tied to a quote: vendor, customer and product type are optional here (fill them in
-// later). The PO number is generated from them (<running no>/<customer code>-<product type code>-NN, like 0016/MAPA-KT-01), and the cabinets and rows are added by hand in the editor. It starts as Pending.
-// fromPo (with proforma): the Proforma Invoice that follows a Purchase Order in the order flow. It copies the PO's customer, cabinets, rows and
-// material; the dealer and proforma product type are picked here. Its own progress (status log, work order, manufacturing, packing) starts empty.
 export function NewPoDialog({ open, onOpenChange, direct = false, proforma = false, fromPo }: { open: boolean; onOpenChange: (open: boolean) => void; direct?: boolean; proforma?: boolean; fromPo?: PurchaseOrder }) {
   const router = useRouter();
   const vendorList = useVendors();
   const dealerList = useDealers();
-  // A Proforma Invoice picks a dealer (kept as the invoice's vendor); the others pick a vendor.
   const vendors = proforma ? dealerList : vendorList;
   const orders = usePurchaseOrders();
   const customers = useCustomers();
@@ -49,7 +44,6 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
       ? buildPoNumber({ customer: customer ? customerCode(customer) : undefined, type: productType?.description }, orders.map((o) => o.poNumber))
       : "";
   const [poDate, setPoDate] = useState(today());
-  // Proforma Invoice number: PI-DDMMYY-<product type code>-NN, e.g. PI-171026-KT-01, then -02 ... for the same date and product type.
   const piNumber = (() => {
     const [y, m, d] = poDate.split("-");
     if (!y || !m || !d) return "";
@@ -73,7 +67,6 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
   const submit = async () => {
     setBusy(true);
     try {
-      // A PI from a PO keeps no quote link (quoteId stays the PO's alone, so the quote's auto PO never finds the PI); fromPoId links them.
       const { statusLog: _s, production: _p, packing: _k, manufacturing: _m, transport: _t, vendorPiNo: _vn, vendorPiDate: _vd, vendorPiAmount: _va, workOrders: _wl, workOrderNo: _wn, workOrderDate: _wd, ...copied } = fromPo?.material ?? blankMaterial();
       const po = await purchaseOrdersStore.create({
         poNumber,
@@ -113,7 +106,6 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
               id="np-vendor"
               value={vendorId}
               onChange={(e) => setVendorId(e.target.value)}
-              // Proforma Invoice: "+ Add new dealer" opens the dealer form; the new dealer is picked here and also appears in the Dealers tab.
               {...(proforma ? { addLabel: "Add new dealer", searchPlaceholder: "Search dealer", onAddClick: () => setDealerFormOpen(true) } : {})}
               className="h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary"
             >
@@ -145,7 +137,6 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
               value={productTypeId}
               onChange={(e) => setProductTypeId(e.target.value)}
               className={select}
-              // "+ Add new ..." opens the library's own Add form; the new type is picked here.
               addLabel={proforma ? "Add new proforma product type" : "Add new purchase product type"}
               searchPlaceholder={proforma ? "Search proforma product type" : "Search purchase product type"}
               onAddClick={() => setTypeFormOpen(true)}

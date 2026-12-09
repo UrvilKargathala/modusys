@@ -6,8 +6,6 @@ import { formatInr } from "@/lib/format";
 
 export type TrendDatum = { label: string; volume: number; value: number };
 
-// Quote value over time on one axis (area + 2px line); the quote count rides along in the tooltip
-// instead of a second y-axis.
 export function TrendChart({ data, height = 280 }: { data: TrendDatum[]; height?: number }) {
   return (
     <ResponsiveContainer width="100%" height={height}>

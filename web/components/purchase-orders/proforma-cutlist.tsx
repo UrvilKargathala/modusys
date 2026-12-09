@@ -7,15 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { packSheets, placedEdges, type Part } from "@/lib/cutlist";
 
-// One component row of the Production page (Qty pieces of it), with the sides that get edge band.
 export type CutRow = { id: string; sr: string; name: string; info: string; w: number; h: number; fw: number; fh: number; grain?: "h" | "v"; extra?: Record<string, string>; qty: number; thk: string; material: string; internal: string; external: string; sides: Part["sides"] };
 
-// Height of a piece with Horizontal grain.
 const GRAIN_H_COLOUR = "#f5945c";
-// Bold, with a thin outline of its own colour (the app fonts have no bold file).
 const GRAIN_H_BOLD = { color: GRAIN_H_COLOUR, fontWeight: 700, WebkitTextStroke: "0.4px currentColor" } as const;
 
-// One colour per edge band code, in the order the codes first appear.
 const BAND_COLOURS = [["stroke-primary", "bg-primary"], ["stroke-orange", "bg-orange"], ["stroke-success", "bg-success"], ["stroke-info", "bg-info"], ["stroke-pink", "bg-pink"], ["stroke-secondary", "bg-secondary"]] as const;
 
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
@@ -27,18 +23,12 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
   );
 }
 
-// A, B, C ... Z, AA, AB ... for the group tags.
 const groupLetter = (i: number): string => (i >= 26 ? groupLetter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
 
-// Prints a copy of a Cut List element from a hidden frame of its own (so the pages are numbered and split properly): the browser's print dialog opens in it,
-// choose "Save as PDF". Elements marked no-print are left out; each group starts on a new page.
 export type CutListBranding = { companyName: string; logoDataUrl?: string };
 const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-// The letterhead of the Cut List PDFs: company name on the left, logo on the right, and the heading ("Cut List Sheet Detail") on the second line.
 function letterhead(branding: CutListBranding | undefined, docNo: string | undefined, heading = "Cut List Sheet Detail") {
   if (!branding) return "";
-  // As on the Quotation PDF: the logo uploaded in Quote Template > Branding, shown as it is (not recoloured), 48px high, to the right.
-  // With no uploaded logo, the brand mark drawn in the brand colour stands in.
   const mark = `<svg viewBox="125 435 1035 390" style="height:44px;width:auto" aria-hidden="true"><g fill="var(--pdf-logo,#9E7676)"><rect x="125" y="443" width="240" height="45"/><rect x="232" y="443" width="45" height="375"/><rect x="232" y="565" width="628" height="45"/><rect x="895" y="565" width="35" height="45"/><rect x="960" y="565" width="35" height="45"/><rect x="1020" y="565" width="45" height="255"/><rect x="1020" y="565" width="140" height="45"/><path d="M1020 565 C1020 480 1060 460 1100 450 L1155 438 L1148 480 L1110 490 C1085 496 1065 508 1065 545 L1065 565 Z"/></g></svg>`;
   const logo = branding.logoDataUrl ? `<img src="${escHtml(branding.logoDataUrl)}" alt="" style="height:48px;width:96px;object-fit:contain">` : mark;
   return `<div style="margin-bottom:8px;font-family:var(--font-heading),system-ui,sans-serif">
@@ -50,13 +40,11 @@ ${logo}
 </div>`;
 }
 
-// Another section of the Work Order (Material Procurement) printed the same way, under the same letterhead with its own heading.
 export const printWithLetterhead = (el: HTMLElement, docTitle: string, branding: CutListBranding | undefined, docNo: string | undefined, heading: string) => printCopy(el, docTitle, letterhead(branding, docNo, heading));
 
 function printCopy(el: HTMLElement, docTitle: string, header?: string) {
   const copy = el.cloneNode(true) as HTMLElement;
   copy.querySelectorAll(".no-print").forEach((n) => n.remove());
-  // Typed values print too (a copied input keeps its value, but only as a property, which the HTML below would drop).
   copy.querySelectorAll("input").forEach((n) => n.setAttribute("value", n.value));
   copy.classList.remove("cutlist-print");
   const frame = document.createElement("iframe");
@@ -83,15 +71,12 @@ body { padding: 8mm; margin: 0; box-sizing: border-box; }
 </style></head><body class="${document.body.className}">${header ?? ""}${copy.outerHTML}</body></html>`);
   doc.close();
   win.addEventListener("afterprint", () => window.setTimeout(() => frame.remove(), 500));
-  // Give the copied stylesheets a moment to load before printing.
   window.setTimeout(() => { win.focus(); win.print(); }, 700);
 }
 
-// Every piece (Qty of each row) as a part for the sheet packer.
 const partsOf = (rows: CutRow[], applyGrain: boolean): Part[] =>
   rows.flatMap((r) => Array.from({ length: r.qty }, (_, i) => ({ id: `${r.id}#${i}`, label: r.sr, name: r.name, info: r.info, w: r.w, h: r.h, fw: r.fw, fh: r.fh, grain: applyGrain ? r.grain : undefined, extra: r.extra, sides: r.sides })));
 
-// The Cut List's groups: one per material + thickness + internal + external colour (each is cut from its own stock).
 export function cutGroups(rows: CutRow[]) {
   const m = new Map<string, { title: string; rows: CutRow[] }>();
   for (const r of rows) {
@@ -104,37 +89,29 @@ export function cutGroups(rows: CutRow[]) {
   return [...m.entries()];
 }
 
-// Sheets a group needs with the Cut List's starting settings (2440 x 1220 mm, 3 mm blade, no margins, grain applied), for Material Procurement.
 export const CUT_SHEET = { l: 2440, w: 1220, kerf: 3 };
 export function sheetsNeeded(rows: CutRow[]) {
   const { sheets, unfit } = packSheets(partsOf(rows, true), CUT_SHEET.l, CUT_SHEET.w, CUT_SHEET.kerf, true);
   return { sheets: sheets.length, unfit: unfit.length };
 }
 
-// One material group of the Cut List: its own sheet size, margins and display options (each group is cut from its own stock), the piece list and the sheet drawings.
 type GroupStat = { title: string; sheets: number; pieces: number; unfit: number; usedPct: number; used: number; total: number; cuts: number; cutLen: number };
-// Blade travel in metres, one decimal.
 const metres = (mm: number) => `${(mm / 1000).toFixed(1)} m`;
 
 function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: number; title: string; rows: CutRow[]; colourOf: (code: string) => readonly [string, string]; onStat: (gi: number, stat: GroupStat) => void; branding?: CutListBranding; docNo?: string }) {
   const [sheetL, setSheetL] = useState(2440);
   const [sheetW, setSheetW] = useState(1220);
   const [kerf, setKerf] = useState(3);
-  // Unused border of every sheet (mm), and which way the sheet's own grain runs.
   const [mL, setML] = useState(0);
   const [mR, setMR] = useState(0);
   const [mT, setMT] = useState(0);
   const [mB, setMB] = useState(0);
-  // Tick: the Grain picked on each row of the Components table is applied (pieces keep the sheet's grain, which runs along its length).
   const [applyGrain, setApplyGrain] = useState(true);
   const innerL = sheetL - mL - mR;
   const innerW = sheetW - mT - mB;
-  // Panels without a grain may be turned to fit better (there is no switch for it any more).
   const rotate = true;
-  // Like Cutting Optimization: show each piece's size along its edges (Width on top, Height down the side) and its label.
   const [showSize, setShowSize] = useState(true);
   const [showLabel, setShowLabel] = useState(true);
-  // The numbered saw cuts of every sheet, listed under its drawing (on screen only).
   const [showCuts, setShowCuts] = useState(false);
 
   const bandColour = (code: string) => colourOf(code)[0];
@@ -146,7 +123,6 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
   }, [rows, title, innerL, innerW, kerf, rotate, applyGrain]);
 
   const fs = sheetW / 24;
-  // Room around the sheet for its length (top) and width (left).
   const m = sheetW / 10;
   const mFs = Math.max(8, Math.min(sheetW / 40, Math.max(mL, mR, mT, mB) * 0.8));
     const used = g.sheets.reduce((n, s) => n + s.placed.reduce((a, p) => a + p.w * p.h, 0), 0);
@@ -154,9 +130,7 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
   const usedPct = total ? Math.round((used / total) * 100) : 0;
   const cuts = g.sheets.reduce((n, s) => n + s.cuts.length, 0);
   const cutLen = g.sheets.reduce((n, s) => n + s.cuts.reduce((a, c) => a + c.len, 0), 0);
-  // The pieces that did not fit, one line per label and size.
   const unfitRows = [...g.unfit.reduce((m, p) => { const k = `${p.label}|${p.w}|${p.h}`; const e = m.get(k); if (e) e.qty++; else m.set(k, { part: p, qty: 1 }); return m; }, new Map<string, { part: Part; qty: number }>()).values()];
-  // The Summary at the bottom of the tab lists every group.
   useEffect(() => {
     onStat(gi, { title, sheets: g.sheets.length, pieces: g.parts.length - g.unfit.length, unfit: g.unfit.length, usedPct, used, total, cuts, cutLen });
   }, [gi, title, g.sheets.length, g.parts.length, g.unfit.length, usedPct, used, total, cuts, cutLen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -164,14 +138,11 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
     <section ref={sectionRef} className="cutlist-group flex flex-col gap-3 rounded-lg border border-grey-100 bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-heading text-lg font-semibold text-orange"><span className="mr-2 font-number text-primary">[{groupLetter(gi)}]</span>{g.title}<span className="ml-3 font-number text-base font-semibold text-primary">[{String(g.sheets.length).padStart(2, "0")}-Sheets &amp; {String(g.parts.length - g.unfit.length).padStart(2, "0")}-Pcs]</span></h3>
-        {/* Top right corner, two rows: the PDF buttons, then the numbers. */}
         <div className="ml-auto flex flex-col items-end gap-1.5 font-body text-sm text-grey-600">
           <div className="flex items-center gap-3">
-          {/* This group alone as its own PDF (its sheet size and margins as set below). */}
           <button type="button" onClick={() => sectionRef.current && printCopy(sectionRef.current, `Cut List ${groupLetter(gi)}`, letterhead(branding, docNo))} aria-label={`Download group ${groupLetter(gi)} as PDF`} title="Download this group as PDF" className="no-print flex items-center gap-1 rounded-md border border-grey-100 bg-white px-2 py-0.5 text-xs font-medium text-grey-700 hover:border-primary hover:text-primary">
             <Download className="h-3.5 w-3.5" /> PDF
           </button>
-          {/* One sticker per piece of this group: Sr, cabinet, description, size, material, colours, grain and remarks. */}
           <button
             type="button"
             onClick={() =>
@@ -249,7 +220,6 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
           </table>
         </div>
       )}
-      {/* Every piece of this material on all its sheets, in one list; the sheet drawings follow. */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left font-body text-xs">
           <thead className="bg-[var(--table-head)] text-grey-900">
@@ -264,7 +234,6 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
               const cells = [n + 1, sheet, p.part.label, x.cabinetType, x.cabinetName, x.design, p.part.name, p.part.w, `${p.part.h}${p.rot ? " ↻" : ""}`, x.thk, x.material, x.internal, x.external, x.remarks, p.part.grain === "h" ? "Horizontal" : p.part.grain === "v" ? "Vertical" : "", sd.top.on ? sd.top.code || "✓" : "", sd.bottom.on ? sd.bottom.code || "✓" : "", sd.lh.on ? sd.lh.code || "✓" : "", sd.rh.on ? sd.rh.code || "✓" : ""];
               return (
                 <tr key={p.part.id} className="text-grey-800" title={p.part.info}>
-                  {/* Height (column 9) of a Horizontal-grain piece is set in orange. */}
                         {cells.map((c, k) => <td key={k} className="whitespace-nowrap border border-grey-100 px-2 py-1 font-number" style={k === 8 && p.part.grain === "h" ? GRAIN_H_BOLD : undefined}>{c === "" || c === undefined ? "—" : c}</td>)}
                 </tr>
               );
@@ -286,7 +255,6 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
               <text x={sheetL / 2} y={-m * 0.3} textAnchor="middle" className="fill-grey-700 font-number" fontSize={m * 0.55} fontWeight={600}>{sheetL}</text>
               <text transform={`translate(${-m * 0.3} ${sheetW / 2}) rotate(-90)`} textAnchor="middle" className="fill-grey-700 font-number" fontSize={m * 0.55} fontWeight={600}>{sheetW}</text>
               {(mL || mR || mT || mB) > 0 && <rect x={mL} y={mT} width={Math.max(0, innerL)} height={Math.max(0, innerW)} fill="none" strokeDasharray={`${sheetW / 60} ${sheetW / 60}`} strokeWidth={sheetL / 1200} className="stroke-grey-400" />}
-              {/* The margin sizes, written in their strips. */}
               {mT > 0 && <text x={sheetL / 2} y={mT / 2 + mFs / 3} textAnchor="middle" className="fill-grey-500 font-number" fontSize={mFs}>{mT}</text>}
               {mB > 0 && <text x={sheetL / 2} y={sheetW - mB / 2 + mFs / 3} textAnchor="middle" className="fill-grey-500 font-number" fontSize={mFs}>{mB}</text>}
               {mL > 0 && <text transform={`translate(${mL / 2 + mFs / 3} ${sheetW / 2}) rotate(-90)`} textAnchor="middle" className="fill-grey-500 font-number" fontSize={mFs}>{mL}</text>}
@@ -296,13 +264,10 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
                 const e = placedEdges(p);
                 const lw = Math.max(4, sheetL / 400);
                 const label = [p.part.label, p.part.name].filter(Boolean).join(" ");
-                // Width runs along the sheet's length (top edge), Height across it (left edge); a rotated piece swaps them.
                 const topNo = p.rot ? p.part.h : p.part.w;
                 const sideNo = p.rot ? p.part.w : p.part.h;
                 const ms = Math.min(fs * 0.75, p.w / (String(topNo).length * 0.62 + 1), p.h / (String(sideNo).length * 0.62 + 1));
                 const dims = `${p.part.w} x ${p.part.h}${p.rot ? " ↻" : ""}`;
-                // Text as large as the piece allows (two lines), capped; left out when it would be unreadable.
-                // When the size numbers are shown, the label sits in the space right of the Height number and shrinks to fit it.
                 const lx = showSize ? p.x + ms * 2.4 + (p.w - ms * 2.4) / 2 : p.x + p.w / 2;
                 const labelW = showSize ? p.w - ms * 2.6 : p.w;
                 const size = Math.min(fs, labelW / (Math.max(label.length, dims.length) * 0.62), p.h / 3);
@@ -355,12 +320,8 @@ function CutGroup({ gi, title, rows, colourOf, onStat, branding, docNo }: { gi: 
   );
 }
 
-// Cut List tab of the Production page: the components laid on stock sheets, one block per material + thickness + colours, with the edge banded sides marked.
 export function ProformaCutList({ rows, title, branding }: { rows: CutRow[]; title?: string; branding?: CutListBranding }) {
-  // PDF: the Cut List is copied into a hidden frame of its own (so the pages are numbered and split properly) and the browser's print dialog opens in it:
-  // choose "Save as PDF". One group per page, each with the sheet size and margins set above.
   const rootRef = useRef<HTMLDivElement>(null);
-  // The PDF button in the tab bar (next to Cut List) sends this event.
   useEffect(() => {
     const run = () => {
       const root = rootRef.current;
@@ -412,7 +373,6 @@ export function ProformaCutList({ rows, title, branding }: { rows: CutRow[]; tit
                   <td className="border border-grey-100 px-2 py-1 font-number">{groups.reduce((n, _g, gi) => n + (stats[gi]?.sheets ?? 0), 0)}</td>
                   <td className="border border-grey-100 px-2 py-1 font-number">{groups.reduce((n, _g, gi) => n + (stats[gi]?.pieces ?? 0), 0)}</td>
                   {(() => {
-                    // Overall: the area used on all the sheets of all groups against the area of all those sheets.
                     const used = groups.reduce((n, _g, gi) => n + (stats[gi]?.used ?? 0), 0);
                     const total = groups.reduce((n, _g, gi) => n + (stats[gi]?.total ?? 0), 0);
                     const pct = total ? Math.round((used / total) * 100) : 0;

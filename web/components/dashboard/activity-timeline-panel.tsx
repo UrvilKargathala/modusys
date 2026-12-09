@@ -44,7 +44,6 @@ export function ActivityTimelinePanel() {
   const items = useMemo(() => {
     const timeline: TimelineItem[] = [];
 
-    // Quotes — distinguish created vs updated, show status
     const sortedQuotes = [...quotes].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 15);
     for (const q of sortedQuotes) {
       const customer = customers.find((c) => c.id === q.customerId);
@@ -67,7 +66,6 @@ export function ActivityTimelinePanel() {
       });
     }
 
-    // Customer stage changes — all active stages
     const sortedCustomers = [...customers].sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime()).slice(0, 15);
     for (const c of sortedCustomers) {
       const ts = new Date(c.lastActivity).getTime();
@@ -120,7 +118,6 @@ export function ActivityTimelinePanel() {
       }
     }
 
-    // Tasks — completed and overdue
     const today = new Date().toISOString().slice(0, 10);
     for (const t of tasks.slice(0, 15)) {
       const ts = new Date(t.dueDate).getTime();

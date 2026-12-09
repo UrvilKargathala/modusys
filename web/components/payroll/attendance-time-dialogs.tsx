@@ -20,7 +20,6 @@ async function send(url: string, method: string, body: unknown) {
 
 type EditProps = { employeeId: string; name: string; date: string; checkIn: string; checkOut: string };
 
-// Super admin: set or fix one day's check-in / check-out (IST), e.g. after an employee forgot to check out.
 export function EditTimesDialog({ employeeId, name, date, checkIn, checkOut, open, onOpenChange }: EditProps & { open: boolean; onOpenChange: (o: boolean) => void }) {
   const router = useRouter();
   const [inT, setIn] = useState(checkIn);
@@ -85,7 +84,6 @@ export function EditTimesButton({ label, ...props }: EditProps & { label?: strin
   );
 }
 
-// Employee: ask the super admins to fix a day's times. They get a notification that opens that day on the calendar.
 export function RequestFixButton() {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(istDateString());

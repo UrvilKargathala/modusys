@@ -15,7 +15,6 @@ import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
 import { quoteChanges } from "@/lib/quote-changes";
 import type { Quote } from "@shared/mock/quote";
 
-// Saving an edited quote: shows what changed and asks for Remarks (required). Both go to the quote's History.
 export function QuoteSaveRemarksDialog({
   before,
   after,
@@ -43,7 +42,6 @@ export function QuoteSaveRemarksDialog({
     for (const a of architects) names.set(a.id, fullName(a));
     for (const u of users) names.set(u.id, u.name);
     for (const t of unitTypes) names.set(t.id, t.shortCode ? `${t.shortCode} — ${t.name.trim()}` : t.name.trim());
-    // Same Final Offer Amount as the Pricing Summary.
     const finalOf = (q: Quote) =>
       quoteWaterfall(quoteRawTotal(q.units, furnitureItems, hardwareItems), q.markupMultiplier, q.specialDiscountPct, q.installationFreightIncluded, q.installationFreightCost).finalOffer;
     return quoteChanges(before, after, (id) => names.get(id) ?? "", finalOf);

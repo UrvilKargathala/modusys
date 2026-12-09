@@ -28,9 +28,6 @@ export function HardwarePriceTable() {
   const items = useHardwarePriceItems();
   const unitTypes = useUnitTypes();
   const quotes = useQuotes();
-  // Filters/bulk-actions always list every Material Library entry — a newly
-  // added Category/Brand is selectable immediately, even before any hardware
-  // row references it yet.
   const categories = useMaterialItems("category");
   const brands = useMaterialItems("brand");
   const units = useMaterialItems("unit");

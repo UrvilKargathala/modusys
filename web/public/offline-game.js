@@ -1,13 +1,8 @@
-// Modusys offline page (and the 404 page's game): wording, "Try again", a "back online" check and a
-// small waiting game ("Module Stack": cabinets slide in, tap to place them,
-// whatever overhangs is trimmed). Plain script, no imports: it is precached by
-// public/sw.js and must work with the server completely unreachable.
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var title = $("offline-title"), text = $("offline-text"), back = $("offline-back");
 
-  // --- Wording + reload ---------------------------------------------------
   function setWording() {
     if (!title || !text) return;
     if (navigator.onLine) {
@@ -24,7 +19,6 @@
   var retry = $("offline-retry");
   if (retry) retry.addEventListener("click", function () { window.location.reload(); });
 
-  // Every 15 s ask the server if it's back (unique URL so no cached answer counts).
   setInterval(function () {
     if (!navigator.onLine || !back || !back.hidden) return;
     fetch("/health?t=" + Date.now(), { cache: "no-store" })
@@ -32,7 +26,6 @@
       .catch(function () {});
   }, 15000);
 
-  // --- Game ---------------------------------------------------------------
   function mountGame() {
   var canvas = $("offline-game");
   if (!canvas || !canvas.getContext) return function () {};
@@ -73,7 +66,7 @@
     score = 0; perfectRun = 0; camera = 0; speed = 2.2; falling = []; flash = 0;
     if (scoreEl) scoreEl.textContent = "0";
     spawn();
-    moving.x = (W - moving.w) / 2 - 30; // visible from the start
+    moving.x = (W - moving.w) / 2 - 30;
     state = "ready";
     if (hint) hint.textContent = startHint;
   }
@@ -131,11 +124,11 @@
     ctx.fill();
     ctx.strokeStyle = C.handle; ctx.lineWidth = 2; ctx.lineCap = "round";
     ctx.beginPath();
-    if (kind === 2 && w > 40) { // two doors: a split and two knobs
+    if (kind === 2 && w > 40) {
       ctx.moveTo(x + w / 2, y + 3); ctx.lineTo(x + w / 2, y + h - 3);
       ctx.moveTo(x + w / 2 - 6, y + h / 2); ctx.lineTo(x + w / 2 - 6, y + h / 2 + 0.1);
       ctx.moveTo(x + w / 2 + 6, y + h / 2); ctx.lineTo(x + w / 2 + 6, y + h / 2 + 0.1);
-    } else if (w > 24) { // drawer: one bar handle
+    } else if (w > 24) {
       var hw = Math.min(w * 0.3, 40);
       ctx.moveTo(x + w / 2 - hw / 2, y + h / 2); ctx.lineTo(x + w / 2 + hw / 2, y + h / 2);
     }
@@ -147,11 +140,9 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = C.wall; ctx.fillRect(0, 0, W, H);
 
-    // keep the top of the stack in view
     var want = Math.max(0, (stack.length - 7) * ROW);
     camera += (want - camera) * 0.12;
 
-    // counter
     ctx.fillStyle = C.counter; ctx.fillRect(0, H - 18 + camera, W, 18);
 
     for (var i = 0; i < stack.length; i++) drawModule(stack[i].x, yOf(i), stack[i].w, stack[i].kind);
@@ -207,7 +198,6 @@
   };
   }
 
-  // The 404 page (React) mounts and stops it itself; the offline page starts it here.
   window.ModusysStackGame = { mount: mountGame };
   if (title) mountGame();
 })();

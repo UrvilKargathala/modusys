@@ -43,8 +43,6 @@ export function TaskFormDialog({
 }) {
   const customers = useCustomers();
   const currentUser = useCurrentUser();
-  // Only super-admin can delegate. Everyone else's Assignee field is
-  // locked to their own account (API enforces the same rule).
   const canAssignOthers = currentUser.role === "super-admin";
   const {
     register,
@@ -70,8 +68,6 @@ export function TaskFormDialog({
         title: values.title,
         description: values.description,
         dueDate: values.dueDate,
-        // Staff can only self-assign — the API will reject anything else, but
-        // block it in the UI too so the error path never fires.
         assigneeId: canAssignOthers ? values.assigneeId : currentUser.id,
         priority: values.priority,
         customerId: values.customerId || null,

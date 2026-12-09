@@ -85,7 +85,6 @@ function AccountDialog({ account }: { account?: AccountRow }) {
   );
 }
 
-// Payment accounts with their opening and current balance. Deactivate instead of delete.
 export function PaymentAccountsManager({ current }: { current: Record<string, number> }) {
   const router = useRouter();
   const { accounts } = useMasters();

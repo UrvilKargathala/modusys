@@ -8,9 +8,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; messageId: string }> };
 
-// Copies a message's content into a new message on another customer's
-// thread. Forwarding never carries over reply-to/reactions/edits — it's a
-// fresh message, just like WhatsApp forward. Body: { targetCustomerIds: string[] }.
 export async function POST(req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -34,8 +31,6 @@ export async function POST(req: Request, { params }: Ctx) {
           kind: source.kind,
           senderId: auth.user.id,
           text: source.text ?? undefined,
-          // Forwarding copies the file KEYS, not the bytes — zero storage operations, so it stays
-          // instant. The copy and the original now share objects; deletes are guarded (§8.4).
           audioKey: source.audioKey ?? undefined,
           durationSec: source.durationSec ?? undefined,
           imageKeys: source.imageKeys,

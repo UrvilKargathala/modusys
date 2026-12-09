@@ -9,11 +9,6 @@ import { architectsStore, type NewArchitectInput } from "@/lib/store/architects-
 import { CURRENT_USER_ID } from "@/lib/session";
 import { fullName, partnerFullName, type Architect, type ArchitectPartner, type ArchitectSiteEngineer } from "@shared/mock/architects";
 
-// CSV partners/site-engineers column is one free-text name per "; "-separated
-// entry (no structured prefix/first/last/mobile in the file) — split the
-// last word off as lastName, same best-effort heuristic used to backfill
-// existing data when partners gained structured fields. Mobile always comes
-// back blank from CSV; edit it via the form afterward if needed.
 function parsePersonName(text: string): ArchitectPartner & ArchitectSiteEngineer {
   const parts = text.trim().split(/\s+/);
   const lastName = parts.length > 1 ? (parts.pop() as string) : "";

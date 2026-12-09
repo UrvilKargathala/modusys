@@ -13,7 +13,6 @@ import { APPLY_BUTTON, FILTER_FORM, FILTER_LABEL, PageHeader } from "@/component
 
 export const dynamic = "force-dynamic";
 
-// The day at a glance: income, expense, net movement and entries, each account's balance, and the day's entries.
 export default async function AccountsDashboard({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const sp = await searchParams;
   const today = istDateString();

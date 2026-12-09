@@ -28,8 +28,6 @@ function absoluteTime(iso: string) {
   });
 }
 
-// Password changes can hand over account control, so they get the loudest
-// treatment — everything else is routine membership admin.
 const actionStyles: Record<string, { icon: typeof ShieldAlert; className: string }> = {
   PASSWORD_CHANGED_SELF: { icon: KeyRound, className: "text-error" },
   PASSWORD_SET_BY_ADMIN: { icon: ShieldAlert, className: "text-error" },
@@ -38,12 +36,9 @@ const actionStyles: Record<string, { icon: typeof ShieldAlert; className: string
 };
 const defaultActionStyle = { icon: ShieldCheck, className: "text-grey-400" };
 
-// Password-related actions are account-takeover-capable, so they shouldn't
-// happen silently — a lightweight last-20 feed, not a full audit-log page.
 export function SecurityAuditList() {
   const events = useSecurityAuditLog();
   const currentUser = useCurrentUser();
-  // Collapsed by default so the users table stays the focus of the page.
   const [open, setOpen] = useState(false);
 
   if (currentUser.role !== "super-admin") return null;

@@ -24,9 +24,7 @@ export function PurchaseFurniturePriceFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   item?: PurchaseFurniturePriceItem;
-  // Add mode: fields already known (e.g. from a PO row with no price), so only the rate is left to type.
   prefill?: Partial<NewPurchaseFurnitureInput>;
   onSubmit: (values: NewPurchaseFurnitureInput) => void;
 }) {
@@ -51,8 +49,6 @@ export function PurchaseFurniturePriceFormDialog({
 
   const nameOf = (list: { id: string; name: string }[], id: string) => list.find((m) => m.id === id)?.name ?? "";
   const picked = !!(values.thicknessId && values.rawMaterialTypeId && values.internalColourId && values.externalColourId);
-  // Add mode: until the user types their own, the Variant ID follows the chosen materials
-  // (colour codes only — brand names would make it long; a clash gets a -2, -3 suffix).
   const suggestion = picked
     ? makeUniqueVariantId(
         suggestVariantId([

@@ -17,16 +17,12 @@ import { useVendors } from "@/lib/store/vendors-store";
 import { formatInr } from "@/lib/format";
 import { poTotals } from "@shared/purchase-order";
 
-// One page for Purchase Orders and Direct Purchase Orders: one list of both kinds (with a Type column). Vendors are in Masters > Vendor Master.
-
 function View() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const quoteFilter = searchParams.get("quote");
-  // What the Create button is doing: asking which kind, or creating one kind.
   const [create, setCreate] = useState<null | "choose" | "po" | "direct">(null);
-  // A Purchase Order is made from a Procurement copy: pick it, then the vendor / PO number form opens for its quote.
   const [poQuote, setPoQuote] = useState<Quote | null>(null);
 
   const allOrders = usePurchaseOrders().filter((o) => !o.material.proforma);
@@ -41,7 +37,6 @@ function View() {
     };
   }, [orders]);
 
-  // Create asks which kind (a direct PO is made from there).
   const onNew = () => setCreate("choose");
 
   return (

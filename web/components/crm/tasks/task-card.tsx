@@ -14,9 +14,6 @@ function formatDueDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-// Same drag mechanics as CustomerCard (pipeline kanban) — a task only ever
-// moves to the OTHER column (Pending <-> Completed), never reordered within
-// its own column, so touch-pan-y (not touch-none) is deliberate here too.
 export function TaskCard({ task, overlay }: { task: Task; overlay?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,

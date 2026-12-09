@@ -9,15 +9,12 @@ export type Ledger = ReturnType<typeof ledgerLines<EntryRow>>;
 const TH = "whitespace-nowrap px-3 py-2";
 const NUM = "whitespace-nowrap px-3 py-2 text-right font-number";
 
-// What the entry was for, as seen from this account: the head and/or party, or the other side of a transfer.
 export function particulars(r: EntryRow, accountId: string) {
   if (r.type === "transfer") return r.accountId === accountId ? `Transfer to ${r.toAccountName}` : `Transfer from ${r.accountName}`;
   const party = r.partyName ? `${r.partyName}${r.partyType ? ` (${PARTY_LABEL[r.partyType]})` : ""}` : "";
   return [r.headName, party].filter(Boolean).join(" · ") || "—";
 }
 
-// A payment account's ledger: opening balance, every entry with money in / out and the running balance, closing balance.
-// `shown` limits which lines are listed (the report's other filters); the balances always count every entry.
 export function LedgerTable({ name, ledger, accountId, shown }: { name: string; ledger: Ledger; accountId: string; shown: (r: EntryRow) => boolean }) {
   const lines = ledger.lines.filter((l) => shown(l.row));
   const hidden = ledger.lines.length - lines.length;
@@ -44,7 +41,6 @@ export function LedgerTable({ name, ledger, accountId, shown }: { name: string; 
                 <td className="whitespace-nowrap px-3 py-2">{ddmmyyyy(r.date)}</td>
                 <td className="whitespace-nowrap px-3 py-2 font-number">{entryNoLabel(r.entryNo)}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-grey-600">{r.paymentMode || "—"}</td>
-                {/* The name in bold, the remarks under it. */}
                 <td className="min-w-64 px-3 py-2">
                   <p className="font-semibold text-grey-900">{particulars(r, accountId)}</p>
                   {r.remarks && <p className="mt-0.5 text-xs text-grey-500">{r.remarks}</p>}

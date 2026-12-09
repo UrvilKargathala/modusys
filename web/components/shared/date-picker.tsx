@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-// Liquid Glass: the panel pours out of its trigger as glass (same parts as the shadcn Popover).
 import { GlassPop as Popover, GlassPopTrigger as PopoverTrigger, GlassPopContent as PopoverContent } from "@/components/shared/glass-popover";
 import { cn } from "@/lib/utils";
 
@@ -13,14 +12,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 type Mode = "day" | "month" | "year";
 type View = "days" | "months" | "years";
 
-// Value text for a form: day "2026-11-02", month "2026-11", year "2026" (the same text the browser's own date, month and number boxes send).
 function parse(value: string) {
   const [y, m = "1", d = "1"] = value.split("-");
   const out = { y: Number(y), m: Number(m) - 1, d: Number(d) };
   return Number.isFinite(out.y) && out.y > 0 ? out : null;
 }
 
-// The typed box holds digits only; they are shown as "dd / mm / yyyy", "mm / yyyy" or "yyyy".
 const LEN = { day: 8, month: 6, year: 4 };
 const toDigits = (value: string, mode: Mode) => {
   const p = parse(value);
@@ -29,7 +26,6 @@ const toDigits = (value: string, mode: Mode) => {
 };
 const toText = (digits: string, mode: Mode) =>
   (mode === "day" ? [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)] : mode === "month" ? [digits.slice(0, 2), digits.slice(2)] : [digits]).filter(Boolean).join(" / ");
-// A full set of digits as the form's value text, or "" when it is not a real date (31 / 02, month 13, year before 1900).
 const toValue = (digits: string, mode: Mode) => {
   if (digits.length !== LEN[mode]) return "";
   const y = Number(digits.slice(-4));
@@ -41,9 +37,6 @@ const toValue = (digits: string, mode: Mode) => {
 };
 const PLACEHOLDER = { day: "dd / mm / yyyy", month: "mm / yyyy", year: "yyyy" };
 
-// A date box you can type in (digits only, the slashes are added) with a calendar behind its icon: pick a day, a month or a year. Sends its value under
-// `name` when the form is submitted. A half-typed or impossible date is put back to the last good one when you leave the box.
-// `onChange` hears every new good value, for forms that keep the date in their own state.
 export function DatePicker({ name, defaultValue, mode, id, className, onChange }: { name: string; defaultValue: string; mode: Mode; id?: string; className?: string; onChange?: (value: string) => void }) {
   const [value, setValueState] = useState(defaultValue);
   const setValue = (v: string) => {
@@ -66,7 +59,6 @@ export function DatePicker({ name, defaultValue, mode, id, className, onChange }
   };
   const type = (text: string) => {
     let next = text.replace(/\D/g, "").slice(0, LEN[mode]);
-    // Backspace over a " / " removes no digit: take the last digit off instead of leaving the box stuck.
     if (next === digits && text.length < toText(digits, mode).length) next = digits.slice(0, -1);
     setDigits(next);
     const v = toValue(next, mode);

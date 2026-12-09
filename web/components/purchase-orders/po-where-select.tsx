@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 
-// "Where to Use": tick one or more places (Carcass, Shutter, Other Panel). The value is the list; an entry keeps it as "A,B".
 export function PoWhereSelect({ value, options, onChange }: { value: string[]; options: string[]; onChange: (next: string[]) => void }) {
   const [open, setOpen] = useState(false);
   const toggle = (o: string) => onChange(value.includes(o) ? value.filter((v) => v !== o) : options.filter((x) => x === o || value.includes(x)));

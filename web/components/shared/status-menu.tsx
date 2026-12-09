@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 
 export type StatusMenuOption = { value: string; label: string; className: string; style?: React.CSSProperties };
 
-// The Quotes status picker's look (pill button, coloured list in a popover) for small in-table status cells.
 export function StatusMenu({
   value,
   options,
@@ -22,9 +21,7 @@ export function StatusMenu({
   options: StatusMenuOption[];
   onChange: (value: string) => void;
   label: string;
-  // When given, the list ends with "Add status": type a name and it is set (and from then on offered in the list).
   onAdd?: (name: string) => void;
-  // Options for which editable() is true get pencil (rename in place: Enter saves, Esc cancels) and bin buttons.
   editable?: (value: string) => boolean;
   onRename?: (value: string, name: string) => void;
   onDelete?: (value: string) => void;

@@ -18,14 +18,11 @@ export async function GET() {
   return NextResponse.json(users.map(serializeUser));
 }
 
-// Invite a new user — matches "Admin: Invite users and assign non-admin
-// roles" / "Super Admin: full user management" from lib/constants/roles.ts.
 export async function POST(req: Request) {
   const auth = await requireRole(["super-admin", "admin"]);
   if (auth.response) return auth.response;
   const body = await req.json().catch(() => null);
   const name = typeof body?.name === "string" ? body.name.trim() : "";
-  // Sign-in lowercases the typed email, so store it lowercased too.
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const role = typeof body?.role === "string" ? body.role : "no-role";
   const password = typeof body?.password === "string" ? body.password : "";
@@ -35,7 +32,6 @@ export async function POST(req: Request) {
   if (!passwordMeetsAllRequirements(password)) {
     return NextResponse.json({ error: "Password doesn't meet all requirements" }, { status: 400 });
   }
-  // Only a Super Admin may create another Super Admin.
   if (role === "super-admin" && auth.user.role !== "super-admin") {
     return NextResponse.json({ error: "Only a Super Admin can add a Super Admin" }, { status: 403 });
   }
@@ -43,7 +39,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A user with this email already exists" }, { status: 409 });
   }
 
-  // "invited" until their first successful sign-in flips it to "active".
   const user = await prisma.user.create({
     data: {
       name,

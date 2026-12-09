@@ -1,4 +1,3 @@
-// The Quotes list as a PDF report: opens the browser's print dialog on a hidden page of its own (choose "Save as PDF").
 export type QuotesReportRow = { quoteNo: string; date: string; customer: string; architect: string; productType: string; amount: number; status: string; statusRemark: string };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -19,7 +18,6 @@ export function printQuotesReport(rows: QuotesReportRow[], subtitle: string) {
   const doc = frame.contentDocument;
   const win = frame.contentWindow;
   if (!doc || !win) { frame.remove(); return; }
-  // The app's own stylesheets and fonts come along, so the numbers are in Manrope like everywhere else.
   const head = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join("");
   doc.open();
   doc.write(`<!doctype html><html class="${document.documentElement.className}"><head><meta charset="utf-8"><title>Quote Report ${today}</title>${head}<style>
@@ -43,6 +41,5 @@ tfoot td { font-weight: 700; border-top: 2px solid #182634; border-bottom: 0; }
 </body></html>`);
   doc.close();
   win.addEventListener("afterprint", () => window.setTimeout(() => frame.remove(), 500));
-  // Give the copied stylesheets a moment to load before printing.
   window.setTimeout(() => { win.focus(); win.print(); }, 700);
 }

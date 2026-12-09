@@ -2,19 +2,9 @@ import path from "node:path";
 import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
 
-// The repo root holds web/, backend/, shared/ and mobile/. The website is built
-// from here, but the one .env.local file lives at the repo root. Next.js has
-// already loaded env files from web/ (there are none) and caches that, so
-// force a reload from the root. Real environment variables (Coolify) always win.
 const repoRoot = path.resolve(__dirname, "..");
 loadEnvConfig(repoRoot, process.env.NODE_ENV !== "production", console, true);
 
-// Browser protections sent with every response.
-// - SAMEORIGIN: other sites can't put the app in a hidden frame (clickjacking).
-// - HSTS: browsers always use HTTPS. No includeSubDomains, so other subdomains
-//   are unaffected. Browsers ignore it on plain-http localhost.
-// - CSP is report-only for now: it blocks nothing, the browser console lists
-//   what it would block. Make it enforcing once the console is clean.
 const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -38,7 +28,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // backend/ and shared/ sit next to web/, so build from the repo root.
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
   async headers() {

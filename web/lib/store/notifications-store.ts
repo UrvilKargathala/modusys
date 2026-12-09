@@ -28,7 +28,7 @@ const EMPTY: AppNotification[] = [];
 
 let notifications: AppNotification[] = EMPTY;
 let hydrated = false;
-let seenIds = new Set<string>(); // for toast-once-per-notification
+let seenIds = new Set<string>();
 
 const listeners = new Set<() => void>();
 
@@ -42,10 +42,6 @@ async function refetch() {
     if (!res.ok) return;
     const next = (await res.json()) as AppNotification[];
 
-    // Toast any brand-new "assigned"/"completed" notification that arrived
-    // since the last poll — but only if the user has been on the page long
-    // enough for seenIds to have been primed (skip toasts on first hydration
-    // to avoid spamming the entire backlog on every page load).
     if (seenIds.size > 0) {
       for (const n of next) {
         if (n.read || seenIds.has(n.id)) continue;
@@ -64,7 +60,6 @@ async function refetch() {
     notifications = next;
     emit();
   } catch {
-    // network transient — keep whatever's in memory
   }
 }
 
@@ -74,8 +69,6 @@ function ensureHydrated() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   void refetch();
-  // Poll for new notifications — this is the "no real-time push" MVP; a
-  // websocket or SSE lands later.
   if (!pollTimer) {
     pollTimer = setInterval(refetch, 30_000);
   }
@@ -100,18 +93,14 @@ export const notificationsStore = {
     try {
       await fetch(`/api/notifications/${id}`, { method: "PATCH" });
     } catch {
-      // best-effort — the next refetch will reconcile
     }
   },
-  // userId arg is ignored — API scopes to the caller's own notifications
-  // anyway. Kept in the signature so existing consumers don't need to change.
   async markAllRead(_userId: string) {
     notifications = notifications.map((n) => ({ ...n, read: true }));
     emit();
     try {
       await fetch(`/api/notifications/mark-all-read`, { method: "POST" });
     } catch {
-      // best-effort
     }
   },
 };

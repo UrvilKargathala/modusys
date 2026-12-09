@@ -7,8 +7,6 @@ import { logIntake } from "@backend/server/leads";
 
 export const dynamic = "force-dynamic";
 
-// THE FURN website → Modusys Leads tab (Source = Website). Server-to-server
-// only, HMAC-signed; the work is in backend/server/website-inquiry.ts.
 const s = (max: number) => z.string().trim().max(max).default("");
 const Body = z.object({
   externalId: z.string().trim().min(8).max(100),

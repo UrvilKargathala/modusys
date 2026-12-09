@@ -44,7 +44,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/** Text field that saves on blur; keyed by value so it resets when the lead changes. */
 function BlurInput({ lead, field, placeholder, type = "text", onSave }: {
   lead: Lead;
   field: "name" | "phone" | "email" | "area";
@@ -146,7 +145,6 @@ export function LeadPanel() {
             </div>
           ) : (
             <>
-              {/* Header */}
               <div className="flex flex-col gap-3 border-b border-grey-100 p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-col gap-1">
@@ -192,7 +190,6 @@ export function LeadPanel() {
               </div>
 
               <div className="flex-1 overflow-y-auto scrollbar-thin">
-                {/* Status, owner, Tickets */}
                 <div className="flex flex-col gap-3 border-b border-grey-100 p-5">
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Status">
@@ -241,7 +238,6 @@ export function LeadPanel() {
                   )}
                 </div>
 
-                {/* Details */}
                 <div className="flex flex-col gap-3 border-b border-grey-100 p-5">
                   <h3 className="font-heading text-sm font-semibold text-grey-800">Details</h3>
                   <div className="grid grid-cols-2 gap-3">
@@ -280,7 +276,6 @@ export function LeadPanel() {
                   </Field>
                 </div>
 
-                {/* Notes & history */}
                 <div className="flex flex-col gap-3 p-5">
                   <h3 className="font-heading text-sm font-semibold text-grey-800">Notes & history</h3>
                   <textarea value={noteText} onChange={(e) => setNote({ id: lead.id, text: e.target.value })}

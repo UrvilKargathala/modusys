@@ -7,10 +7,6 @@ import { deleteKey } from "@backend/server/s3";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-// DELETE ?side=checkIn|checkOut — remove ONE photo from a Photo Attendance
-// record the caller owns. Best-effort blob delete + DB null + audit.
-// Note: the checkIn photo is required by the schema (String, not String?),
-// so deleting it also removes the whole PhotoAttendanceRecord row.
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ recordId: string }> }) {
   const { user, employee } = await getCurrentEmployee();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -33,23 +29,17 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ recordId
   try {
     await deleteKey(photoKey);
   } catch {
-    /* keep going — DB must clear */
   }
   if (side === "checkOut") {
-    // Clear the legacy URL too, so no dead Blob address is left behind on this side.
     await prisma.photoAttendanceRecord.update({
       where: { id: recordId },
       data: { checkOutPhotoKey: null, checkOutPhotoUrl: null },
     });
   } else {
-    // Deleting the check-in photo — since the whole row exists ONLY because
-    // there's a check-in photo, drop the row entirely (and any checkOut photo
-    // that was tied to it — best-effort storage delete first).
     if (record.checkOutPhotoKey) {
       try {
         await deleteKey(record.checkOutPhotoKey);
       } catch {
-        /* ignore */
       }
     }
     await prisma.photoAttendanceRecord.delete({ where: { id: recordId } });

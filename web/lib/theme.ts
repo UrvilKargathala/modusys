@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { applyPalette, loadPalette } from "@/lib/palette";
 
-// Light / dark theme, kept per device. Dark puts the .dark class on <html> (colours in globals.css).
-// A saved Colour Palette only applies in light mode (its colours are light ones).
 import { THEME_KEY as KEY } from "@/lib/theme-boot";
 const EVENT = "modusys-theme-change";
 export type Theme = "light" | "dark";
@@ -26,7 +24,6 @@ export function setTheme(t: Theme) {
   try {
     window.localStorage.setItem(KEY, t);
   } catch {
-    /* only this visit */
   }
   applyTheme(t);
   window.dispatchEvent(new Event(EVENT));

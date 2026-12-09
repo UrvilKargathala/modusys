@@ -9,7 +9,6 @@ import { leadSourceKeys, leadWantKeys, type LeadSource } from "@shared/constants
 
 export const dynamic = "force-dynamic";
 
-// Leads board: every live lead (newest activity first).
 export async function GET() {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -21,8 +20,6 @@ export async function GET() {
   return NextResponse.json({ leads });
 }
 
-// Quick add (L4): a signed-in user records a call, WhatsApp, walk-in...
-// Goes through intakeLead, so the same number merges into the open lead.
 const QuickAdd = z
   .object({
     source: z.enum(leadSourceKeys as [string, ...string[]]),
@@ -54,9 +51,6 @@ export async function POST(req: Request) {
   return NextResponse.json({ lead, result: result.result }, { status: result.result === "created" ? 201 : 200 });
 }
 
-// L6: other tools (ad forms via Zapier, landing pages...) with an X-API-Key.
-// Same fields and the same intakeLead duplicate check; no user, no mergeIntoId.
-// Replies as the spec names them: 201 { ticket_id, result }, 400, 401, 429.
 async function apiKeyPost(req: Request) {
   const key = await verifyLeadApiKey(req.headers.get("x-api-key"));
   if (!key) {

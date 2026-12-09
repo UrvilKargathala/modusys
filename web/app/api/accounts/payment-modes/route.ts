@@ -7,7 +7,6 @@ import { ACCOUNTS_ROLES, isDuplicate } from "@backend/server/accounts-input";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Add a payment mode; it goes to the end of the list.
 export async function POST(req: Request) {
   const auth = await requireRole(ACCOUNTS_ROLES);
   if (auth.response) return auth.response;

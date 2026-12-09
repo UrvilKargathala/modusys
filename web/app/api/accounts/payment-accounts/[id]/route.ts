@@ -9,7 +9,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// Edit name / kind / opening balance, or deactivate. No delete: an account with entries must keep existing.
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireRole(ACCOUNTS_ROLES);
   if (auth.response) return auth.response;

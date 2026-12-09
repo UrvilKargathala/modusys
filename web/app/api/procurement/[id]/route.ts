@@ -6,7 +6,6 @@ import { PROCUREMENT_ROLES, serializeProcurement } from "@backend/server/procure
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Save procurement's edits (the whole copy).
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(PROCUREMENT_ROLES);
   if (auth.response) return auth.response;

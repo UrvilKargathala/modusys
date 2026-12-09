@@ -6,8 +6,6 @@ import { CHART, ChartTooltipCard, axisProps, gridProps } from "@/components/char
 
 export type LollipopDatum = { label: string; value: number };
 
-// Lollipop bars on real axes: ₹ scale on the left with dashed gridlines, months along the bottom. Each period is a
-// 2px stem with a dot; the peak (or hovered) one turns brand rose with its value in a dark pill above it.
 export function LollipopChart({ data, format, height = 280 }: { data: LollipopDatum[]; format: (n: number) => string; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(...data.map((d) => d.value), 0);

@@ -49,15 +49,9 @@ function duplicateAt<T extends { id: string }>(items: T[], id: string, makeId: (
   return next;
 }
 
-// Under a cabinet row, the group's arrow sits exactly under the cabinet's own arrow, and its title exactly under the cabinet type box.
-// Cabinet row (from the card's inner edge): 28px arrow button (centre 14px) + 8 gap + 64px "1.1. Type:" label (min-w-16) + 8 gap = 108px to the box.
-// Group header (no accent border here): its content starts 12px in and the 24px arrow button would centre at 24px, so the arrow gets -10px
-// (centre 14px), and the title, which would start 44px in (34px after the arrow moved), gets 74px to land on 108px.
 const ARROW_SHIFT = "-ml-2.5";
 const TITLE_INDENT = "ml-[74px]";
 
-// Open / closed of each bar and cabinet, remembered while the app is open: switching tabs (All Units, Carcass …) or folding a
-// unit unmounts them, and without this they would all come back closed. Keyed by cabinet id + bar.
 const openState = new Map<string, boolean>();
 function useRememberedCollapsed(key: string | undefined, initial: boolean) {
   const [collapsed, set] = useState(() => (key && openState.has(key) ? openState.get(key)! : initial));
@@ -70,13 +64,10 @@ function useRememberedCollapsed(key: string | undefined, initial: boolean) {
   return [collapsed, setCollapsed] as const;
 }
 
-// Tick boxes on a group's rows to delete several at once: one in the table header for every row, one per row, and a Delete button
-// on the group's bar while something is ticked. A line already on a Purchase Order can't be ticked (its row is locked).
 function useTickDelete<T extends { id: string }>(items: T[], onChange: (items: T[]) => void, noun: string, small: boolean) {
   const sent = useContext(SentLinesContext);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // The lines the open dialog will delete, kept as they were when it opened (its title must not change while it closes).
   const [doomed, setDoomed] = useState<string[]>([]);
   const free = items.filter((i) => !sent?.has(i.id)).map((i) => i.id);
   const live = free.filter((id) => ticked.has(id));
@@ -120,9 +111,6 @@ function useTickDelete<T extends { id: string }>(items: T[], onChange: (items: T
   };
 }
 
-// One accent per group so a scanning eye can immediately tell Carcass from
-// Shutter from Other Panel without reading the header.
-// Each colour can be changed in Templates > Colour Palette (--sec-* variables); the fallbacks are the built-in colours.
 const groupAccent = {
   primary: { border: "border-l-[color:var(--sec-carcass-edge,var(--primary))]", header: "bg-[var(--sec-carcass,#E0ECD4)]" },
   teal: { border: "border-l-[color:var(--sec-shutter-edge,var(--color-teal))]", header: "bg-[var(--sec-shutter,var(--color-teal-transparent))]" },
@@ -155,11 +143,8 @@ export function FurnitureGroup({
   addLabel: string;
   accent?: keyof typeof groupAccent;
   hideWhenEmpty?: boolean;
-  // Starts opened (the Shutter / Hardware filter views); otherwise a group starts closed.
   defaultOpen?: boolean;
-  // Under a cabinet row: the title starts exactly under the cabinet type box (see TITLE_INDENT).
   alignTitle?: boolean;
-  // Remembers this bar's open / closed across tab switches (see useRememberedCollapsed).
   stateKey?: string;
 }) {
   const furnitureItems = useFurniturePriceItems();
@@ -168,7 +153,6 @@ export function FurnitureGroup({
   const totalSqFt = groupSqFt(items, unit);
   const isViewMode = useSearchParams().get("mode") === "view";
   const [collapsed, setCollapsed] = useRememberedCollapsed(stateKey, !defaultOpen);
-  // Requirement Order only: the Panel Calculator on Other Panel (see PanelCalculatorContext).
   const PanelCalculator = useContext(PanelCalculatorContext);
   const [calcOpen, setCalcOpen] = useState(false);
   const tick = useTickDelete(items, onChange, label.toLowerCase(), !!alignTitle);
@@ -189,7 +173,6 @@ export function FurnitureGroup({
     <div className={cn("flex flex-col gap-2 rounded-lg bg-light-600", collapsed ? "p-0" : "p-3", !alignTitle && "border-l-4", !alignTitle && a.border)}>
       <div
         className={cn("flex cursor-pointer select-none items-center justify-between px-3", collapsed ? "" : "-mx-3 -mt-3", alignTitle ? "py-0.5" : "py-1", collapsed ? "rounded-md" : "rounded-t-md", a.header)}
-        // Anywhere on the bar opens / closes it; the buttons on the bar keep doing their own job.
         onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) setCollapsed((c) => !c); }}
       >
         <div className="flex items-center gap-2">
@@ -289,7 +272,6 @@ export function HardwareGroup({
 }: {
   items: UnitTypeHardware[];
   unit: { width: number; depth: number; height: number; qty: number };
-  // The unit's Unit Type hardware: its qty formulas for the Qty hover on rows filled before formulas were kept.
   typeHardware?: UnitTypeHardware[];
   onChange: (items: UnitTypeHardware[]) => void;
   hideWhenEmpty?: boolean;
@@ -320,7 +302,6 @@ export function HardwareGroup({
     <div className={cn("flex flex-col gap-2 rounded-lg bg-light-600", collapsed ? "p-0" : "p-3", !alignTitle && "border-l-4", !alignTitle && a.border)}>
       <div
         className={cn("flex cursor-pointer select-none items-center justify-between px-3", collapsed ? "" : "-mx-3 -mt-3", alignTitle ? "py-0.5" : "py-1", collapsed ? "rounded-md" : "rounded-t-md", a.header)}
-        // Anywhere on the bar opens / closes it; the buttons on the bar keep doing their own job.
         onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) setCollapsed((c) => !c); }}
       >
         <div className="flex items-center gap-2">
@@ -369,11 +350,9 @@ export function HardwareGroup({
   );
 }
 
-// Auto Populate: a cabinet type's carcass components, sized for the cabinet's carcass (its own W/D/H/Qty, else the unit's).
 export const autoPopulateComponents = (type: { components: FurnitureLineItem[] }, carcassUnit: { width: number; depth: number; height: number; qty: number }) =>
   type.components.map((c) => resolveLineItemDimensions({ ...c, id: `qli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }, carcassUnit));
 
-// compact: the smaller trigger used in table rows (the Carcass tab).
 export function CabinetTypeSelect({ value, onChange, compact = false }: { value: string; onChange: (id: string) => void; compact?: boolean }) {
   const cabinetTypes = useCabinetTypes();
   const [open, setOpen] = useState(false);
@@ -441,7 +420,6 @@ export function QuoteCabinetGroup({
   const [collapsed, setCollapsed] = useRememberedCollapsed(`${cabinet.id}:cabinet`, isViewMode);
   const cabinetTypes = useCabinetTypes();
   const selectedCabinetType = cabinetTypes.find((c) => c.id === cabinet.cabinetTypeId);
-  // The unit's Unit Type: its Shutter / Other Panel / Hardware formulas for the formula hover (Carcass uses the cabinet type's).
   const unitType = useUnitTypes().find((u) => u.id === unit.unitTypeId);
   const carcassUnit = carcassUnitFor(cabinet, unit);
 
@@ -554,7 +532,6 @@ export function QuoteCabinetGroup({
 
       {!collapsed && (
         <>
-          {/* No Carcass bar until a cabinet type is picked and it has components (Auto Populate or + Carcass adds them). */}
           {selectedCabinetType && cabinet.components.length > 0 && (
           <CabinetFormulasContext.Provider value={cabinetFormulas(selectedCabinetType.components)}>
           <FurnitureGroup

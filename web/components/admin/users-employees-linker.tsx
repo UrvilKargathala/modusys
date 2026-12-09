@@ -167,7 +167,6 @@ export function UsersEmployeesLinker() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Summary chips double as filters */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {chips.map((c) => (
           <button
@@ -221,7 +220,6 @@ export function UsersEmployeesLinker() {
               const state = stateOf(u);
               const suggestId = data.suggestions[u.id];
               const value = u.employeeId ?? suggestId ?? NONE;
-              // This user's own employee + every employee nobody else has.
               const options = data.employees.filter((e) => !linkedEmpIds.has(e.id) || e.id === u.employeeId);
               return (
                 <tr key={u.id} className="hover:bg-light-600/50">
@@ -292,7 +290,6 @@ export function UsersEmployeesLinker() {
         </table>
       </div>
 
-      {/* Employees nobody logs in as (e.g. factory staff) — collapsed by default */}
       <div className="rounded-lg border border-grey-100 bg-card">
         <button
           type="button"

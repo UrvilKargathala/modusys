@@ -13,9 +13,6 @@ function serialize(row: {
     id: row.id,
     userId: row.userId,
     type: row.type,
-    // The client shape has always used relatedTaskId as a required string
-    // (never nullable) — keep that behaviour with "" as the "no linked task"
-    // sentinel so no consumer has to null-check.
     relatedTaskId: row.relatedTaskId ?? "",
     message: row.message,
     read: row.read,

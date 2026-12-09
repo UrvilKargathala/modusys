@@ -1,8 +1,3 @@
-// Minimal RFC4180-ish CSV — handles quoted fields with embedded commas,
-// quotes, and newlines, which is all Excel/Sheets/Numbers ever actually
-// produce. Not a full spec implementation, just enough for round-tripping
-// the price-list exports this app generates itself.
-
 export function toCsv(rows: string[][]): string {
   return rows.map((row) => row.map(escapeCell).join(",")).join("\r\n");
 }
@@ -65,7 +60,6 @@ export function parseCsv(text: string): string[][] {
     cell += ch;
     i += 1;
   }
-  // Last cell/row (files not always newline-terminated).
   if (cell.length > 0 || row.length > 0) {
     row.push(cell);
     rows.push(row);

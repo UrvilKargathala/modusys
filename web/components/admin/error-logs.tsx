@@ -41,16 +41,14 @@ type Status = "open" | "resolved" | "all";
 const STATUS_LABELS: Record<Status, string> = { open: "Open", resolved: "Resolved", all: "All errors" };
 const fullDate = (iso: string) => new Date(iso).toLocaleString("en-IN");
 
-// Admin → Logs → Errors: everything report-error.ts saved, one row per distinct error.
 export function ErrorLogs() {
   const [rows, setRows] = useState<ErrorGroup[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<Status>("open");
   const [reloadTick, setReloadTick] = useState(0);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null); // why the list could not load
+  const [failed, setFailed] = useState<string | null>(null);
   const [openFp, setOpenFp] = useState<string | null>(null);
-  // Keyed by the error it was loaded for, so a slow answer can never show under another row.
   const [detail, setDetail] = useState<{ fp: string; rows: ErrorOccurrence[] | null } | null>(null);
 
   const query = useMemo(() => {
@@ -61,7 +59,7 @@ export function ErrorLogs() {
   const loading = loadedFor !== query;
 
   useEffect(() => {
-    let stale = false; // a newer search started: drop this answer
+    let stale = false;
     fetch(`/api/error-logs?${query.split("#")[0]}`)
       .then(async (res) => {
         if (stale) return;
@@ -98,7 +96,6 @@ export function ErrorLogs() {
     }
   };
 
-  // undefined: still loading; null: failed; array: loaded.
   const openRows = detail && detail.fp === openFp ? detail.rows : undefined;
   const latest = openRows?.[0];
 

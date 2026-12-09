@@ -8,8 +8,6 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { toCsv, type ReportTable } from "@shared/leads-reports";
 import { fetchLeadReports } from "@/lib/store/leads-store";
 
-// L7 Reports (docs/LEADS_PLAN.md): three tables from the lead history, IST,
-// each with its own CSV download. Counts start on the Leads go-live day.
 const FILES = ["leads-by-source-weekly", "studio-visits-monthly", "leads-funnel-monthly"];
 
 function download(t: ReportTable, name: string) {

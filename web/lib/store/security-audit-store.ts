@@ -6,7 +6,7 @@ export type SecurityAuditEvent = {
   id: string;
   action: string;
   message: string;
-  createdAt: string; // ISO date
+  createdAt: string;
 };
 
 const EMPTY: SecurityAuditEvent[] = [];
@@ -22,11 +22,9 @@ function emit() {
 async function refetch() {
   try {
     const res = await fetch("/api/security-audit", { cache: "no-store" });
-    // 403 for non-super-admins is expected — just show nothing.
     events = res.ok ? ((await res.json()) as SecurityAuditEvent[]) : EMPTY;
     emit();
   } catch {
-    // offline / transient — keep whatever's in memory
   }
 }
 

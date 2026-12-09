@@ -6,7 +6,6 @@ import { employeeData, employeeSchema } from "@shared/employee-schema";
 
 export const dynamic = "force-dynamic";
 
-// PATCH: a super admin edits an employee's details, schedule or rate. Finalized payroll months keep their frozen rate.
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

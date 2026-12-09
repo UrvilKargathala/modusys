@@ -26,12 +26,10 @@ export function AttendanceHealthBanner() {
       const j = (await r.json()) as Health;
       setHealth(j);
     } catch {
-      // silent — a missing/unreachable endpoint just leaves the banner hidden
     }
   }, []);
 
   useEffect(() => {
-    // ponytail: session-only dismiss with a 1h TTL — new tab/session shows again.
     const raw = sessionStorage.getItem(DISMISS_KEY);
     if (raw && Date.now() - Number(raw) < 3_600_000) setDismissed(true);
     load();

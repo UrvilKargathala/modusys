@@ -8,8 +8,6 @@ import { cutListRows, psLabel } from "@/lib/purchase-order-export";
 import { usePurchaseOrders, purchaseOrdersStore } from "@/lib/store/purchase-orders-store";
 import { useAllVendors } from "@/lib/store/vendors-store";
 
-// Box stickers for one Transport row of a Proforma Invoice: one sticker per packing box (1 of N ... N of N), each on its own label page
-// with the packing slip number, dealer, transport / LR number and what is packed in that box. Prints like the PDFs.
 export default function BoxStickersPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const tr = Number(useSearchParams().get("tr")) || 0;
@@ -17,7 +15,6 @@ export default function BoxStickersPage({ params }: { params: Promise<{ id: stri
   const vendors = useAllVendors();
   const vendor = vendors.find((v) => v.id === po?.vendorId);
 
-  // Contents per box number: the pieces ticked in this transport, grouped by row.
   const { boxes, total } = useMemo(() => {
     const boxes = new Map<number, Map<string, { cells: (string | number)[]; n: number }>>();
     if (!po) return { boxes, total: 0 };
@@ -73,7 +70,6 @@ export default function BoxStickersPage({ params }: { params: Promise<{ id: stri
           const items = [...(boxes.get(k)?.values() ?? [])];
           return (
             <section key={k} className="sticker flex w-[198mm] flex-col gap-2 rounded-md border border-grey-300 p-4 text-black">
-              {/* One horizontal line: company, PS number, PI number, dealer, box number. */}
               <div className="flex items-center justify-between gap-6 border-b border-black pb-2">
                 <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-x-4 whitespace-nowrap">
                   <span className="shrink-0 po-num text-[15px] font-bold"><Nums>{psLabel(po.poNumber, tr)}</Nums></span>

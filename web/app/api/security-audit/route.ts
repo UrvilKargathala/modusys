@@ -20,8 +20,6 @@ function describe(action: string, actorName: string, targetName: string | null) 
   }
 }
 
-// Super-admin-only — surfaces the last 20 security-relevant actions on the
-// Users page ("Recent security actions").
 export async function GET() {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

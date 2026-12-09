@@ -9,9 +9,6 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import type { FurniturePriceItem } from "@shared/mock/pricing-list";
 import { cn } from "@/lib/utils";
 
-// Searchable picker over the Furniture Price List's Variant IDs. Picking one
-// hands back the whole price row so the caller can fill Thickness / Raw
-// Material / Internal / External from it in one go.
 export function VariantIdSelect({
   selectedId,
   onSelect,
@@ -36,7 +33,6 @@ export function VariantIdSelect({
   const items = allItems.filter((i) => !i.deleted && i.variantId).sort((a, b) => a.variantId.localeCompare(b.variantId));
   const selected = items.find((i) => i.id === selectedId);
   const q = query.trim().toLowerCase();
-  // Search the Variant ID first; only when no Variant ID has the text, look in the description (thickness, material, colours).
   const byId = q ? items.filter((i) => i.variantId.toLowerCase().includes(q)) : items;
   const results = q && !byId.length ? items.filter((i) => describe(i).toLowerCase().includes(q)) : byId;
 

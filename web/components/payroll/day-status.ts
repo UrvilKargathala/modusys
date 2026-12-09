@@ -1,6 +1,5 @@
 import type { PayrollDay } from "@shared/payroll";
 
-// Label and badge colours for one payroll day, the same on the employee report and the attendance calendar.
 export const statusOf = (d: PayrollDay): [string, string] =>
   d.status === "PRESENT" ? ["Present", "bg-success-transparent text-success"]
   : d.status === "IN_PROGRESS" ? ["In progress", "bg-info-transparent text-info"]

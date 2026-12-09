@@ -13,7 +13,6 @@ import { formatInr } from "@/lib/format";
 import { statusConfig, type StatusKey } from "@shared/status";
 import { cn } from "@/lib/utils";
 
-// "just now", "12 min ago", "3 h ago", then the date (DD Mon) after a week.
 function timeAgo(d: string) {
   if (!d) return "—";
   const t = new Date(d).getTime();
@@ -56,7 +55,6 @@ export function RecentQuotesPanel() {
       icon={FileStack}
       title={
         <span className="inline-flex items-center gap-2">
-          {/* A live list: the dot pulses. */}
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success/60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
@@ -75,7 +73,6 @@ export function RecentQuotesPanel() {
               return (
                 <li key={q.id} className="rise-in -mx-2 rounded-lg px-2 transition-colors hover:bg-light-600" style={{ animationDelay: `${i * 60}ms` }}>
                   <Link href={`/quotes/new?id=${q.id}&mode=view`} className="flex items-center gap-3 py-2.5">
-                    {/* Status chip first, like a status code. */}
                     <span className={cn("inline-flex w-[92px] shrink-0 justify-center truncate rounded-full px-2 py-1 text-[10px] font-semibold", cfg.bg, cfg.color)}>
                       {cfg.label}
                     </span>

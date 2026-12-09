@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
-// "Change this cabinet?" question for the fields on a cabinet card / block. ask() runs the change at once when there is nothing to
-// replace; otherwise it only runs after Continue, and Cancel leaves everything as it was.
 export function useConfirmChange(subject: "cabinet" | "row" = "cabinet") {
   const [pending, setPending] = useState<{ label: string; run: () => void } | null>(null);
   const ask = (label: string, replacing: boolean, run: () => void) => (replacing ? setPending({ label, run }) : run());

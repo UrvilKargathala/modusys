@@ -2,9 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-// Tiny green/red pulse next to the Attendance nav trigger. Super-admin only
-// (the health endpoint returns 403 otherwise; we just render nothing then).
-// Shows no dot outside working hours so the nav stays quiet at night.
 export function AttendanceHealthDot() {
   const [state, setState] = useState<"healthy" | "unhealthy" | null>(null);
 
@@ -19,10 +16,6 @@ export function AttendanceHealthDot() {
         }
         const j = await r.json();
         if (cancelled) return;
-        // The endpoint itself already suppresses "unhealthy" outside working
-        // hours (returns isHealthy=true), so we only need to render for the
-        // unhealthy case if we want the amber/red dot. Show a subtle green
-        // dot during working hours to signal "you're being watched".
         setState(j.isHealthy ? "healthy" : "unhealthy");
       } catch {
         if (!cancelled) setState(null);

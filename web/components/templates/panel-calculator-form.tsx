@@ -23,8 +23,6 @@ import { FurnitureGroup, blankLineItem } from "@/components/quotes/create/quote-
 
 type ResultRow = { id: string; label: string; thickness: number; width: number; height: number; qty: number };
 
-// Panel formulas are authored with L for Length (W/L/H); evaluateFormula's
-// own allow-list is W/D/H, so L is swapped for D right before evaluating.
 const toEvalFormula = (formula: string) => formula.replace(/l/gi, "D");
 const formulaPattern = /^[\d\s+\-*/().WLHwlh]+$/;
 
@@ -48,31 +46,21 @@ function computeResults(panels: PanelFormula[], width: number, length: number, h
   }));
 }
 
-// onAdd: opened from somewhere else (a Requirement Order unit's Other Panel): Calculate hands the rows to it instead of this
-// page's own Other Panel table, which isn't shown then.
 export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineItem[]) => void } = {}) {
   const specs = usePanelCalcSpecs();
   const componentItems = useMaterialItems("furniture-component");
 
-  // No Brand here: specs are picked by Product (a spec's saved brand, if any, isn't asked for).
   const products = useMemo(() => [...new Set(specs.map((s) => s.product))].sort(), [specs]);
   const [product, setProduct] = useState("");
 
   const [width, setWidth] = useState<number | "">("");
-  // Runner Length is typed like Clear Width and optional: left empty it counts as 0, matching a spec saved without it.
-  // There's no Height field any more: H counts as 0.
   const [length, setLength] = useState<number | "">("");
   const L = length === "" ? 0 : length;
   const H = 0;
 
-  // The Other Panel table (the quote's): each Calculate adds the spec's panels as rows, cut size filled in, for materials and
-  // pricing to be picked like in a quote. Kept in this browser (switching tabs, leaving or reloading keeps it); only Clear Data
-  // empties it.
   const [tableRows, setTableRows] = useLocalStorage<FurnitureLineItem[]>(PANEL_CALCULATOR_ROWS_KEY, []);
-  // Qty: multiplies each panel's own qty from the spec (empty or below 1 counts as 1).
   const [qty, setQty] = useState<number | "">(1);
   const Q = qty === "" || qty < 1 ? 1 : qty;
-  // Clear Data empties only the Other Panel table; Undo puts the rows back.
   const clearTable = () => {
     const before = tableRows;
     setTableRows([]);
@@ -81,7 +69,6 @@ export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineIt
       action: { label: "Undo", onClick: () => setTableRows(before) },
     });
   };
-  // Save: the table as the next ticket (shared, numbered by the server, latest 5 kept). The table stays as it is.
   const tickets = usePanelCalcTickets();
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<{ kind: "open" | "delete"; ticket: PanelCalcTicket } | null>(null);
@@ -104,7 +91,6 @@ export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineIt
   const sqftOf = (rows: FurnitureLineItem[]) =>
     rows.reduce((sum, r) => sum + panelSqft(sizeOf(r.widthFormula), sizeOf(r.heightFormula), Math.max(1, r.qty || 1)), 0);
 
-  // The spec's thickness (mm) as a Material Library Thickness entry ("16mm"); added to that list when it isn't there yet.
   const thicknessIdFor = (mm: number) => {
     if (!(mm > 0)) return "";
     const hit = materialSpecStore.getSnapshot().find((t) => t.category === "thickness" && !t.deleted && parseFloat(t.name) === mm);
@@ -124,9 +110,6 @@ export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineIt
     toastStore.show(`Added ${rows.length} panel${rows.length === 1 ? "" : "s"} (Qty ${Q}) to ${onAdd ? "this Other Panel" : "the table"}`, "success");
   };
 
-  // Nothing computes until Calculate is clicked — typing dimensions doesn't
-  // auto-search, and the "no spec found" build-your-own panels below only
-  // appears after a real search comes back empty.
   const [searched, setSearched] = useState(false);
   const [matchedSpec, setMatchedSpec] = useState<(typeof specs)[number] | null>(null);
   const [draftPanels, setDraftPanels] = useState<PanelFormula[]>([]);

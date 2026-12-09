@@ -16,9 +16,6 @@ export function DetailsMediaSection({
   customer: Customer;
   expanded: boolean;
   onCollapse: () => void;
-  // True in the details-only View (no activity feed below competing for
-  // space) — fills the remaining panel height instead of capping at 45vh,
-  // and hides the collapse chevron since there's nothing else to reveal.
   fill?: boolean;
 }) {
   const [tab, setTab] = useState<"details" | "media">("details");

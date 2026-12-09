@@ -9,8 +9,6 @@ export const dynamic = "force-dynamic";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const STEPS: TrendGranularity[] = ["day", "month", "year"];
 
-// Phone owner dashboard (read-only). Super admin only, like the web Dashboard.
-// ?from=YYYY-MM-DD&to=YYYY-MM-DD (the web's From / To; default the last 6 months) &granularity=day|month|year (Quote trends).
 export async function GET(req: Request) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

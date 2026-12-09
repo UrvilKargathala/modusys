@@ -14,9 +14,6 @@ import { fullName, partnerFullName } from "@shared/mock/architects";
 import { getCurrentUser } from "@/lib/session";
 import { toastStore } from "@/lib/store/toast-store";
 
-// Lighter-weight than the Customer Detail Sidebar (no chat/media — an
-// architect's record is just contact details + the business they've
-// referred), but same Sheet pattern, header layout, and role gating.
 export function ArchitectPanel() {
   const architectId = useOpenArchitectId();
   const architects = useArchitects();

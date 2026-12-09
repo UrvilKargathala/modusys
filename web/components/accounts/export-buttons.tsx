@@ -7,7 +7,6 @@ import { useQuoteTemplateSettings } from "@/lib/store/quote-template-store";
 import { downloadReportExcel, printReport, type ReportDoc } from "@/lib/accounts-print";
 import { toastStore } from "@/lib/store/toast-store";
 
-// Excel and PDF of exactly what the page shows, under the company letterhead from Templates > Quote Template > Branding.
 export function ExportButtons(doc: ReportDoc) {
   const { branding } = useQuoteTemplateSettings();
   const [busy, setBusy] = useState(false);

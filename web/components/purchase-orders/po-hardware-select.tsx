@@ -11,9 +11,6 @@ import type { PurchaseOrderLine } from "@shared/purchase-order";
 type Field = "brand" | "category" | "description" | "articleNo";
 const norm = (s: string) => s.trim().toLowerCase();
 
-// Hardware row cell picked from the Hardware Price List. Brand / Category pick just that value (and narrow the
-// other lists). Description / Article No pick a whole item: brand, category, unit, MRP and discount come with it.
-// line: any row with these four fields (a PO hardware line, or hardware added on a Work Order).
 export function PoHardwareSelect({ field, line, onChange }: { field: Field; line: Pick<PurchaseOrderLine, Field>; onChange: (fields: Partial<PurchaseOrderLine>) => void }) {
   const hardware = useHardwarePriceItems();
   const materials = useSyncExternalStore(materialSpecStore.subscribe, materialSpecStore.getSnapshot, materialSpecStore.getServerSnapshot);
@@ -27,7 +24,6 @@ export function PoHardwareSelect({ field, line, onChange }: { field: Field; line
       .map((h) => ({ h, brand: name.get(h.brandId) ?? "", category: name.get(h.categoryId) ?? "", unit: name.get(h.unitId) ?? "" }));
   }, [hardware, materials]);
 
-  // Narrow by the brand / category already on the row (not by the field being picked).
   const scoped = items.filter(
     (i) => (field === "brand" || !line.brand || norm(i.brand) === norm(line.brand)) && (field === "category" || !line.category || norm(i.category) === norm(line.category))
   );
@@ -42,8 +38,6 @@ export function PoHardwareSelect({ field, line, onChange }: { field: Field; line
       const { h, brand, category, unit } = o.item;
       onChange({ brand, category, unit, description: h.description, articleNo: h.articleNo, rate: h.mrp, discountPct: h.discountPct });
     } else {
-      // Brand / Category: the row keeps one combination from the Hardware Price List. If the item already on the row has this value
-      // nothing else changes; otherwise the whole row moves to a list item with it (same other brand / category if there is one).
       const f = field as "brand" | "category";
       const other = f === "brand" ? "category" : "brand";
       const current = items.find((i) => norm(i.h.description) === norm(line.description) && norm(i.h.articleNo) === norm(line.articleNo));

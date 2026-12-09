@@ -9,8 +9,6 @@ export const dynamic = "force-dynamic";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-// GET /api/mobile/attendance/payroll?month=YYYY-MM → the website's Payroll page for one month (super admin): each employee's
-// summary (finalized months read back frozen), the totals, and whether the month can be finalized yet. Same engine.
 export async function GET(req: Request) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

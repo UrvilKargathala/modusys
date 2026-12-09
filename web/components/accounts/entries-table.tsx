@@ -19,7 +19,6 @@ export const TYPE_BADGE: Record<string, string> = {
 export const TH = "whitespace-nowrap px-3 py-2";
 export const TD = "px-3 py-2";
 
-// Entries with edit / cancel. Cancelled ones stay on the list, struck through, and are left out of the totals.
 export function EntriesTable({ rows, actions = true, empty = "No entries for these filters." }: { rows: EntryRow[]; actions?: boolean; empty?: string }) {
   const router = useRouter();
   const posted = rows.filter((r) => r.status === "posted");

@@ -5,9 +5,6 @@ import type { PurchaseFurniturePriceItem } from "@shared/mock/pricing-list";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
 
-// Purchase Furniture Price List, backed by /api/pricing/purchase-furniture
-// (bulk-PUT persistence, same as the selling list). Starts empty — there is no
-// seed data for purchase rates.
 const EMPTY: PurchaseFurniturePriceItem[] = [];
 let items: PurchaseFurniturePriceItem[] = EMPTY;
 let hydrated = false;
@@ -31,7 +28,6 @@ function load() {
   });
 }
 
-// Re-fetched whenever the tab regains focus, so a price added in another tab (e.g. Templates) reaches an open PO.
 function ensureHydrated() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
@@ -62,7 +58,6 @@ export const purchaseFurnitureStore = {
   },
   create(input: NewPurchaseFurnitureInput) {
     ensureHydrated();
-    // Duplicate action can hand in an ID that's already used — suffix it (-2, -3…) instead of failing.
     const variantId = makeUniqueVariantId(input.variantId, purchaseFurnitureStore.takenVariantIds());
     const created: PurchaseFurniturePriceItem = { ...input, variantId, id: `pfp-new-${Date.now()}-${++idCounter}`, createdAt: new Date().toISOString() };
     items = [...items, created];

@@ -1,5 +1,3 @@
-// A flow from one source node on the left to several targets on the right: curved bands, thicker for a
-// bigger share, with a moving dotted line on each. Built for a dark card (white text).
 export type FlowTarget = { label: string; value: number; sub?: string; color: string };
 
 export function FlowChart({ source, sourceSub, targets }: { source: string; sourceSub?: string; targets: FlowTarget[] }) {
@@ -7,8 +5,8 @@ export function FlowChart({ source, sourceSub, targets }: { source: string; sour
   const rowH = 46;
   const h = Math.max(150, targets.length * rowH);
   const srcY = h / 2;
-  const x0 = 128; // right edge of the source node
-  const x1 = 250; // left edge of the targets
+  const x0 = 128;
+  const x1 = 250;
   return (
     <div className="relative w-full" style={{ height: h }}>
       <svg viewBox={`0 0 ${x1 + 2} ${h}`} preserveAspectRatio="none" className="absolute inset-y-0 left-0 h-full" style={{ width: `${((x1 + 2) / 420) * 100}%` }} aria-hidden>

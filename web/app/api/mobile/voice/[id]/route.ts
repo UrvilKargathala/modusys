@@ -8,9 +8,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// GET /api/mobile/voice/:messageId → { url } — a 2-minute link to play a chat voice note on the phone. The phone's
-// audio player can't send the Bearer header (iOS drops it), so it plays this short-lived storage link instead.
-// Same access as /api/files/msg_<id>: any signed-in user.
 export async function GET(_req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

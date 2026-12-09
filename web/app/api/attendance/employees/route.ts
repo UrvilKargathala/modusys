@@ -6,7 +6,6 @@ import { employeeData, employeeSchema } from "@shared/employee-schema";
 
 export const dynamic = "force-dynamic";
 
-// POST: a super admin adds an employee with their schedule and hourly rate. The employee ID must be unique.
 export async function POST(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

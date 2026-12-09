@@ -2,9 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-// Live-computed notifications (stale quotes, new leads…) aren't DB rows, so
-// their read state is kept per user in this browser's localStorage.
-// ponytail: per-device only, move to a DB table if read state must follow the user across devices.
 const key = (userId: string) => `modusys.readVirtualNotifications.${userId}`;
 const EMPTY: ReadonlySet<string> = new Set();
 const cache = new Map<string, ReadonlySet<string>>();

@@ -6,29 +6,16 @@ import type { CabinetType } from "@shared/mock/cabinet-type";
 import { carcassUnitFor, evaluateFormula, unitQtyFactor } from "@/lib/quote-pricing";
 import { panelSqft, type PoCabinet, type PoGroup, type PoMaterial, type PurchaseOrderLine } from "@shared/purchase-order";
 
-// sourceId: the quote / Requirement Order line it was built from (only buildPoFromQuote sets it; it is not saved on the line).
 export type PoLineDraft = Omit<PurchaseOrderLine, "id"> & { sourceId?: string };
 
 type Ctx = { materials: MaterialItem[]; unitTypes: UnitType[]; hardwareItems: HardwarePriceItem[] };
 
-// Auto-populated lines already hold the unit's Qty, so it counts once (see unitQtyFactor).
 const unitQty = (u: { qty: number; autoPopulated?: boolean }) => unitQtyFactor(u);
 
-// Snapshot of a quote's cut-list as PO lines (one row per panel, grouped
-// A Carcass / B Shutter / C Other Panel / D Hardware). Each row already holds
-// mm dimensions baked from the formulas. Row qty is multiplied by the unit's qty
-// (same as the quote's own totals: unitTotal/unitSqFt scale by unit qty), so a
-// PO always agrees with the quote. Rate is left at 0 — typed manually.
-// srNo = running cabinet number in quote order; the Design column starts blank (typed by hand,
-// not copied from the quote's unit codes). Each cabinet's name and W/D/H are
-// kept in material.cabinets (keyed by srNo) so the PO can show a header per cabinet
-// like the quote does. Purchase internal/external finishes start blank — they are
-// picked from the Purchase Material Library, not copied from the quote's sales colours.
 export function buildPoFromQuote(quote: Quote, { materials, unitTypes, hardwareItems }: Ctx): { material: PoMaterial; lines: PoLineDraft[] } {
   const name = (id?: string) => (id ? materials.find((m) => m.id === id)?.name ?? "" : "");
   const thickness = (id?: string) => parseFloat(name(id)) || 0;
 
-  // Per-cabinet sr no, in quote order.
   const cabinets: { cabinet: QuoteCabinet; unit: Quote["units"][number]; srNo: number }[] = [];
   let sr = 0;
   for (const unit of quote.units) for (const cabinet of unit.cabinets) cabinets.push({ cabinet, unit, srNo: ++sr });
@@ -39,7 +26,7 @@ export function buildPoFromQuote(quote: Quote, { materials, unitTypes, hardwareI
     const qty = item.qty * unitQty(c.unit);
     const width = Math.round(evaluateFormula(item.widthFormula, vars));
     const height = Math.round(evaluateFormula(item.heightFormula, vars));
-    if (!width || !height) return; // an empty row has nothing to cut
+    if (!width || !height) return;
     lines.push({
       sourceId: item.id,
       group,
@@ -129,11 +116,6 @@ export function buildPoFromQuote(quote: Quote, { materials, unitTypes, hardwareI
   return { material, lines };
 }
 
-// Cabinet-level Auto Populate: recalculate the sizes of this cabinet's EXISTING carcass rows for the cabinet's
-// current W/D/H/Qty, using the cabinet type's width/height formulas (the quote's rule). Each row is matched to a
-// cabinet-type component by name (nth occurrence). Rows are never added or removed — a component the PO doesn't
-// have is not added, and a row with no matching component keeps its size — and everything typed on a row
-// (rate, remarks, finishes, material, thickness) is kept; only width, height, qty and sq.ft change.
 export function recalcCarcass({
   cabinetType,
   cabinet,
@@ -142,7 +124,7 @@ export function recalcCarcass({
 }: {
   cabinetType: CabinetType;
   cabinet: PoCabinet;
-  lines: PurchaseOrderLine[]; // this cabinet's carcass rows
+  lines: PurchaseOrderLine[];
   materials: MaterialItem[];
 }): { lines: PurchaseOrderLine[]; recalculated: number } {
   const name = (id?: string) => (id ? materials.find((m) => m.id === id)?.name ?? "" : "");
@@ -164,8 +146,6 @@ export function recalcCarcass({
   return { lines: out, recalculated };
 }
 
-// Older POs were saved before each cabinet remembered its cabinet type and unit qty (needed by Auto Populate).
-// Cabinet numbers follow the quote's order, so they can be read back from the quote.
 export function quoteCabinetInfo(quote: Quote): Map<number, { cabinetTypeId: string; unitQty: number }> {
   const out = new Map<number, { cabinetTypeId: string; unitQty: number }>();
   let sr = 0;
@@ -173,8 +153,6 @@ export function quoteCabinetInfo(quote: Quote): Map<number, { cabinetTypeId: str
   return out;
 }
 
-// Carcass rows for a cabinet that has none yet (a cabinet added by hand): one row per component of its cabinet type,
-// sized from the cabinet's W / D / H and qty. Same formulas as the quote and as recalcCarcass.
 export function buildCarcassFromType({
   cabinetType,
   cabinet,

@@ -13,8 +13,6 @@ import { leadPanelStore, leadsStore, useLeads } from "@/lib/store/leads-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";
 
-// L4 Quick add (docs/LEADS_PLAN.md): one phone-first screen for calls,
-// WhatsApp, walk-ins... Target: saved in under 30 seconds.
 const QUICK_SOURCES = ["phone-call", "whatsapp", "instagram", "google-profile", "walk-in", "other"];
 
 const chip = (on: boolean) =>
@@ -37,7 +35,6 @@ export default function QuickAddLeadPage() {
   const [error, setError] = useState("");
 
   const key = leadPhoneKey(phone);
-  // Same number already open: saving adds a repeat contact to it.
   const existing = useMemo(
     () => (key ? leads.find((l) => l.phoneKey === key && l.status !== "lost") : undefined),
     [leads, key],

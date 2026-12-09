@@ -7,8 +7,6 @@ export const dynamic = "force-dynamic";
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// PATCH { recordId, editCheckIn?, editCheckOut? } (each "HH:MM" in IST, or "" / null to go back to the real time):
-// the times Payroll counts for one day. The real check-in/out are never changed. Locked once that month is finalized.
 export async function PATCH(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

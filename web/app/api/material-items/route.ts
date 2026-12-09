@@ -17,11 +17,6 @@ export async function GET() {
   })));
 }
 
-// requireUser (not requireRole) — Material Library has inline "+ Add new"
-// escape hatches reachable from quote-building by any signed-in user, not
-// just admins (MaterialReferenceSelect's whole point is not gating quote
-// creation on someone else having set up the library first).
-// Bulk id-preserving replace (last-write-wins). Body: MaterialItem[].
 export async function PUT(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

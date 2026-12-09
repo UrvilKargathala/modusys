@@ -47,30 +47,21 @@ export function KanbanBoard({
     return map;
   }, [customers]);
 
-  // Super-admin-added custom stages appear as their own trailing column
-  // group. Baseline stages keep their existing clustered layout.
   const customStages = useCustomPipelineStages();
   const customGroup = useMemo<PipelineStage[]>(
     () =>
       customStages
         .filter((s) => !s.retired)
-        // Custom stage keys are runtime strings; cast to satisfy the
-        // hardcoded-union PipelineStage type until v2 widens it.
         .map((s) => ({ key: s.key as PipelineStageKey, label: s.label, color: s.color as PipelineStage["color"] })),
     [customStages]
   );
 
-  // A stage filter overrides clustering entirely — the user asked to see
-  // only that one stage, not the cluster it happens to belong to.
   const filteredStage =
     stageFilter !== "all"
       ? pipelineStages.find((s) => s.key === stageFilter)
         ?? customGroup.find((s) => s.key === stageFilter)
       : null;
 
-  // All stages always visible — the "Show closed stages" checkbox used to
-  // hide Site Completed / Cancel Order, but the team wants the full board
-  // by default so no lead ever disappears.
   const visibleGroups = filteredStage
     ? []
     : customGroup.length > 0
@@ -125,16 +116,6 @@ export function KanbanBoard({
       )}
 
       <DndContext id="pipeline-kanban" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        {/* Horizontal scroll is scoped to this row, not <main> — letting it
-            live on <main> (as before) stretched the page's shared flex-col
-            wrapper to the board's full width, dragging the KPI cards/toolbar/
-            page header off-screen (and out of view entirely) the moment you
-            scrolled right to reach a later column. Each column's sticky
-            header now pins relative to this row instead of the whole page;
-            since the row's height auto-fits its tallest column (never
-            actually scrolls vertically), that's a no-op rather than a
-            regression — it simply never had vertical overflow to stick
-            against in the first place. */}
         <div className="flex gap-3 overflow-x-auto scrollbar-thin pb-2">
           {filteredStage && (
             <KanbanColumn

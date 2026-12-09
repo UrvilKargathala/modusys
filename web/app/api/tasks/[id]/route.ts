@@ -36,8 +36,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const auth = await requireUser();
   if (auth.response) return auth.response;
   const role = effectiveRole(auth.user.role);
-  // Only super-admin can edit anyone's tasks. Admin and staff can only
-  // toggle the status of tasks assigned to them.
   const canEditAny = role === "super-admin";
 
   const { id } = await params;
@@ -47,8 +45,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const b = await req.json().catch(() => null);
   if (!b) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
 
-  // Staff can only touch tasks assigned to them, and only the status flag —
-  // enforcing that at the query layer, not just hiding UI buttons.
   if (!canEditAny) {
     if (existing.assigneeId !== auth.user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -70,8 +66,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data.linkedCustomerId = typeof b.linkedCustomerId === "string" && b.linkedCustomerId ? b.linkedCustomerId : null;
   }
 
-  // Accept either { status: "pending"|"completed" } or { completed: boolean }
-  // so the existing client toggleComplete() call works verbatim.
   let nextStatus: string | undefined;
   if (b.status === "pending" || b.status === "completed") nextStatus = b.status;
   else if (typeof b.completed === "boolean") nextStatus = b.completed ? "completed" : "pending";
@@ -82,8 +76,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const row = await prisma.task.update({ where: { id }, data });
 
-  // Notify the creator when the assignee (someone else) marks it complete —
-  // skip when they're the same person or the status didn't change.
   if (nextStatus === "completed" && existing.createdById !== existing.assigneeId) {
     const n = await prisma.notification.create({
       data: {

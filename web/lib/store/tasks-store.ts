@@ -4,16 +4,11 @@ import { useSyncExternalStore } from "react";
 import type { TaskPriority } from "@shared/constants/priority";
 import type { RoleKey } from "@shared/constants/roles";
 
-// Same shape as before so the CRM Tasks tab, dashboard Upcoming Tasks panel,
-// task-row/panel/dialog don't need any prop changes — the store is the swap
-// point, not the callers. `completed` mirrors the server's `status` field
-// (server has "pending" | "completed"; client keeps the boolean it always had
-// so the UI's toggleComplete flow stays a one-liner).
 export type Task = {
   id: string;
   title: string;
   description: string;
-  dueDate: string; // ISO yyyy-mm-dd, "" when unset
+  dueDate: string;
   priority: TaskPriority;
   assigneeId: string;
   createdById: string;
@@ -40,7 +35,6 @@ async function refetch() {
     tasks = (await res.json()) as Task[];
     emit();
   } catch {
-    // network transient — keep whatever's in memory
   }
 }
 
@@ -65,9 +59,6 @@ export const tasksStore = {
     return tasks;
   },
   refetch,
-  // createdById is filled server-side from the auth cookie — anything the
-  // client puts there would be replaced, so the field is dropped from the
-  // payload type here to avoid confusing callers.
   async createTask(input: Omit<Task, "id" | "completed" | "createdById" | "createdAt" | "updatedAt" | "completedAt">) {
     ensureHydrated();
     const res = await fetch("/api/tasks", {
@@ -95,7 +86,6 @@ export const tasksStore = {
     const existing = tasks.find((t) => t.id === id);
     if (!existing) return;
     const nextCompleted = !existing.completed;
-    // Optimistic — snap it locally, then reconcile with the API result.
     tasks = tasks.map((t) => (t.id === id ? { ...t, completed: nextCompleted } : t));
     emit();
     try {
@@ -105,7 +95,6 @@ export const tasksStore = {
         body: JSON.stringify({ status: nextCompleted ? "completed" : "pending" }),
       });
       if (!res.ok) {
-        // Rollback + refetch on failure so the UI can't get stuck with a lie.
         await refetch();
         return;
       }
@@ -138,9 +127,6 @@ export function useTasks() {
 
 export type TaskScope = "mine" | "all" | "assigned-by-me";
 
-// Client-side second-pass filter. The API already enforces role-based
-// scoping (staff can never receive tasks that aren't theirs), so this is
-// just a UX filter — the pill selector on the tab.
 export function visibleTasks(all: Task[], userId: string, role: RoleKey, scope: TaskScope): Task[] {
   const canSeeAll = role === "super-admin" || role === "admin";
   if (scope === "all" && canSeeAll) return all;

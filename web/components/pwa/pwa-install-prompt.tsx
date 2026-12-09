@@ -4,11 +4,6 @@ import { useEffect, useState } from "react";
 import { Download, Share, X } from "lucide-react";
 import { pwaInstallStore, usePwaInstall } from "@/lib/store/pwa-install-store";
 
-// Renders nothing until mounted, same reason as every other client-only
-// widget in this app (LiveClock, etc.) — avoids a hydration mismatch since
-// none of this is knowable on the server. Actual show/hide state lives in
-// pwaInstallStore so the "Install App" menu item (top-navbar) can re-open
-// this banner on demand, bypassing the 30-day dismiss cooldown.
 export function PWAInstallPrompt() {
   const [mounted, setMounted] = useState(false);
   const { visible, variant } = usePwaInstall();

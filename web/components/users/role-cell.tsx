@@ -9,16 +9,8 @@ import type { OrgUser } from "@shared/mock/users";
 import { cn } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/session";
 
-// Inline role change: no separate "save" step — selecting a new role in the
-// table applies it immediately (same usersStore.assignRole the Assign Role
-// modal uses) and confirms via toast.
-// TODO: gate this to Super Admin only once real auth/session roles exist
-// (Phase B3) — no fake client-side permission check without real data to
-// check against.
 export function RoleCell({ user }: { user: OrgUser }) {
   const isNoRole = user.role === "no-role";
-  // Only a Super Admin can change roles (the server refuses anyone else), so
-  // everyone else sees a plain badge instead of a dropdown that can't save.
   const canChange = getCurrentUser().role === "super-admin";
 
   const handleChange = (e: { target: { value: string } }) => {

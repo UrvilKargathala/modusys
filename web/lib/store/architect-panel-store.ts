@@ -9,8 +9,6 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-// Same pattern as customer-panel-store / task-panel-store — mounted once
-// globally so View is reachable identically from the Architects table.
 export const architectPanelStore = {
   subscribe(listener: () => void) {
     listeners.add(listener);

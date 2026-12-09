@@ -16,7 +16,6 @@ function formatDate(d: string) {
   return y && m && day ? `${day}/${m}/${y}` : "—";
 }
 
-// Same Final Offer Amount as the Pricing Summary, so the two never disagree.
 function useFinalOffer(quote: Quote) {
   const furnitureItems = useFurniturePriceItems();
   const hardwareItems = useHardwarePriceItems();
@@ -41,7 +40,6 @@ export function StripCell({ icon, label, children, className }: { icon: ReactNod
   );
 }
 
-// Read-only recap of the quote under the page title. Everything shown here is edited in the tabs below.
 export function QuoteInfoStrip({ quote }: { quote: Quote }) {
   const customer = useCustomers().find((c) => c.id === quote.customerId)?.name;
   const architectRow = useArchitects().find((a) => a.id === quote.architectId);
@@ -49,7 +47,6 @@ export function QuoteInfoStrip({ quote }: { quote: Quote }) {
   const status = statusConfig[quote.status as StatusKey] ?? statusConfig.draft;
   const finalOffer = useFinalOffer(quote);
 
-  // gap-px over a grey background draws the dividers between cells at every width.
   return (
     <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-grey-100 bg-white sm:grid-cols-2 lg:grid-cols-5">
       <StripCell icon={<User className="h-4 w-4" />} label="Customer">{customer ?? "Not selected"}</StripCell>
@@ -71,7 +68,6 @@ export function QuoteInfoStrip({ quote }: { quote: Quote }) {
   );
 }
 
-// Footer of the Items tab: unit count and total area on the left, the Final Offer Amount on the right.
 export function QuoteTotalsBar({ quote }: { quote: Quote }) {
   const finalOffer = useFinalOffer(quote);
   const sqFt = quote.units.reduce((sum, u) => sum + unitSqFt(u), 0);

@@ -17,8 +17,6 @@ import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { mostUsed, type PoCabinet, type PoGroup, type PurchaseOrderLine } from "@shared/purchase-order";
 
-// One cabinet inside a component section (By component view): its name, W / D / H / Qty, and only
-// this group's rows. Auto Populate shows in Carcass only and only resizes that cabinet's carcass rows.
 export function PoCabinetBlock({
   group,
   title,
@@ -45,7 +43,6 @@ export function PoCabinetBlock({
   const { ask, dialog: changeDialog } = useConfirmChange();
   const isManual = !!cabinet && !cabinet.unitName && !cabinet.cabinetTypeId;
   const proforma = useContext(PoLibraryContext) === "proforma";
-  // A cabinet with no stored details still shows editable cells; the first edit saves them.
   const cab: PoCabinet = cabinet ?? { label: "", unitName: "", space: "", width: 0, depth: 0, height: 0, qty: 1, cabinetTypeId: "", unitQty: 1, designType: lines.find((l) => l.srNo === srNo)?.designType ?? "" };
 
   const autoPopulate = () => {
@@ -57,7 +54,6 @@ export function PoCabinetBlock({
     toastStore.show(`Cabinet ${srNo}: ${recalculated} carcass row${recalculated === 1 ? "" : "s"} recalculated`, "success");
   };
 
-  // Carcass only: this cabinet's internal / external brand & colour and material, applied to all its carcass rows.
   const mine = lines.filter((l) => l.srNo === srNo && l.group === "carcass");
   const common = (k: "internalColour" | "externalColour" | "material") => mostUsed(mine.map((l) => l[k]));
   const applyAll = (fields: Partial<PurchaseOrderLine>) => onChange(lines.map((l) => (l.srNo === srNo && l.group === "carcass" ? { ...l, ...fields } : l)));
@@ -78,7 +74,6 @@ export function PoCabinetBlock({
         lines={lines}
         srNo={srNo}
         vars={cabinet ? { W: cabinet.width, D: cabinet.depth, H: cabinet.height } : undefined}
-        // The cabinet drawn as one table line (same columns as By Unit); the group's rows open underneath.
         renderBand={({ collapsed, toggle, total, totalSqft }) => (
           <>
             <div className={cabinetRowGrid(proforma, !proforma)}>

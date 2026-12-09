@@ -27,14 +27,9 @@ export function PipelineTab() {
   const effectiveStages = useEffectivePipelineStages();
   const storeCustomers = useCustomers();
   const [customers, setCustomers] = useState<Customer[]>(storeCustomers);
-  // Local state carries optimistic drag-move edits; resync whenever the
-  // shared store list changes (a customer created/deleted from elsewhere).
   useEffect(() => setCustomers(storeCustomers), [storeCustomers]);
   const [view, setView] = useLocalStorage<PipelineView>("modusys.pipeline.view", "kanban");
 
-  // Deep-links like the Dashboard's Pipeline by Stage panel (/crm?stage=...)
-  // pre-filter to that stage on load — read once, not kept in sync after
-  // (the toolbar's own filter takes over from here).
   const searchParams = useSearchParams();
   const stageParam = searchParams.get("stage") as PipelineStageKey | null;
   const [stageFilter, setStageFilter] = useState<PipelineStageKey | "all">(
@@ -53,7 +48,6 @@ export function PipelineTab() {
     )
   );
 
-  // --- Smart pending-tasks widget data ---
   const currentUser = getCurrentUser();
   const canSeeAll = currentUser.role === "super-admin" || currentUser.role === "admin";
   const allTasks = useTasks();
@@ -126,7 +120,7 @@ export function PipelineTab() {
       const stageLabel = pipelineStages.find((s) => s.key === nextStage)?.label ?? nextStage;
       customerMessagesStore.addSystemEvent(customerId, `Stage changed to ${stageLabel}`);
     } catch (err) {
-      setCustomers(previous); // rollback on API failure
+      setCustomers(previous);
       throw err;
     }
   };

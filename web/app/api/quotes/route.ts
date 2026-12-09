@@ -17,7 +17,6 @@ export async function GET() {
   return NextResponse.json(quotes.map(serialize));
 }
 
-// Upsert a single quote (the store's saveQuote handles both create and update).
 export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -51,8 +50,6 @@ export async function POST(req: Request) {
     where: { id: b.id }, create: { id: b.id, ...data }, update: data,
   });
 
-  // An edit saved from the quote form carries the Remarks typed when saving and the list of what changed; both are kept with
-  // the QUOTE_UPDATED audit entry and shown in the quote's History.
   const h = b.history && typeof b.history === "object" ? b.history : null;
   const history = h
     ? {

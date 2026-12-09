@@ -17,8 +17,6 @@ import { useOrgUsers } from "@/lib/store/users-store";
 
 const SESSION_KEY = "modusys-task-assign-shown";
 
-// Short square-wave beep via WebAudio — no dep, no audio file to ship.
-// Volume kept low (0.05) so it's a nudge, not an ambush.
 function playChime() {
   try {
     const AudioCtx = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
@@ -40,7 +38,6 @@ function playChime() {
       ctx.close();
     }, 260);
   } catch {
-    // silent — a missing/blocked audio ctx must not break the popup itself
   }
 }
 
@@ -56,7 +53,6 @@ export function AssignmentGreeter() {
     const role = currentUser.role;
     if (role !== "staff" && role !== "admin" && role !== "no-role") return;
     if (typeof window === "undefined") return;
-    // Once per browser session — don't nag on every navigation.
     if (sessionStorage.getItem(SESSION_KEY) === currentUser.id) return;
 
     const superAdminIds = new Set(users.filter((u) => u.role === "super-admin").map((u) => u.id));

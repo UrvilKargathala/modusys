@@ -4,9 +4,6 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 import type { MaterialCategoryKey } from "@shared/mock/material-spec";
 
-// A name picked from a Material Library list (default Raw Material Type; Furniture Component for row descriptions); the PO keeps the name as text.
-// A saved name that isn't in the library (older quotes, e.g. "BWP Ply+HDHMR") stays visible and editable as text
-// until it is cleared, so nothing typed before is hidden.
 export function PoRawMaterialSelect({ value, onChange, compact = false, category = "raw-material-type" }: { value: string; onChange: (name: string) => void; compact?: boolean; category?: MaterialCategoryKey }) {
   const items = useMaterialItems(category);
   const match = items.find((i) => i.name === value);

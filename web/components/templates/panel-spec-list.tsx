@@ -28,13 +28,9 @@ export function PanelSpecList() {
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PanelCalcSpec | null>(null);
-  // Copy: Add Spec pre-filled with this spec's panels, for another product.
   const [copyTarget, setCopyTarget] = useState<PanelCalcSpec | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PanelCalcSpec | null>(null);
 
-  // Deep link from the Panel Calculator's "Edit" button — opens straight to
-  // that spec's edit dialog, then drops ?editId= so it doesn't reopen on
-  // back/forward.
   useEffect(() => {
     if (!editId) return;
     const found = specs.find((s) => s.id === editId);
@@ -98,7 +94,6 @@ export function PanelSpecList() {
               {paged.map((s) => (
                 <tr key={s.id} className="border-t border-grey-100">
                   <td className="px-4 py-3 text-[13px] font-body text-grey-900"><Nums>{s.product}</Nums></td>
-                  {/* Panel / Size / Qty: one line per panel in each column, so a panel's three parts line up. */}
                   <td className="px-4 py-3 text-center text-[13px] font-body text-grey-700">
                     {s.panels.map((p) => <div key={p.id} className="whitespace-nowrap leading-6">{p.label}</div>)}
                   </td>

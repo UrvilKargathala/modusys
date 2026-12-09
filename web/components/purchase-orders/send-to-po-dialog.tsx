@@ -20,9 +20,6 @@ import type { ProcurementQuote } from "@/lib/store/procurement-store";
 const today = () => new Date().toISOString().slice(0, 10);
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
 
-// Send to PO: the ticked lines of a Requirement Order go onto a new Purchase Order (vendor, number and dates picked here), or onto one of
-// this order's Pending POs. Only those lines are copied, built exactly as a full PO is, under their own cabinets. The PO remembers which
-// lines it holds (material.fromRequirement), which is what marks them sent in the Requirement Order.
 export function SendToPoDialog({ ro, lineIds, open, onOpenChange }: { ro: ProcurementQuote; lineIds: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
   const ctx = useBuildCtx();
@@ -47,7 +44,6 @@ export function SendToPoDialog({ ro, lineIds, open, onOpenChange }: { ro: Procur
   }, [open]);
 
   const vendor = vendors.find((v) => v.id === vendorId);
-  // <running no>/<customer code>-NN, as a new PO gets today; it can be typed over.
   const suggested = vendor ? buildPoNumber({ customer: customer ? customerCode(customer) : undefined }, orders.map((o) => o.poNumber)) : "";
   const poNumber = typedNumber ?? suggested;
   const canSend = !busy && lineIds.length > 0 && (target !== "new" || (!!vendor && poNumber.trim() !== ""));
@@ -68,7 +64,6 @@ export function SendToPoDialog({ ro, lineIds, open, onOpenChange }: { ro: Procur
       const po = existing
         ? await purchaseOrdersStore.update(existing.id, {
             lines: [...existing.lines.map(({ id: _i, ...l }) => l), ...picked.map((l, i) => ({ ...l, position: existing.lines.length + i }))],
-            // Its own cabinets keep what was typed on them; new ones are added.
             material: { ...existing.material, cabinets: { ...cabinets, ...existing.material.cabinets }, fromRequirement: { roId: ro.id, lines: [...new Set([...(existing.material.fromRequirement?.lines ?? []), ...ids])] } },
           })
         : await purchaseOrdersStore.create({

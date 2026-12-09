@@ -26,7 +26,6 @@ const subTabs = [
   { value: "signature", label: "Signature" },
 ];
 
-// kind "purchase" = the Purchase Template: same tabs, its own saved settings, used by the purchase order PDFs.
 export function QuoteTemplateSection({ kind = "quote" }: { kind?: "quote" | "purchase" }) {
   const store = kind === "purchase" ? purchaseTemplateStore : quoteTemplateStore;
   return (
@@ -41,7 +40,6 @@ function TemplateEditor({ kind }: { kind: "quote" | "purchase" }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // The Purchase Template has no Banking tab.
   const tabs = purchase ? subTabs.filter((t) => t.value !== "banking") : subTabs;
   const requested = searchParams.get("qtView") ?? "layout";
   const subTab = tabs.some((t) => t.value === requested) ? requested : "layout";

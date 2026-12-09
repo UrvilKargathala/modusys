@@ -9,10 +9,6 @@ import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { getCurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-// Same searchable-dropdown-with-inline-add pattern as MaterialReferenceSelect
-// (components/templates/material-reference-select.tsx), cloned rather than
-// reused since it's hardwired to Material Library — this one sources from
-// Customers and opens the existing Add Customer modal instead.
 export function CustomerPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const customers = useCustomers();
   const [open, setOpen] = useState(false);
@@ -89,11 +85,6 @@ export function CustomerReadOnlyDetails({ customerId }: { customerId: string }) 
   const customer = customers.find((c) => c.id === customerId);
   if (!customer) return null;
 
-  // Compact one-line summary — skip empty fields, join what's populated with
-  // dot separators so the block collapses to whatever detail actually exists.
-  // `numeric: true` bits render in font-number (Outfit) per the app-wide
-  // convention that any number-flavored value — codes, phone, GST — uses
-  // the number font, not body text.
   const cityLine = [customer.city, customer.state, customer.postcode].filter(Boolean).join(", ");
   const bits = [
     customer.srNo && { text: `Code ${String(customer.srNo).padStart(4, "0")}${customer.customerCode ? `-${customer.customerCode}` : ""}`, numeric: true },

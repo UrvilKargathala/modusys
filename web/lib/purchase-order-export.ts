@@ -9,8 +9,6 @@ const fmtDate = (iso: string) => (iso ? iso.slice(0, 10).split("-").reverse().jo
 const distinctFinish = (po: PurchaseOrder, groups: string[], key: "internalColour" | "externalColour") =>
   [...new Set(po.lines.filter((l) => groups.includes(l.group)).map((l) => l[key]).filter(Boolean))].join(", ");
 
-// The header blocks every PO download carries (PDF and Excel): company, vendor, customer, PO, shutter and cabinet details.
-// A Proforma Invoice's wording: the same blocks with Dealer / Proforma / PI names, no customer card, and the dealer's category, area and sales person.
 const PROFORMA_WORDS: Record<string, string> = {
   "Vendor Details": "Dealer Details",
   "Purchase Order Details": "Proforma Details",
@@ -20,9 +18,7 @@ const PROFORMA_WORDS: Record<string, string> = {
   "PO Date": "PI Date",
 };
 export const proformaWord = (t: string) => PROFORMA_WORDS[t] ?? t;
-// A download name and menu label for a proforma invoice use "PI" / "Proforma Invoice" where a purchase order uses "PO" / "Purchase Order".
 export const docPrefix = (po: PurchaseOrder) => (po.material.proforma ? "PI" : "PO");
-// File / tab name base: "PO-<number>" or "PI-<number>"; a number that already starts with PI- (a proforma's) is not prefixed twice.
 export const docBase = (po: PurchaseOrder) => {
   const prefix = docPrefix(po);
   const n = po.poNumber || "draft";
@@ -81,10 +77,6 @@ function poDetailSectionsBase(po: PurchaseOrder, { vendor, customer, quoteNumber
   ];
 }
 
-// What a download covers: the full PO, only the panel components (carcass, shutter, other panel), or only hardware.
-// "cabinets" = the Purchase Order sheet: one row per cabinet (size, design, finishes), no component rows. PDF only.
-// "cutlist" = Excel only: one Cut List sheet of every panel component (sizes + finishes, no prices, no Details sheet).
-// "packing-pending" / "packing-completed" = the proforma Packing Slip split by the Packing page ticks. PDF only.
 export type PoExportPart = "full" | "components" | "hardware" | "cabinets" | "cutlist" | "ledger" | "packing-pending" | "packing-completed" | "packing-transport";
 export const PO_EXPORT_PARTS: { key: PoExportPart; label: string }[] = [
   { key: "full", label: "Unit Wise All Details" },
@@ -99,12 +91,10 @@ export const PO_PDF_PARTS: { key: PoExportPart; label: string }[] = [
   { key: "cabinets", label: "Purchase Order" },
   { key: "ledger", label: "Hardware Product Ledger" },
 ];
-// Packing slip number of Transport row i: the PI number with PS in front, then (A), (B), (C) ... (PI-171026-KT-01 -> PS-171026-KT-01(A)).
 export const psLabel = (poNumber: string, i: number): string => {
   const letters = (n: number): string => (n < 26 ? String.fromCharCode(65 + n) : letters(Math.floor(n / 26) - 1) + String.fromCharCode(65 + (n % 26)));
   return `${poNumber.replace(/^PI-/, "PS-")}(${letters(i)})`;
 };
-// The two extra Packing Slip PDFs, listed after "Packing Slip" in the Proforma Invoice download menu.
 export const PACKING_PDF_PARTS: { key: PoExportPart; label: string }[] = [
   { key: "packing-pending", label: "Packing Slip - Pending" },
   { key: "packing-completed", label: "Packing Slip - Completed" },
@@ -112,7 +102,6 @@ export const PACKING_PDF_PARTS: { key: PoExportPart; label: string }[] = [
 export const groupsFor = (part: PoExportPart) =>
   PO_GROUPS.filter((g) => part !== "cabinets" && part !== "ledger").filter((g) => part === "full" || (part === "hardware" ? g.key === "hardware" : g.key !== "hardware"));
 
-// A group's rows split by cabinet, in cabinet order: the cabinet's name, then its rows numbered 1.1, 1.2...
 export function byCabinet(po: PurchaseOrder, group: string) {
   const out: { srNo: number; name: string; rows: { l: PurchaseOrder["lines"][number]; sr: string }[] }[] = [];
   for (const l of po.lines.filter((x) => x.group === group)) {
@@ -127,13 +116,11 @@ export function byCabinet(po: PurchaseOrder, group: string) {
   return out.sort((x, y) => x.srNo - y.srNo);
 }
 
-// A cabinet's heading in Full Details: "1. Standard Cabinet (Wall Cabinet)": the Cabinet Name picked on the PO goes in brackets.
 export function cabinetTitle(po: PurchaseOrder, c: { srNo: number; name: string }) {
   const name = po.material.cabinets?.[String(c.srNo)]?.cabinetName?.trim();
   return `${c.srNo}. ${c.name}${name ? ` (${name})` : ""}`;
 }
 
-// Carcass cabinet heading for PDF / Excel: name, then size, design, remark and the finishes its carcass rows share.
 export function carcassHeading(po: PurchaseOrder, c: ReturnType<typeof byCabinet>[number]): string {
   const cab = po.material.cabinets?.[String(c.srNo)];
   const rows = c.rows.map((r) => r.l);
@@ -155,8 +142,6 @@ export function carcassHeading(po: PurchaseOrder, c: ReturnType<typeof byCabinet
     .join("  ·  ");
 }
 
-// Carcass cabinet heading as values lined up under the panel columns (Sr..Remarks): name, then W under Width,
-// D under Thk, H under Height, cabinet Qty, total Sq.Ft, shared finishes and material, and the cabinet's amount.
 export function carcassHeadingCells(po: PurchaseOrder, c: ReturnType<typeof byCabinet>[number]) {
   const cab = po.material.cabinets?.[String(c.srNo)];
   const rows = c.rows.map((r) => r.l);
@@ -183,13 +168,11 @@ export function carcassHeadingCells(po: PurchaseOrder, c: ReturnType<typeof byCa
 export const HW_HEADERS = ["Sr", "Brand", "Description", "Design", "Article No", "Category", "Unit", "Qty", "MRP", "Discount %", "Rate", "Amount", "Remarks"];
 export const PANEL_HEADERS = ["Sr", "Description", "Design", "Width", "Thk", "Height", "Qty", "Sq.Ft", "Rate", "Amount", "Material", "Internal Brand & Colour", "External Brand & Colour", "Remarks"];
 
-// A Details sheet (all header blocks + totals) on every download, then one sheet per group.
 export function downloadPoExcel(po: PurchaseOrder, part: PoExportPart, ctx: PoExportContext) {
   const sheetFills: { name: string; aoa: (string | number)[][]; fills: (string | undefined)[]; cols: number }[] = [];
   if (part === "cutlist") return downloadCutList(po);
   if (part === "ledger") return downloadLedger(po, ctx);
   const wb = XLSX.utils.book_new();
-  // Components / Hardware only: totals of just those rows (same as the PDF).
   const partial = part === "components" || part === "hardware";
   const keys = groupsFor(part).map((g) => g.key);
   const t = poTotals(partial ? { ...po, roundOff: 0, lines: po.lines.filter((l) => keys.includes(l.group)) } : po);
@@ -226,18 +209,12 @@ export function downloadPoExcel(po: PurchaseOrder, part: PoExportPart, ctx: PoEx
     sheetFills.push({ name: g.label, aoa: aoaG, fills: fillsG, cols: aoaG[0].length });
   }
   const suffixX = part === "full" ? "" : part === "components" ? "-components" : "-hardware";
-  // Rows picked out by an Additional External colour are filled with it. The plain writer cannot colour cells, so those files
-  // are written with ExcelJS; files with no highlighted row keep the plain writer.
   if (sheetFills.some((sh) => sh.fills.some(Boolean))) return void writeHighlighted(po, details, sheetFills, `${docBase(po)}${suffixX}.xlsx`);
   const suffix = part === "full" ? "" : part === "components" ? "-components" : "-hardware";
   XLSX.writeFile(wb, `${docBase(po)}${suffix}.xlsx`);
 }
 
-// Cut List: Carcass, Shutter and Other Panel rows only (component names with their cabinet type, no unit names), with what the cutting needs.
 export const CUT_LIST_HEADERS = ["Sr", "Cabinet Type", "Cabinet Name", "Description", "Width", "Height", "Thk", "Qty", "Sq.Ft", "Material", "Internal Brand & Colour", "External Brand & Colour", "Remarks"];
-// Same rows for the Excel and the on-screen preview, numbered cabinet.row (1.1, 1.2, 2.1 ...) as in Full Details.
-// A Proforma Invoice's cut list also has a Design column after Cabinet Name; Design and Remarks are the component's own.
-// asProforma: the Proforma layout (with the Design column) for any order; the Production and Packing pages of Purchase Orders read the columns by position.
 export const cutListHeaders = (po: PurchaseOrder, asProforma = !!po.material.proforma) => (asProforma ? [...CUT_LIST_HEADERS.slice(0, 3), "Design", ...CUT_LIST_HEADERS.slice(3)] : CUT_LIST_HEADERS);
 function cutListEntries(po: PurchaseOrder, asProforma = !!po.material.proforma): { l: PurchaseOrder["lines"][number]; cells: (string | number)[] }[] {
   const rows: { l: PurchaseOrder["lines"][number]; cells: (string | number)[] }[] = [];
@@ -245,16 +222,13 @@ function cutListEntries(po: PurchaseOrder, asProforma = !!po.material.proforma):
     for (const c of byCabinet(po, g.key))
       for (const { l, sr } of c.rows) {
         const cab = po.material.cabinets?.[String(c.srNo)];
-        // Cabinet Name with the cabinet's own size in brackets: "Wall Cabinet (800 x 600 x 750)" (W x D x H).
         const size = cab ? `(${cab.width} x ${cab.depth} x ${cab.height})` : "";
         const typeName = cab?.designType || cab?.label || "";
         const cabName = [cab?.cabinetName, size].filter(Boolean).join(" ");
-        // A proforma cut list shows a dash where a row has no cabinet type or cabinet name (rows added straight in Shutter / Other Panel).
         const head = asProforma ? [sr, typeName || "-", cabName.trim() ? cabName : "-"] : [sr, typeName, cabName];
         const rest = [l.description, l.width, l.height, l.depth, l.qty, Number(l.sqft.toFixed(2)), l.material, l.internalColour, l.externalColour];
         rows.push({ l, cells: asProforma ? [...head, l.designType, ...rest, l.remarks] : [...head, ...rest, l.remarks] });
       }
-  // A Proforma Invoice's cut list is sorted by material, then thickness, then external colour, then internal colour.
   if (asProforma) {
     const cmp = (x: string, y: string) => x.localeCompare(y, undefined, { sensitivity: "base", numeric: true });
     return rows
@@ -266,16 +240,12 @@ function cutListEntries(po: PurchaseOrder, asProforma = !!po.material.proforma):
 }
 export const cutListRows = (po: PurchaseOrder, asProforma = !!po.material.proforma): (string | number)[][] => cutListEntries(po, asProforma).map((e) => e.cells);
 
-// Edge band of every component row, as the Production page shows it (Width-1 / Width-2 / Height-1 / Height-2: a tick and its code).
-// A side follows its thickness + colours combination (Edge Band tab) until it is ticked / un-ticked or its code typed by hand; the keys are the
-// Production page's: Sr|Description|WxH, with #n on identical rows in cut list order. Used by the Production Work Order PDF.
 export const EDGE_SIDES = [["top", "Width-1"], ["bottom", "Width-2"], ["lh", "Height-1"], ["rh", "Height-2"]] as const;
 export type EdgeBand = Record<(typeof EDGE_SIDES)[number][0], { on: boolean; code: string }> & { grain?: "h" | "v" };
 export function edgeBandByLine(po: PurchaseOrder): Map<string, EdgeBand> {
   const m = po.material;
   const h = cutListHeaders(po);
   const [ti, ii, ei] = ["Thk", "Internal Brand & Colour", "External Brand & Colour"].map((x) => h.indexOf(x));
-  // Sides saved before the rename (Top / Bottom / LH / RH) read as Width-1 / Width-2 / Height-1 / Height-2.
   const legacy: Record<string, string> = { Top: "Width-1", Bottom: "Width-2", LH: "Height-1", RH: "Height-2" };
   const seen = new Map<string, number>();
   const out = new Map<string, EdgeBand>();
@@ -294,7 +264,6 @@ export function edgeBandByLine(po: PurchaseOrder): Map<string, EdgeBand> {
   }
   return out;
 }
-// Proforma cut list: the Design and Remarks cells that have a value are filled a light red, as in the PDFs (needs ExcelJS for cell colours).
 async function downloadCutListColoured(po: PurchaseOrder) {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
@@ -332,10 +301,6 @@ function downloadCutList(po: PurchaseOrder) {
   XLSX.writeFile(wb, po.material.proforma ? `Cut List - ${docBase(po)}.xlsx` : `${docBase(po)}-cut-list.xlsx`);
 }
 
-
-// Hardware Product Ledger: every hardware item of the PO merged across cabinets (same item = same brand, description, article no,
-// category and unit), with what is needed, the stock, each delivery received (bill no, date, qty, amount, vendor) and the balance.
-// Order Qty = Qty - Stock Qty (never below 0); Balance Qty = Order Qty - Received Qty (never below 0).
 export type LedgerItem = {
   sr: number;
   brand: string;
@@ -390,7 +355,6 @@ function downloadLedger(po: PurchaseOrder, ctx: PoExportContext) {
   XLSX.writeFile(wb, `${docBase(po)}-hardware-ledger.xlsx`);
 }
 
-
 async function writeHighlighted(
   po: PurchaseOrder,
   detailsSheet: XLSX.WorkSheet,
@@ -408,7 +372,6 @@ async function writeHighlighted(
       const r = ws.addRow(row);
       if (i === 0) r.font = { bold: true };
       const hex = sh.fills[i];
-      // Only the External Brand & Colour cell (column 13 of a panel row) takes the colour.
       if (hex) {
         r.getCell(13).fill = { type: "pattern", pattern: "solid", fgColor: { argb: `FF${hex.slice(1).toUpperCase()}` } };
         r.getCell(13).font = { color: { argb: "FF000000" } };

@@ -24,15 +24,12 @@ import type { Quote } from "@shared/mock/quote";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Creates a PO from a quote: pick the vendor + type the PO number, the cut-list
-// is snapshotted from the quote and the user lands in the editor to add rates.
 export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
   const vendors = useVendors();
   const [vendorId, setVendorId] = useState("");
   const customers = useCustomers();
   const orders = usePurchaseOrders();
-  // The PO number is filled in automatically (<running no>/<customer code>-NN, as a new PO gets); it can be typed over.
   const [typedNumber, setTypedNumber] = useState<string | null>(null);
   const quoteCustomer = customers.find((c) => c.id === quote?.customerId);
   const poNumber = typedNumber ?? (quote ? buildPoNumber({ customer: quoteCustomer ? customerCode(quoteCustomer) : undefined }, orders.map((o) => o.poNumber)) : "");
@@ -55,8 +52,6 @@ export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; o
     if (!quote || !vendor) return;
     setBusy(true);
     try {
-      // Built from its Requirement Order (procurement's edited copy) when there is one, otherwise the quote. With a Requirement Order it
-      // takes only the lines not on a PO yet and remembers them, the same as Send to PO, so the Requirement Order's status follows.
       const ro = await procurementStore.forQuote(quote.id);
       const built = buildPoFromQuote(ro?.data ?? quote, {
         materials: materialSpecStore.getSnapshot(),

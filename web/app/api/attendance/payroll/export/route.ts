@@ -11,7 +11,6 @@ const csvCell = (v: unknown) => {
 };
 const h = (m: number | null) => (m == null ? "" : (m / 60).toFixed(2));
 
-// GET ?from=&to=&employeeId= (or an old ?view=&value=): the payroll report as CSV, same numbers as the dashboard.
 export async function GET(req: NextRequest) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

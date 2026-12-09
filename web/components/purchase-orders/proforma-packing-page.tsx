@@ -30,7 +30,6 @@ import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purc
 import { cn } from "@/lib/utils";
 import { cutListHeaders, poDetailSections, psLabel } from "@/lib/purchase-order-export";
 
-// A colour picker listing only the colours the components use (the Edge Band tab), as the saved "Brand — Colour" text.
 function UsedColourSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
   const list = [...new Set([...options, value].filter(Boolean))];
   return (
@@ -41,10 +40,8 @@ function UsedColourSelect({ value, options, onChange }: { value: string; options
   );
 }
 
-// Dealer / Proforma details as the editor's Field / Selection table, locked (plain text).
 type FieldEdit = { value: string; onChange: (v: string) => void; type?: "date"; placeholder?: string };
 function LockedFields({ rows, edits }: { rows: [string, string][]; edits?: Record<string, FieldEdit> }) {
-  // The fields in edits (Ref Code, Work Order No / Date) are typed here; everything else stays locked.
   const cell = (k: string, v: string) =>
     edits?.[k] ? (
       <input aria-label={k} type={edits[k].type ?? "text"} value={edits[k].value} onChange={(e) => edits[k].onChange(e.target.value)} placeholder={edits[k].placeholder} className="w-full rounded-md border border-grey-100 bg-white px-2 py-1 font-number text-grey-900 outline-none focus:border-primary" />
@@ -73,7 +70,6 @@ function LockedFields({ rows, edits }: { rows: [string, string][]; edits?: Recor
   return <SpecTable>{trs}</SpecTable>;
 }
 
-// The Material Details of the invoice, locked: Raw Material, Primary and Secondary colour tables as set on the invoice's Material Details tab.
 function MaterialDetailsLocked({ po }: { po: PurchaseOrder }) {
   type Entry = NonNullable<PoMaterial["finishEntries"]>[number];
   const common = (groups: string[], k: "internalColour" | "externalColour") => mostUsed(po.lines.filter((l) => groups.includes(l.group)).map((l) => l[k]).filter(Boolean));
@@ -127,10 +123,6 @@ function MaterialDetailsLocked({ po }: { po: PurchaseOrder }) {
   );
 }
 
-// Work Order > Material Procurement: what to buy for this order. Boards = the Cut List's groups with the sheets they need (at the Cut List's starting
-// sheet size), edge band = the Required Edge Band List with its wastage, hardware = the order's hardware rows added up per item; rows that are not in a
-// cabinet are Misc Hardware. Nothing here is saved: it follows the order, the work order edits and the Edge Band tab; except extra: hardware
-// added by hand (Add on the Hardware / Misc Hardware lists), saved with the Work Order.
 type BandNeed = { code: string; width: string; len: number; pct: number; total: number; bandWidth: string; bandThk: string };
 function MaterialProcurement({ po, cutRows, bands, branding, extra, onSend }: { po: PurchaseOrder; cutRows: CutRow[]; bands: BandNeed[]; branding: { companyName: string; logoDataUrl?: string }; extra?: { rows: ExtraHardware[]; onChange: (rows: ExtraHardware[]) => void }; onSend?: (items: Omit<ProcItem, "stock" | "receipts">[]) => Promise<void> }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -167,7 +159,6 @@ function MaterialProcurement({ po, cutRows, bands, branding, extra, onSend }: { 
   const th = "whitespace-nowrap px-4 py-2 text-left font-body font-semibold";
   const td = "px-4 py-2 font-body text-grey-900";
   const tdn = "px-4 py-2 text-right font-number text-grey-900";
-  // The last `numCols` columns hold numbers (right-aligned).
   const table = (title: string, heads: string[], numCols: number, body: React.ReactNode, foot?: React.ReactNode, empty = "Nothing to buy.", action?: React.ReactNode) => (
     <div className="po-dense finish-table flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -192,10 +183,8 @@ function MaterialProcurement({ po, cutRows, bands, branding, extra, onSend }: { 
           <td className={td}>{h.brand || "—"}</td><td className={td}>{h.category || "—"}</td><td className={td}>{h.description || "—"}</td><td className={`${td} font-number`}>{h.articleNo || "—"}</td><td className={td}>{h.unit || "—"}</td><td className={tdn}>{q(h.qty)}</td>
         </tr>
       )),
-      // Added here: typed in place, with a remove button.
       ...added.map((r) => (
         <tr key={r.id} className="border-t border-grey-100 bg-primary-transparent/40">
-          {/* Picked from Templates > Price List > Hardware, like a PO's hardware row: a description or article no brings the whole item. */}
           {(["brand", "category", "description", "articleNo"] as const).map((k) => (
             <td key={k} className="px-1 py-0.5">
               <PoHardwareSelect field={k} line={r} onChange={(f) => editExtra(r.id, { brand: f.brand ?? r.brand, category: f.category ?? r.category, description: f.description ?? r.description, articleNo: f.articleNo ?? r.articleNo, unit: f.unit ?? r.unit })} />
@@ -223,8 +212,6 @@ function MaterialProcurement({ po, cutRows, bands, branding, extra, onSend }: { 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end gap-2">
-        {/* Send to Procurement: everything listed below becomes this Work Order's procurement ledger (status Material Procurement); sent
-            again, the quantities update and what was received stays. */}
         {onSend && (
           <Button type="button" size="sm" disabled={sending} onClick={async () => {
             const items: Omit<ProcItem, "stock" | "receipts">[] = [
@@ -292,14 +279,9 @@ function MaterialProcurement({ po, cutRows, bands, branding, extra, onSend }: { 
   );
 }
 
-// One piece of a row: packed (Packing) or every factory step ticked (Manufacturing), its note, its box (Packing) and its ticked steps (Manufacturing).
 type Piece = { done: boolean; note: string; seq?: number; tr?: number; steps?: Partial<Record<MfgStep, boolean>>; dates?: Partial<Record<MfgStep, string>> };
 type Packing = Record<string, { pieces: Piece[] }>;
 
-// The Packing page of a Proforma Invoice: everything about the invoice is shown but locked; only the Packed ticks (one per piece, Qty of them)
-// and each piece's note can be changed. Saved on the invoice (material.packing), keyed by the row.
-// mode "production" is the same page for the Work Order tab: edge band, cut list and Material Procurement (no ticks, transport, boxes or numbers).
-// mode "manufacturing": every factory step (Pressing … Quality Check) ticked per piece, with a note per piece (material.manufacturing).
 export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string; mode?: "packing" | "production" | "manufacturing"; woId?: string }) {
   const isProd = mode === "production";
   const isMfg = mode === "manufacturing";
@@ -307,9 +289,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   const router = useRouter();
   const orders = usePurchaseOrders();
   const stored = orders.find((o) => o.id === id);
-  // Work Order: one of the PI's Work Orders (?wo=, else its first), with only the lines sent to it and its own page data; a PI from before
-  // Send to Work Order has one, of all its lines.
-  // Manufacturing and Packing: with ?wo= one Work Order (its lines and its own ticks); without, the whole PI as before.
   const wo = useMemo(() => (stored && isProd ? (woId !== undefined ? workOrdersOf(stored).find((w) => w.id === woId) : workOrdersOf(stored)[0]) : stored && woId !== undefined ? workOrdersOf(stored).find((w) => w.id === woId) : undefined), [stored, isProd, woId]);
   const po = useMemo(() => (stored && (isProd || woId !== undefined) ? (wo ? workOrderView(stored, wo) : undefined) : stored), [stored, isProd, woId, wo]);
   const vendors = useAllVendors();
@@ -319,28 +298,20 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   const [packing, setPacking] = useState<Packing>({});
   const [dirty, setDirty] = useState(false);
   const user = useCurrentUser();
-  // Edge Band tab, Components table: a row's own Edit (every field except Sq.Ft, which follows Width x Height x Qty) and its History. Saved as Cut List edits (the Components data stays as it is).
   const EDIT_F = ["Cabinet Type", "Cabinet Name", "Design", "Description", "Width", "Height", "Thk", "Qty", "Material", "Internal Brand & Colour", "External Brand & Colour", "Remarks"] as const;
   const [editKey, setEditKey] = useState<string | null>(null);
   const [rowDraft, setRowDraft] = useState<Partial<Record<(typeof EDIT_F)[number], string>>>({});
   const [historyKey, setHistoryKey] = useState<string | null>(null);
-  // Ref Code typed on this page (null = not touched, so the saved one shows).
   const [refCodeEdit, setRefCodeEdit] = useState<string | null>(null);
-  // Work Order No / Date typed on the Work Order page (null = not touched).
   const [woNoEdit, setWoNoEdit] = useState<string | null>(null);
   const [woDateEdit, setWoDateEdit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [seeded, setSeeded] = useState("");
-  // Show all rows, only the pieces still to pack, or only those already packed.
   const [filter, setFilter] = useState<"all" | "pending" | "completed">("all");
-  // Dealer, Proforma and Material details are tabs like the invoice editor; the work list sits under them, always shown.
   const [tab, setTab] = useState<"dealer" | "details" | "material" | "edge" | "cutlist" | "procurement">("dealer");
-  // Production only: the edge band and sides of each thickness + internal + external colour combination of the components, saved on the invoice with the produced ticks.
   const [edgeCombos, setEdgeCombos] = useState<NonNullable<PoMaterial["edgeBandCombos"]>>({});
   const editCombo = (key: string, patch: Partial<{ band: string; where: string; bandW: string; bandH: string }>) => { setEdgeCombos((m) => ({ ...m, [key]: { ...(m[key] ?? { band: "", where: "" }), ...patch } })); setDirty(true); };
-  // Production: the sides of each component that get edge band (ticks in the Components table).
   const [edgeSides, setEdgeSides] = useState<NonNullable<PoMaterial["edgeBandSides"]>>({});
-  // Components table: drag the edge of a heading to resize that column. Widths are kept in this browser (one set per page: Work Order, Manufacturing, Packing).
   const widthsKey = `components-col-widths-${mode}`;
   const headRef = useRef<HTMLTableRowElement>(null);
   const [colW, setColW] = useState<number[] | null>(() => {
@@ -365,38 +336,29 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      try { window.localStorage.setItem(widthsKey, JSON.stringify(latest)); } catch { /* private mode: widths just aren't kept */ }
+      try { window.localStorage.setItem(widthsKey, JSON.stringify(latest)); } catch { }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const resetWidths = () => { setColW(null); try { window.localStorage.removeItem(widthsKey); } catch { /* ignore */ } };
+  const resetWidths = () => { setColW(null); try { window.localStorage.removeItem(widthsKey); } catch { } };
   const [bandWidths, setBandWidths] = useState<NonNullable<PoMaterial["usedEdgeBand"]>>({});
   const [edgeGrain, setEdgeGrain] = useState<NonNullable<PoMaterial["edgeBandGrain"]>>({});
   const [edgeCodes, setEdgeCodes] = useState<NonNullable<PoMaterial["edgeBandCodes"]>>({});
-  // Work Order: hardware added by hand on the Material Procurement tab.
   const [extraHw, setExtraHw] = useState<ExtraHardware[]>([]);
-  // Manufacturing: each step's end date, and the step whose end date is being asked (it has just been finished).
   const [stepDates, setStepDates] = useState<NonNullable<PoMaterial["stepDates"]>>({});
-  // The pieces just confirmed (step by step), whose date is being asked.
   type PickRef = { step: MfgStep; key: string; k: number };
   const [askBatch, setAskBatch] = useState<{ ids: PickRef[]; counts: Partial<Record<MfgStep, number>> } | null>(null);
-  // Removing ticks is asked first: the result if Yes, and what it removes (step and number of pieces).
   const [untickAsk, setUntickAsk] = useState<{ next: Packing; step: MfgStep; count: number } | null>(null);
   const [askDate, setAskDate] = useState("");
-  // Manufacturing: step ticks only pick pieces; Confirm (Send to Packing) asks once for all of them (Yes ticks them, No keeps them picked).
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  // Manufacturing History panel.
   const [mfgHistOpen, setMfgHistOpen] = useState(false);
   const [packAsk, setPackAsk] = useState<{ next: Packing; counts: Partial<Record<MfgStep, number>>; ids: PickRef[] } | null>(null);
-  // Manufacturing: the day it was sent on to Packing (once Quality Check is finished); unset = Pending to Packing.
   const [packingSent, setPackingSent] = useState<string | undefined>(undefined);
   const SIDES = [["top", "Width-1"], ["bottom", "Width-2"], ["lh", "Height-1"], ["rh", "Height-2"]] as const;
-  // Sides saved before the rename (Top / Bottom / LH / RH) read as Width-1 / Width-2 / Height-1 / Height-2.
   const LEGACY_SIDE: Record<string, string> = { Top: "Width-1", Bottom: "Width-2", LH: "Height-1", RH: "Height-2" };
   const whereOf = (w: string) => w.split(",").map((x) => x.trim()).filter(Boolean).map((x) => LEGACY_SIDE[x] ?? x);
   const [edgeColours, setEdgeColours] = useState<NonNullable<PoMaterial["edgeBandColours"]>>([]);
-  // The colours used by the components (cut list rows): the pickers in the Edge Band tab list only these.
   const usedColours = useMemo(() => {
     const uniq = (v: (string | undefined)[]) => [...new Set(v.map((x) => (x ?? "").trim()).filter(Boolean))];
     const rowsUsed = (po?.lines ?? []).filter((l) => l.group !== "hardware");
@@ -405,10 +367,8 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   const WHERE_OPTIONS = ["Width-1", "Width-2", "Height-1", "Height-2"];
   const addEdgeColour = () => { setEdgeColours((list) => [...list, { id: `ec-${Date.now()}`, where: "", internal: "", external: "" }]); setDirty(true); };
   const editEdgeColour = (id: string, patch: Partial<NonNullable<PoMaterial["edgeBandColours"]>[number]>) => { setEdgeColours((list) => list.map((r) => (r.id === id ? { ...r, ...patch } : r))); setDirty(true); };
-  // Dropdowns in the Packing Box heading: only the boxes of one packing slip (A, B, C ...) and / or one box number (1, 2, 3 ...) of it.
   const [slipPick, setSlipPick] = useState("");
   const [boxPick, setBoxPick] = useState("");
-  // Transport Details rows (name picked from Proforma Library > Transport Details).
   const [transport, setTransport] = useState<NonNullable<PoMaterial["transport"]>>([]);
   const [resetOpen, setResetOpen] = useState(false);
   const [deleteTransport, setDeleteTransport] = useState<number | null>(null);
@@ -427,17 +387,14 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
       setExtraHw(po.material.extraHardware ?? []);
       setStepDates(po.material.stepDates ?? {});
       setPackingSent(po.material.packingSent);
-      // One empty Transport row is there from the start.
       setTransport(po.material.transport?.length ? po.material.transport : [{ name: "", lr: "", date: "", boxes: 0 }]);
       setSeeded(`${po.id}|${wo?.id ?? ""}`);
     }
   }, [po, seeded, isProd, isMfg, wo]);
 
   const headers = useMemo(() => (po ? cutListHeaders(po, true) : []), [po]);
-  // Row key: Sr no + description + size; identical rows get a running number so each keeps its own packing state.
   const rows = useMemo(() => (po ? componentRows(po, isProd || isMfg) : []), [po, isProd, isMfg]);
 
-  // One row per thickness + internal + external colour used by the components.
   const edgeGroups = useMemo(() => {
     const ti = headers.indexOf("Thk");
     const ii = headers.indexOf("Internal Brand & Colour");
@@ -452,16 +409,12 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     return [...m.entries()];
   }, [headers, rows]);
 
-  // Edge band thickness (mm) typed on the combination: every banded Width-1 / Width-2 takes bandW off the piece's Width, every banded Height-1 / Height-2 takes bandH off its Height.
-  // A result of 0 or less is not applied (the piece keeps its size) and the input is marked.
-  // Grain of a component row (set in the Components table; n = none).
   const grainOf = (key: string) => { const g = edgeGrain[key]; return g === "n" ? undefined : g; };
   const cutSize = (key: string, cells: (string | number)[]) => {
     const at = (h: string) => String(cells[headers.indexOf(h)] ?? "").trim();
     const combo = edgeCombos[`${at("Thk")}|${at("Internal Brand & Colour")}|${at("External Brand & Colour")}`];
     const where = whereOf(combo?.where ?? "");
     const on = (s: "top" | "bottom" | "lh" | "rh", label: string) => (edgeSides[key]?.[s] ?? (!!combo && where.includes(label))) ? 1 : 0;
-    // A Width / Height edited in the Components table replaces the order's size as the starting size; the edge band thickness is still taken off it.
     const edited = po?.material.cutListEdits?.[key];
     const w = edited?.w ?? (Number(at("Width")) || 0);
     const h = edited?.h ?? (Number(at("Height")) || 0);
@@ -470,7 +423,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     return { w: w - dw > 0 ? w - dw : w, h: h - dh > 0 ? h - dh : h, dw, dh, tooBig: w - dw <= 0 || h - dh <= 0 };
   };
 
-  // The components for the Cut List tab: size, qty, material and colours of each row, with the sides that get edge band right now (ticks and codes as in the Components table).
   const cutRows = useMemo<CutRow[]>(() => {
     const at = (cells: (string | number)[], h: string) => String(cells[headers.indexOf(h)] ?? "").trim();
     return rows.map(({ key, cells }) => {
@@ -480,10 +432,8 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
         const on = edgeSides[key]?.[s] ?? (!!combo && where.includes(label));
         return { on, code: on ? (edgeCodes[key]?.[s] ?? combo?.band ?? "").trim() : "" };
       };
-      // Cut List edits (see ProformaCutList): the saved cut size, description, remarks, grain and edge band codes replace the Components row's own.
       const ed = po?.material.cutListEdits?.[key];
       const sideOf = (s: "top" | "bottom" | "lh" | "rh", label: string) => (ed?.[s] !== undefined ? { on: !!ed[s]?.trim(), code: (ed[s] ?? "").trim() } : side(s, label));
-      // Other edited fields (Cabinet Type, Cabinet Name, Design, Thk, Qty, Material, colours) replace the row's own in the Cut List; the edge band combination still follows the order's values.
       const fv = (h: string) => ed?.fields?.[h] ?? at(cells, h);
       return {
         id: key, sr: at(cells, "Sr"), name: ed?.name ?? at(cells, "Description"), info: [fv("Cabinet Type"), fv("Cabinet Name"), fv("Design")].filter((x) => x && x !== "-").join(" · "), w: cutSize(key, cells).w, h: cutSize(key, cells).h, grain: ed?.grain !== undefined ? (ed.grain === "n" ? undefined : ed.grain) : grainOf(key), extra: { cabinetType: fv("Cabinet Type"), cabinetName: fv("Cabinet Name"), design: fv("Design"), remarks: ed?.remarks ?? at(cells, "Remarks"), thk: fv("Thk"), material: fv("Material"), internal: fv("Internal Brand & Colour"), external: fv("External Brand & Colour") }, fw: ed?.w ?? (Number(at(cells, "Width")) || 0), fh: ed?.h ?? (Number(at(cells, "Height")) || 0), qty: Number(fv("Qty")) || 0,
@@ -493,8 +443,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     });
   }, [rows, headers, edgeCombos, edgeSides, edgeCodes, edgeGrain, po?.material.cutListEdits]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Edge band length of a combination, in mm (shown in metres): for every component of it with an edge band code, each ticked side counts once its length
-  // (Top / Bottom: width, LH / RH: height), times the component's Qty. All four sides = (width x 2) + (height x 2).
   const edgeQty = (comboKey: string, band: string) => {
     if (!band.trim()) return 0;
     const wi = headers.indexOf("Width");
@@ -511,7 +459,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
       const w = Number(r.cells[wi]) || 0;
       const h = Number(r.cells[hi]) || 0;
       const q = Number(r.cells[qi]) || 0;
-      // A side counts when it is ticked and the code beside it matches this combination's edge band.
       const on = (side: "top" | "bottom" | "lh" | "rh", label: string) =>
         (edgeSides[r.key]?.[side] ?? where.includes(label)) && (edgeCodes[r.key]?.[side] ?? band).trim().toLowerCase() === band.trim().toLowerCase();
       total += ((on("top", "Width-1") ? w : 0) + (on("bottom", "Width-2") ? w : 0) + (on("lh", "Height-1") ? h : 0) + (on("rh", "Height-2") ? h : 0)) * q;
@@ -519,8 +466,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     return total;
   };
 
-  // Used Edge Band list: one line per edge band code + panel thickness, with its length in metres (Edge Band Width and Thickness are typed by hand).
-  // Every ticked side counts its length (Width-1 / Width-2: width, Height-1 / Height-2: height) x Qty.
   const usedBands = () => {
     const at = (cells: (string | number)[], h: string) => String(cells[headers.indexOf(h)] ?? "").trim();
     const m = new Map<string, { code: string; width: string; len: number }>();
@@ -544,8 +489,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     return [...m.values()].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
   };
 
-  // Codes typed in the Components table that differ from a combination's Edge Band: each becomes its own row under that combination, with the sides it
-  // is used on and its length (mm).
   const edgeExtras = (comboKey: string, band: string) => {
     const wi = headers.indexOf("Width");
     const hi = headers.indexOf("Height");
@@ -575,7 +518,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   }
 
   if (!po) return <p className="p-6 text-sm font-body text-grey-500">{purchaseOrdersStore.isLoaded() ? "Not found." : "Loading…"}</p>;
-  // A Proforma Invoice's pages live under /proforma-invoices; a Purchase Order's and a Direct PO's under /purchase-orders (its Production and Packing tabs).
   const isProforma = !!po.material.proforma;
   const base = isProforma ? `/proforma-invoices/${mode}` : `/purchase-orders?tab=${mode}`;
   const pageTitle = isProd ? "Production Work Order" : isMfg ? "Manufacturing" : "Packing & Dispatch";
@@ -588,12 +530,8 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   const sections = poDetailSections(po, { vendor, vendors, customer, quoteNumber, branding: settings.branding });
 
   const qtyOf = (cells: (string | number)[]) => Math.max(0, Number(cells[8]) || 0);
-  // seq = the box number (1, 2, 3 …) of the piece within its transport (tr = that Transport row's index): pieces ticked together share one;
-  // each new Transport row starts counting from 1 again.
   const currentTr = Math.max(0, transport.length - 1);
-  // Highest box number so far in a transport.
   const maxSeq = (all: Packing, tr: number) => Math.max(0, ...Object.values(all).flatMap((v) => v.pieces.map((x) => (x.done && (x.tr ?? 0) === tr ? x.seq ?? 0 : 0))));
-  // A row's pieces, always exactly Qty long.
   const piecesOf = (key: string, qty: number): Piece[] => Array.from({ length: qty }, (_, k) => packing[key]?.pieces?.[k] ?? { done: false, note: "" });
   const setPiece = (key: string, qty: number, k: number, patch: Partial<Piece>) => {
     setPacking((p) => {
@@ -604,39 +542,32 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     });
     setDirty(true);
   };
-  // Manufacturing: tick one step of one piece; a piece is done once every step is ticked.
   const withStep = (x: Piece, step: MfgStep, on: boolean): Piece => {
     const steps = { ...x.steps, [step]: on };
     const dates = { ...x.dates };
     if (!on) delete dates[step];
     return { ...x, steps, dates, done: MFG_STEPS.every(([s]) => steps[s]) };
   };
-  // Steps go in order: a piece's step can be ticked only once the step before it is, and un-ticked only while the next one isn't.
   const stepAt = (step: MfgStep, d: -1 | 1) => MFG_STEPS[MFG_STEPS.findIndex(([s]) => s === step) + d]?.[0];
   const canTick = (x: Piece, step: MfgStep, on: boolean) => {
     const prev = stepAt(step, -1);
     const next = stepAt(step, 1);
     return on ? !prev || !!x.steps?.[prev] : !next || !x.steps?.[next];
   };
-  // After ticks change: a step no longer finished for every piece loses its End date (the date is asked at each Confirm instead).
   const finishedIn = (p: Packing, step: MfgStep) => {
     const all = rows.reduce((n, r) => n + qtyOf(r.cells), 0);
     return all > 0 && rows.reduce((n, r) => n + Array.from({ length: qtyOf(r.cells) }, (_, i) => p[r.key]?.pieces?.[i]).filter((x) => x?.steps?.[step]).length, 0) === all;
   };
   const afterTicks = (next: Packing) => setStepDates((d) => Object.fromEntries(Object.entries(d).filter(([s]) => finishedIn(next, s as MfgStep))));
-  // Ticking a step only picks the piece ("step|row key#piece"); Confirm (Send to Packing for Packing) ticks every pick after one Yes.
-  // Un-ticking a ticked piece happens straight away.
   const pickId = (step: MfgStep, key: string, k: number) => `${step}|${key}#${k}`;
   const setStep = (key: string, qty: number, k: number, step: MfgStep, on: boolean) => {
     const cur = Array.from({ length: qty }, (_, i) => packing[key]?.pieces?.[i] ?? { done: false, note: "" });
     if (!canTick(cur[k], step, on)) return;
     if (on) return pick([pickId(step, key, k)]);
-    // A picked (not yet confirmed) piece just goes back.
     if (picked.has(pickId(step, key, k))) return pick([pickId(step, key, k)]);
     cur[k] = withStep(cur[k], step, on);
     setUntickAsk({ next: { ...packing, [key]: { pieces: cur } }, step, count: 1 });
   };
-  // The tick in a step's heading picks (or un-picks) every piece shown that can take that step; with none left to pick it un-ticks them.
   const setStepAll = (step: MfgStep, on: boolean) => {
     const ids = pickable(step);
     if (ids.length > 0) return setPicked((cur) => { const n = new Set(cur); for (const id of ids) if (on) n.add(id); else n.delete(id); return n; });
@@ -646,7 +577,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     for (const r of visibleRows) next[r.key] = { pieces: Array.from({ length: qtyOf(r.cells) }, (_, i) => packing[r.key]?.pieces?.[i] ?? { done: false, note: "" }).map((x) => (x.steps?.[step] && canTick(x, step, false) ? (count++, withStep(x, step, false)) : x)) };
     if (count > 0) setUntickAsk({ next, step, count });
   };
-  // The shown pieces a step can be picked for: not ticked yet and the step before it done.
   const pickable = (step: MfgStep) => visibleRows.flatMap((r) => piecesOf(r.key, qtyOf(r.cells)).flatMap((x, k) => (!x.steps?.[step] && canTick(x, step, true) ? [pickId(step, r.key, k)] : [])));
   const pick = (ids: string[]) =>
     setPicked((cur) => {
@@ -655,7 +585,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
       for (const id of ids) if (off) next.delete(id); else next.add(id);
       return next;
     });
-  // Confirm: every pick gets its tick (with Packing among them, after one Yes).
   const confirmPicked = () => {
     const next = { ...packing };
     const counts: Partial<Record<MfgStep, number>> = {};
@@ -678,7 +607,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
       }
     }
     if (Object.keys(counts).length === 0) return;
-    // Only Packing (it sends pieces on) asks Yes / No first; other steps are ticked straight away, then their end date is asked.
     if (counts.packing) return setPackAsk({ next, counts, ids });
     setPicked(new Set());
     setPacking(next);
@@ -686,12 +614,10 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     afterTicks(next);
     askDateFor(ids, counts);
   };
-  // After a Confirm: the date those pieces passed the step(s), today to start with.
   const askDateFor = (ids: PickRef[], counts: Partial<Record<MfgStep, number>>) => {
     setAskBatch({ ids, counts });
     setAskDate(new Date().toISOString().slice(0, 10));
   };
-  // Save date: on each confirmed piece; a step now finished for every piece also gets it as its End date.
   const saveBatchDate = () => {
     if (!askBatch || !askDate) return;
     const next = { ...packing };
@@ -710,13 +636,10 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     setAskBatch(null);
   };
   const onlyPacking = picked.size > 0 && [...picked].every((id) => id.startsWith("packing|"));
-  // A step starts when the one before it ended; Pressing on the day the Work Order went to Manufacturing.
   const stepStart = (step: MfgStep) => {
     const prev = stepAt(step, -1);
     return prev ? stepDates[prev]?.end : wo?.mfgStart;
   };
-  // Packing a Work Order: only its pieces with the Packing step ticked in Manufacturing are here (on one sent before that step existed,
-  // its Quality-Checked pieces); the rest are still being made.
   const ready = (key: string, k: number) => {
     if (!(isPack && wo)) return true;
     const st = po.material.manufacturing?.[key]?.pieces?.[k]?.steps;
@@ -730,11 +653,9 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     (!slipPick || (x.done && String(x.tr ?? 0) === slipPick)) &&
     (!boxPick || (x.done && String(x.seq ?? "") === boxPick));
   const visibleRows = rows.filter((r) => piecesOf(r.key, qtyOf(r.cells)).some((x, k) => ready(r.key, k) && matches(x)));
-  // Box numbers that exist for the picked slip (or for all slips).
   const boxNumbers = [...new Set(rows.flatMap((r) => piecesOf(r.key, qtyOf(r.cells))).filter((x) => x.done && x.seq && (!slipPick || String(x.tr ?? 0) === slipPick)).map((x) => x.seq as number))].sort((a, b) => a - b);
   const totalPacked = rows.reduce((n, r) => n + piecesOf(r.key, qtyOf(r.cells)).filter((x) => x.done).length, 0);
 
-  // Clicking a note box gives its group its number straight away: every ticked piece that has no number yet (ticked together) gets the next one.
   const numberGroup = () => {
     setPacking((p) => {
       const max = maxSeq(p, currentTr);
@@ -747,8 +668,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     });
     setDirty(true);
   };
-  // Finish = close the box: any ticked piece that has no box number yet gets the next number, the last Transport row's Number of Boxes
-  // becomes the number of boxes so far, and a new Transport row is added for the next transport.
   const unnumbered = rows.reduce((n, r) => n + piecesOf(r.key, qtyOf(r.cells)).filter((x) => x.done && !x.seq).length, 0);
   const finishBox = () => {
     const max = maxSeq(packing, currentTr);
@@ -763,12 +682,9 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
         return next;
       });
     }
-    // The current transport gets its box count and a fresh row is added for the next one (box numbers start again from 1 there).
     setTransport((t) => [...(t.length ? t.map((x, i) => (i === t.length - 1 ? { ...x, boxes: seq } : x)) : [{ name: "", lr: "", date: "", boxes: seq }]), { name: "", lr: "", date: "", boxes: 0 }]);
     setDirty(true);
   };
-  // Typing a note writes it to the whole group of the piece being edited: the ticked pieces with the same box number, or, before
-  // Finish, all ticked pieces that have no box number yet.
   const shareNote = (editedSeq: number | undefined, editedTr: number | undefined, note: string) => {
     setPacking((p) => {
       const next = { ...p };
@@ -782,18 +698,14 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     setDirty(true);
   };
 
-  // Columns after the table's own: Grain + 4 sides, and the Action column (Edit / History) only while the Edge Band tab is open.
   const showAction = isProd && tab === "edge";
-  // Manufacturing: one column per step, then the piece notes.
   const extraCols = isProd ? (showAction ? 6 : 5) : isMfg ? MFG_STEPS.length + 1 : 1;
-  // Sq.Ft follows the size shown in the table (edge band thickness and edits included): Width x Height x Qty, mm to square feet.
   const sqFt = (key: string, cells: (string | number)[]) => {
     const cs = cutSize(key, cells);
     const qty = Number(po.material.cutListEdits?.[key]?.fields?.Qty ?? cells[headers.indexOf("Qty")]) || 0;
     return (Math.round((cs.w * cs.h * qty) / 92903.04 * 100) / 100).toFixed(2);
   };
 
-  // A row's Save: only the fields that changed are kept (Width and Height must be above 0).
   const saveRow = async (key: string, cells: (string | number)[]) => {
     const row = rows.find((r) => r.key === key);
     if (!row) return;
@@ -806,7 +718,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
       if (rowDraft[f] === undefined || to === cur[f]) continue;
       if ((f === "Width" || f === "Height" || f === "Thk") && !(Number(to) > 0)) { toastStore.show(`${f} must be a number above 0`, "error"); return; }
       if (f === "Qty" && !(Number.isInteger(Number(to)) && Number(to) >= 0)) { toastStore.show("Qty must be a whole number", "error"); return; }
-      // Width / Height: the typed size is what the Cut List should show, so the size kept is that plus the edge band thickness taken off it.
       const cs = cutSize(key, cells);
       changes.push({ id: key, sr: at("Sr"), piece: at("Description"), field: f, from: cur[f], to, ...(f === "Width" ? { store: Number(to) + cs.dw } : f === "Height" ? { store: Number(to) + cs.dh } : {}) });
     }
@@ -815,7 +726,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     setRowDraft({});
   };
 
-  // Cut List "Save": the changed fields go on the invoice as Cut List edits (the Components rows stay as they are) and into the history.
   const saveCutEdits = async (changes: { id: string; sr: string; piece: string; field: string; from: string; to: string; store?: number }[]) => {
     const KEY: Record<string, "w" | "h" | "name" | "remarks" | "grain" | "top" | "bottom" | "lh" | "rh"> = { Width: "w", Height: "h", Description: "name", Remarks: "remarks", Grain: "grain", "Width-1": "top", "Width-2": "bottom", "Height-1": "lh", "Height-2": "rh" };
     const edits: NonNullable<PoMaterial["cutListEdits"]> = { ...(po.material.cutListEdits ?? {}) };
@@ -830,7 +740,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     const by = user.name || user.email || "";
     try {
       const cut = { cutListEdits: edits, cutListHistory: [...(po.material.cutListHistory ?? []), ...changes.map(({ store: _s, ...c }) => ({ at, by, ...c }))] };
-      // On a Work Order the edits are its own.
       await purchaseOrdersStore.update(po.id, { material: stored && wo ? withWorkOrder(stored, wo.id, { state: cut }) : { ...po.material, ...cut } });
       toastStore.show("Cut list saved", "success");
       return true;
@@ -840,11 +749,9 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     }
   };
 
-  // Production Work Order No / Date: what was typed here, else the saved ones, else today and the next PWO-DDMMYY-<code>-NN.
   const woDateShown = woDateEdit ?? (wo?.date || new Date().toISOString().slice(0, 10));
   const woNoShown = woNoEdit ?? (wo?.no || nextWorkOrderNo(woDateShown, productTypes.find((m) => m.id === po.material.productTypeId)?.description, orders));
 
-  // Manufacturing history: what this Save changes against what was saved before, one entry per step and change.
   const pieceLabel = (key: string, k: number) => pieceLabelOf(po, rows, key, k);
   const historyEntries = () => {
     const at = new Date().toISOString();
@@ -874,8 +781,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     setBusy(true);
     try {
       const ref = refCodeEdit !== null ? { refCode: refCodeEdit.trim() || undefined } : {};
-      // Work Order: its number, date and page data go on that Work Order (one from before numbering gets them on its first save); the
-      // Ref Code stays on the PI.
       const woMaterial = () => {
         const m = withWorkOrder(stored!, wo!.id, { no: woNoShown.trim(), date: woDateShown, state: { production: packing, edgeBandCombos: edgeCombos, edgeBandColours: edgeColours, edgeBandSides: edgeSides, edgeBandCodes: edgeCodes, edgeBandGrain: edgeGrain, usedEdgeBand: bandWidths, extraHardware: extraHw } });
         return { ...m, ...ref };
@@ -892,7 +797,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
     }
   };
 
-  // Columns shown: all of the cut list's (Qty is the ordered quantity, Sq.Ft follows it).
   const shown = headers.map((h, i) => ({ h, i }));
 
   return (
@@ -911,7 +815,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => router.push(base)}>
             <X className="h-4 w-4" /> {dirty ? "Cancel" : "Close"}
           </Button>
-          {/* A Work Order can always be saved (it keeps its number and date even with nothing else changed). */}
           <Button type="button" size="sm" disabled={busy || (!dirty && !isProd)} onClick={async () => { if (await save()) router.push(base); }}>
             <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save"}
           </Button>
@@ -946,7 +849,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           )}
         </DialogContent>
       </Dialog>
-      {/* Manufacturing: removing ticks is confirmed first (Yes removes them and their dates; saved with Save). */}
       <Dialog open={untickAsk !== null} onOpenChange={(o) => !o && setUntickAsk(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -973,9 +875,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           </div>
         </DialogContent>
       </Dialog>
-      {/* Manufacturing History: Timeline and By Piece (shared with the Manufacturing list's actions). */}
       {isMfg && <MfgHistoryDialog po={po} title={wo?.no} open={mfgHistOpen} onOpenChange={setMfgHistOpen} />}
-      {/* Manufacturing: the picked ticks, step by step, are confirmed once (Packing sends the pieces on to Packing & Dispatch). */}
       <Dialog open={packAsk !== null} onOpenChange={(o) => !o && setPackAsk(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -1010,7 +910,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           </div>
         </DialogContent>
       </Dialog>
-      {/* Manufacturing: a step was just finished (its last piece ticked): when did it end? Saved with the page's Save. */}
       <Dialog open={askBatch !== null} onOpenChange={(o) => !o && setAskBatch(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -1078,7 +977,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
               {label}
             </button>
           ))}
-          {/* Cut List: the PDF of every group (the Cut List listens for this event); each group also has its own PDF button. */}
           {isProd && tab === "cutlist" && (
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("cutlist-pdf"))} aria-label="Download all groups of the Cut List as one PDF" title="One PDF with every group" className="-mb-px ml-auto flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-body font-medium text-grey-500 transition-colors hover:text-primary">
               <Download className="h-4 w-4" /> All Groups PDF
@@ -1090,7 +988,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
             <LockedFields rows={sections.find((sec) => sec.title === dealerTitle)?.rows.filter(([k]) => k !== "GST No" && k !== "Contact" && k !== "Status") ?? []} />
           </div>
           <div role="tabpanel" className={tab === "details" ? "block" : "hidden"}>
-            {/* The Work Order's own number and date come first, before the PI No and PI Date. */}
             <LockedFields
               rows={[
                 ...(isProd ? ([["Production Work Order No", ""], ["Work Order Date", ""]] as [string, string][]) : []),
@@ -1191,7 +1088,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                             </td>
                           ))}
                           <td className="px-4 py-2 text-center font-number text-grey-900">{(b.len / 1000).toFixed(2)}</td>
-                          {/* Wastage % is typed (20 until changed); Wastage Qty = Qty x %, Total = Qty + Wastage. */}
                           {(() => {
                             const k = `${b.code}|${b.width}`;
                             const pct = bandWidths[k]?.wastage === undefined || bandWidths[k]?.wastage === "" ? 20 : Math.max(0, Number(bandWidths[k]?.wastage) || 0);
@@ -1218,7 +1114,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           )}
         </div>
       </div>
-      {/* Transport Details: several transports can be added; the name comes from Proforma Library > Transport Details. */}
       {isPack && (
       <section className="flex flex-col gap-2">
         <h2 className="px-2 font-heading text-base font-semibold text-grey-900">Packing and Transport Details</h2>
@@ -1272,7 +1167,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-grey-100 bg-white px-5 py-3 shadow-sm">
         <div className="flex min-w-60 flex-1 items-center gap-3">
           <span className="font-heading text-base font-semibold text-grey-900">Components</span>
-          {/* Packing only: the Work Order has no ticks, and Manufacturing shows its progress in each step's heading. */}
           {isPack && (
             <>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-grey-100">
@@ -1322,7 +1216,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
             )}
           </div>
         )}
-        {/* Always here on Manufacturing: sends the pieces ticked in Packing (picked, not yet sent) on to Packing & Dispatch. */}
         {isMfg && (() => {
           const n = [...picked].filter((id) => id.startsWith("packing|")).length;
           return (
@@ -1350,12 +1243,10 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
               {isProd && <th className="relative whitespace-nowrap border border-grey-100 px-2 py-2 text-center font-semibold">Grain<span role="separator" aria-label="Resize Grain" title="Drag to resize, double-click to reset" onPointerDown={(e) => startResize(shown.length, e)} onDoubleClick={resetWidths} className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-primary/40" /></th>}
               {isProd && SIDES.map(([, label], k) => <th key={label} className="relative whitespace-nowrap border border-grey-100 px-2 py-2 text-center font-semibold">{label}<span role="separator" aria-label={`Resize ${label}`} title="Drag to resize, double-click to reset" onPointerDown={(e) => startResize(shown.length + 1 + k, e)} onDoubleClick={resetWidths} className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-primary/40" /></th>)}
               {showAction && <th className="whitespace-nowrap border border-grey-100 px-2 py-2 text-center font-semibold">Action</th>}
-              {/* Manufacturing: a column per step; the heading's tick does that step for every piece shown. */}
               {isMfg && MFG_STEPS.map(([step, label]) => {
                 const n = stepCount(step);
                 const canPick = pickable(step);
                 const allOn = (totalQty > 0 && n === totalQty) || (canPick.length > 0 && canPick.every((id) => picked.has(id)));
-                // The heading tick works only where the order allows it (e.g. Cutting once Pressing is ticked).
                 const canAll = canPick.length > 0 || visibleRows.some((r) => piecesOf(r.key, qtyOf(r.cells)).some((x) => !!x.steps?.[step] !== !allOn && canTick(x, step, !allOn)));
                 const start = stepStart(step);
                 return (
@@ -1400,7 +1291,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
               const qty = qtyOf(cells);
               const pieces = piecesOf(key, qty);
               const full = qty > 0 && pieces.every((x) => x.done);
-              // A new cabinet (the whole-number part of Sr) starts after a small gap.
               const cab = String(cells[0]).split(".")[0];
               const newCab = idx > 0 && String(visibleRows[idx - 1].cells[0]).split(".")[0] !== cab;
               return (
@@ -1408,7 +1298,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                 {newCab && <tr aria-hidden><td colSpan={shown.length + extraCols} className="h-4 bg-light-600 p-0" /></tr>}
                 <tr className={`align-top text-grey-800 ${full ? "bg-success-transparent" : ""}`}>
                   {shown.map(({ h, i }) => {
-                    // Work Order and Manufacturing show the work order's sizes (edits and edge band taken off).
                     const work = isProd || isMfg;
                     const ed = work ? po.material.cutListEdits?.[key] : undefined;
                     const f = work && (EDIT_F as readonly string[]).includes(h) ? (h as (typeof EDIT_F)[number]) : null;
@@ -1436,7 +1325,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                     </td>
                   )}
                   {isProd && SIDES.map(([side, label]) => {
-                    // A side follows the row's Edge Band Detail combination (thickness + colours) until it is ticked or un-ticked by hand.
                     const combo = edgeCombos[`${String(cells[headers.indexOf("Thk")] ?? "").trim()}|${String(cells[headers.indexOf("Internal Brand & Colour")] ?? "").trim()}|${String(cells[headers.indexOf("External Brand & Colour")] ?? "").trim()}`];
                     const fromCombo = !!combo && whereOf(combo.where).includes(label);
                     const on = edgeSides[key]?.[side] ?? fromCombo;
@@ -1477,7 +1365,6 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                       </div>
                     </td>
                   )}
-                  {/* Manufacturing: piece k sits on line k of every step column and of the Note column. */}
                   {isMfg && MFG_STEPS.map(([step, label]) => (
                     <td key={step} className="border border-grey-100 px-2 py-1">
                       <div className="flex flex-col items-center gap-1">

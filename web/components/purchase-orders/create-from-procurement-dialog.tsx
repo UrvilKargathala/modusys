@@ -9,7 +9,6 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { quotesStore } from "@/lib/store/quotes-store";
 import type { Quote } from "@shared/mock/quote";
 
-// A Purchase Order is made from a Procurement copy: pick one here, then the usual Create Purchase Order form (vendor, PO number, dates) opens for it.
 export function CreateFromProcurementDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (quote: Quote) => void }) {
   const rows = useProcurementQuotes();
   const orders = usePurchaseOrders();

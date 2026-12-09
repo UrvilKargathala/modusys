@@ -29,9 +29,7 @@ function TemplatesPageContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab") ?? "material-spec";
-  // Old links (?tab=quote-template / purchase-template) open the Template tab.
   const tab = rawTab === "quote-template" || rawTab === "purchase-template" ? "template" : rawTab;
-  // The Calculator moved to Purchase > Calculator; old links (?tab=calculator) go there.
   useEffect(() => {
     if (rawTab !== "calculator") return;
     const view = searchParams.get("view");
@@ -39,9 +37,6 @@ function TemplatesPageContent() {
   }, [rawTab, router, searchParams]);
 
   const setTab = (value: string) => {
-    // Sub-tab state (view/category) is per-tab, but the query keys are
-    // reused across tabs (Material Spec and Pricing List both use "view")
-    // — carrying one tab's value into another crashes it. Start clean.
     const params = new URLSearchParams();
     params.set("tab", value);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
@@ -54,8 +49,6 @@ function TemplatesPageContent() {
           <h1 className="font-heading text-2xl font-semibold text-grey-900">Templates</h1>
           <p className="text-sm font-body text-grey-400">Configure the building blocks quotes are built from</p>
         </div>
-        {/* Company setting: without a factory the order stops at the Purchase Order (the vendor makes it), so Production Planning and
-            Manufacturing are hidden and a job goes In Purchase → Dispatched. */}
         <label className="flex max-w-sm cursor-pointer items-start gap-3 rounded-xl border border-grey-100 bg-card px-4 py-3">
           <input
             type="checkbox"

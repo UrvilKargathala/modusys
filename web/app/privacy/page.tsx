@@ -2,11 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 
-// Public page (outside the (app) group, so no sign-in): the privacy policy and the account-deletion
-// instructions Google Play asks for. Play Console links: https://modusys.co.in/privacy and
-// https://modusys.co.in/privacy#delete-account. Keep it in step with what the app actually collects
-// (mobile/android/app/src/main/AndroidManifest.xml, mobile/ios/Modusys/Info.plist).
-
 export const metadata: Metadata = {
   title: "Privacy policy",
   description: "How the Modusys app and website collect, use and protect your information, and how to delete your account.",

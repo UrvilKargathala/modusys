@@ -18,7 +18,7 @@ export function ApproveRejectActions({ id }: { id: string }) {
       confirmLabel: status === "APPROVED" ? "Approve" : "Reject",
       tone: status === "APPROVED" ? "primary" : "danger",
     });
-    if (note === null) return; // user cancelled the prompt
+    if (note === null) return;
     setBusy(status);
     try {
       const res = await fetch(`/api/leaves/${id}`, {

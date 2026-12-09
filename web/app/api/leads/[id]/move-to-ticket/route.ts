@@ -5,7 +5,6 @@ import { logAudit } from "@backend/server/audit";
 
 export const dynamic = "force-dynamic";
 
-// Advance paid → Tickets. Admins may do it earlier (the UI asks to confirm).
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

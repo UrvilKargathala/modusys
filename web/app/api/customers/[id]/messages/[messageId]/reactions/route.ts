@@ -8,8 +8,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; messageId: string }> };
 
-// Toggle: reacting with an emoji you've already used on this message removes
-// it, same as tapping a reaction again in WhatsApp. Body: { emoji }.
 export async function POST(req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

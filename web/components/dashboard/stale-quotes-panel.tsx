@@ -10,9 +10,6 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { statusConfig, type StatusKey } from "@shared/status";
 import { cn } from "@/lib/utils";
 
-// Draft/Approved quotes sitting untouched for a while are the ones actually
-// at risk of falling through — Completed/Cancelled/In Production don't need
-// a nudge here.
 const STALE_STATUSES: StatusKey[] = ["draft", "approved"];
 const STALE_DAYS = 7;
 
@@ -54,7 +51,6 @@ export function StaleQuotesPanel() {
                     </Link>
                     <span className="text-xs font-body text-grey-500">Last activity <span className="font-number">{days}</span> days ago</span>
                   </div>
-                  {/* Older = more urgent: 30+ days amber, 40+ days red. */}
                   <span className={cn("rounded-md px-2 py-0.5 font-number text-[11px] font-semibold", days >= 40 ? "bg-error-transparent text-error" : "bg-warning-100 text-warning-900")}>
                     {days}d
                   </span>

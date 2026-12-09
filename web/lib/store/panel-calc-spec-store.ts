@@ -4,16 +4,11 @@ import { useSyncExternalStore } from "react";
 import { mockPanelCalcSpecs, type PanelCalcSpec, type PanelFormula } from "@shared/mock/panel-calc-spec";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-// Small admin-maintained reference table — same shape as
-// material-spec-store.ts (backed by /api/panel-calc-specs, debounced bulk
-// PUT of the whole array).
 let specs: PanelCalcSpec[] = mockPanelCalcSpecs;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
 const putAll = makeDebouncedPut("/api/panel-calc-specs");
-// Saved only after the real list has loaded once: the save replaces the whole table, so saving the empty starting list
-// (a page whose load failed) would delete every spec.
 let loaded = false;
 function persist() {
   if (loaded) putAll(specs);

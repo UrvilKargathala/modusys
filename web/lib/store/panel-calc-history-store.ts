@@ -4,8 +4,6 @@ import { useSyncExternalStore } from "react";
 import { mockPanelCalcHistory, type PanelCalcHistoryEntry, type PanelCalcHistoryPanel } from "@shared/mock/panel-calc-history";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-// Same bulk-debounced-PUT pattern as panel-calc-spec-store.ts — a log the
-// admin appends to and prunes from the Panel Calculator UI.
 let entries: PanelCalcHistoryEntry[] = mockPanelCalcHistory;
 let hydrated = false;
 const listeners = new Set<() => void>();

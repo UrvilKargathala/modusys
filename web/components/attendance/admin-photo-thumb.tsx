@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 
-// Small thumbnail used in the admin attendance table. Loads the photo via
-// the /api/files/att_<recordId> broker (owner or super-admin only, streamed
-// from private storage). Click opens a fullscreen lightbox.
 export function AdminPhotoThumb({
   recordId,
   side,

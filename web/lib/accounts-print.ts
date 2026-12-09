@@ -2,27 +2,19 @@
 
 import { formatInr } from "@/lib/format";
 
-// Proper PDF and Excel files for the Accounts pages (Entries and every Report): a letterhead, the report name, period and
-// filters, then the table and its totals. Both are built from the same rows the page shows, so they always agree.
-
 export type ReportDoc = {
   filename: string;
   sheet: string;
   title: string;
   period: string;
-  // "Payment Account: Test HDFC Bank", "Type: Income"... Only the filters that are set.
   filters: string[];
-  // Header row first, then one row per line. Amounts stay numbers.
   rows: (string | number)[][];
-  // Shown under the table: ["Income", 50000], ["Net movement", 17000]...
   summary?: [string, number | string][];
 };
 export type Branding = { companyName: string; address?: string; addressLine2?: string; phone?: string; email?: string; logoDataUrl?: string | null };
 
-// Columns holding rupees (right-aligned, ₹ with Indian grouping); "Entries" is a plain count.
 const MONEY = /amount|opening|closing|income|expense|transfers|net|money|balance/i;
 const isMoney = (header: string | number) => typeof header === "string" && MONEY.test(header) && !/entries/i.test(header);
-// Opening / closing / total lines are printed bold; a cancelled entry is struck through.
 const isTotal = (row: (string | number)[]) => row.some((c) => typeof c === "string" && /^(opening balance|closing balance|total)$/i.test(c));
 const isCancelled = (row: (string | number)[], head: (string | number)[]) => row[head.indexOf("Status")] === "Cancelled";
 
@@ -30,11 +22,9 @@ const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g,
 const nowIst = () => new Date().toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
 const money = (v: string | number) => (typeof v === "number" ? formatInr(v) : esc(v));
 
-// Dates and entry numbers stay on one line.
 const NOWRAP = /^(\d{2}\/\d{2}\/\d{4}|TXN-\d+)$/;
 
 function html(doc: ReportDoc, b: Branding) {
-  // As on screen, a ledger's remarks print under its Particulars (bold) instead of in a column of their own.
   const pi = doc.rows[0].indexOf("Particulars");
   const ri = doc.rows[0].indexOf("Remarks");
   const merge = pi >= 0 && ri >= 0;
@@ -87,7 +77,6 @@ ${doc.summary?.length ? `<div class="sum">${doc.summary.map(([k, v]) => `<span>$
 </body></html>`;
 }
 
-// Opens the browser's print dialog on a clean copy of the report (choose "Save as PDF"); the page itself is not printed.
 export function printReport(doc: ReportDoc, branding: Branding) {
   const frame = document.createElement("iframe");
   frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
@@ -99,18 +88,15 @@ export function printReport(doc: ReportDoc, branding: Branding) {
   d.write(html(doc, branding));
   d.close();
   w.addEventListener("afterprint", () => window.setTimeout(() => frame.remove(), 500));
-  // Let the logo load first.
   window.setTimeout(() => {
     w.focus();
     w.print();
   }, 300);
 }
 
-// Indian digit grouping in Excel: 1,23,45,678.00
 const INR_FORMAT = '[>=10000000]"₹"##\\,##\\,##\\,##0.00;[>=100000]"₹"##\\,##\\,##0.00;"₹"#,##0.00';
 const INR_NEG = '[<=-10000000]-"₹"##\\,##\\,##\\,##0.00;[<=-100000]-"₹"##\\,##\\,##0.00;-"₹"#,##0.00';
 
-// Excel with the same letterhead lines, the period and filters, a bold header row with filters, ₹ amounts and the totals.
 export async function downloadReportExcel(doc: ReportDoc, branding: Branding) {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
@@ -154,7 +140,6 @@ export async function downloadReportExcel(doc: ReportDoc, branding: Branding) {
       if (typeof v === "number") r.getCell(2).numFmt = v < 0 ? INR_NEG : INR_FORMAT;
     }
   }
-  // Column widths from the longest text in each column (within reason).
   head.forEach((h, i) => {
     const longest = Math.max(String(h).length, ...body.map((r) => (typeof r[i] === "number" ? formatInr(r[i] as number).length : String(r[i] ?? "").length)));
     ws.getColumn(i + 1).width = Math.min(Math.max(longest + 2, 10), 48);

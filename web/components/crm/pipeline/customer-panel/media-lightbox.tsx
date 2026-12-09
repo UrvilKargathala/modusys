@@ -19,9 +19,6 @@ export function MediaLightbox({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // stopImmediatePropagation so the Sheet underneath doesn't also treat
-      // this Escape as "close the whole panel" — only the lightbox should
-      // close on its own Escape press.
       if (e.key === "Escape") {
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -31,9 +28,6 @@ export function MediaLightbox({
       if (e.key === "ArrowRight" && index < items.length - 1) onNavigate(index + 1);
       if (e.key === "ArrowLeft" && index > 0) onNavigate(index - 1);
     };
-    // Capture phase so this runs before the Sheet's own Escape handler
-    // (registered earlier, when the panel opened) regardless of listener
-    // registration order — otherwise Escape closes both at once.
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
   }, [index, items.length, onClose, onNavigate]);

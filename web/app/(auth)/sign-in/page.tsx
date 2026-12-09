@@ -23,9 +23,6 @@ type SignInValues = z.infer<typeof signInSchema>;
 export default function SignInPage() {
   const router = useRouter();
   const [forgotOpen, setForgotOpen] = useState(false);
-  // If a session already exists (e.g. the user hit /sign-in from a bookmark
-  // or via Back), skip straight to the app — matches the "already
-  // authenticated" guard the auth-flow spec calls for.
   const currentUser = useCurrentUser();
   const sessionResolved = useSessionResolved();
   useEffect(() => {
@@ -48,14 +45,12 @@ export default function SignInPage() {
       body: JSON.stringify(values),
     });
     if (!res.ok) {
-      // 429 = too many attempts: show the server's "try again in N minutes".
       const body = res.status === 429 ? ((await res.json().catch(() => null)) as { error?: string } | null) : null;
       setError("password", { message: body?.error ?? "Incorrect email or password" });
       return;
     }
     const { user } = await res.json();
     setSessionUser(user);
-    // replace, not push — so Back doesn't return to the sign-in page.
     router.replace("/dashboard");
   };
 
@@ -88,7 +83,6 @@ export default function SignInPage() {
           icon={Lock}
           label="Password"
           type="password"
-          // Lets the browser fill (and, after a change, update) the saved password for this email.
           autoComplete="current-password"
           placeholder="••••••••"
           error={errors.password?.message}
