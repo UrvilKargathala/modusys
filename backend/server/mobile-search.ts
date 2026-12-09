@@ -16,7 +16,7 @@ export async function mobileSearch(query: string, withQuotes: boolean): Promise<
   const [customers, architects, quotes] = await Promise.all([
     prisma.customer.findMany({ where: { deletedAt: null }, select: { id: true, name: true, address: true }, orderBy: { createdAt: "desc" } }),
     prisma.architect.findMany({ select: { id: true, prefix: true, firstName: true, lastName: true, company: true }, orderBy: { createdAt: "desc" } }),
-    withQuotes ? prisma.quote.findMany({ select: { id: true, quoteNumber: true, customerId: true }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+    withQuotes ? prisma.quote.findMany({ where: { deletedAt: null }, select: { id: true, quoteNumber: true, customerId: true }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
   ]);
   const customerName = (id: string | null) => (id ? customers.find((c) => c.id === id)?.name ?? "" : "");
   return {

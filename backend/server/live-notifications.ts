@@ -7,7 +7,7 @@ import type { Customer } from "@shared/mock/pipeline";
 
 export async function liveNotifications(userId: string): Promise<VirtualNotification[]> {
   const [quotes, customers, tasks, users] = await Promise.all([
-    prisma.quote.findMany({ select: { id: true, quoteNumber: true, status: true, updatedAt: true, customerId: true } }),
+    prisma.quote.findMany({ where: { deletedAt: null }, select: { id: true, quoteNumber: true, status: true, updatedAt: true, customerId: true } }),
     prisma.customer.findMany({ where: { deletedAt: null } }),
     prisma.task.findMany({ where: { OR: [{ assigneeId: userId }, { createdById: userId }] } }),
     prisma.user.findMany({ select: { id: true, name: true } }),

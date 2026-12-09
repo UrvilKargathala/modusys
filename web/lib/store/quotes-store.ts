@@ -4,8 +4,12 @@ import { createProcurementCopy } from "@/lib/purchase-order-auto";
 import { useSyncExternalStore } from "react";
 import { mockQuotes, type Quote } from "@shared/mock/quote";
 import { fetchJson } from "@/lib/store/api-sync";
+import { toastStore } from "@/lib/store/toast-store";
+
+type ReservedQuote = { id: string; quoteNumber: string; customerId: string | null; createdAt: string; date: string };
 
 let quotes: Quote[] = mockQuotes;
+let reserved: ReservedQuote[] = [];
 let hydrated = false;
 let loading: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
@@ -17,19 +21,33 @@ function emit() {
 function ensureHydrated() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
-  loading = fetchJson<Quote[]>("/api/quotes").then((data) => {
-    if (data && data.length > 0) {
-      quotes = data;
-      emit();
-    }
-  });
+  loading = Promise.all([
+    fetchJson<Quote[]>("/api/quotes").then((data) => {
+      if (data && data.length > 0) {
+        quotes = data;
+        emit();
+      }
+    }),
+    fetchJson<{ reserved: ReservedQuote[] }>("/api/quotes/deleted?reservedOnly=1").then((data) => {
+      if (data?.reserved) reserved = data.reserved;
+    }),
+  ]);
+}
+
+function numbered(): { id: string; quoteNumber: string }[] {
+  return [...quotes, ...reserved];
+}
+
+async function errorOf(res: Response, fallback: string): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  return body?.error ?? fallback;
 }
 
 function pad(n: number, width: number) {
   return String(n).padStart(width, "0");
 }
 
-export function generateQuoteNumber(existing: Quote[], date = new Date()): string {
+export function generateQuoteNumber(existing: { quoteNumber: string }[], date = new Date()): string {
   const dd = pad(date.getDate(), 2);
   const mm = pad(date.getMonth() + 1, 2);
   const yy = pad(date.getFullYear() % 100, 2);
@@ -38,7 +56,7 @@ export function generateQuoteNumber(existing: Quote[], date = new Date()): strin
   return `${prefix}${pad(sameDay.size + 1, 2)}`;
 }
 
-function uniqueQuoteNumber(desired: string, existing: Quote[], excludeId: string): string {
+function uniqueQuoteNumber(desired: string, existing: { id: string; quoteNumber: string }[], excludeId: string): string {
   const collides = (n: string) => existing.some((q) => q.quoteNumber === n && q.id !== excludeId);
   if (!collides(desired)) return desired;
   const match = desired.match(/^(.*-)(\d+)$/);
@@ -85,23 +103,24 @@ export const quotesStore = {
   },
   nextQuoteNumber() {
     ensureHydrated();
-    return generateQuoteNumber(quotes);
+    return generateQuoteNumber(numbered());
   },
   assignSubQuoteNumber(quote: Quote): Quote {
     ensureHydrated();
     if (!quote.customerId) return quote;
-    const siblings = quotes
+    const siblings: (Quote | ReservedQuote)[] = [...quotes, ...reserved]
       .filter((q) => q.customerId === quote.customerId && q.id !== quote.id)
       .sort((a, b) => (a.createdAt || a.date).localeCompare(b.createdAt || b.date));
     const result = subQuoteNumbers(siblings.map((q) => q.quoteNumber));
     if (!result) return quote;
-    if (result.renameOldestTo) quotesStore.saveQuote({ ...siblings[0], quoteNumber: result.renameOldestTo });
+    const oldest = quotes.find((q) => q.id === siblings[0].id);
+    if (result.renameOldestTo && oldest) quotesStore.saveQuote({ ...oldest, quoteNumber: result.renameOldestTo });
     return { ...quote, quoteNumber: result.number };
   },
   saveQuote(quote: Quote, history?: { remarks: string; changes: string[] }) {
     ensureHydrated();
     const existingIndex = quotes.findIndex((q) => q.id === quote.id);
-    const quoteNumber = uniqueQuoteNumber(quote.quoteNumber, quotes, quote.id);
+    const quoteNumber = uniqueQuoteNumber(quote.quoteNumber, numbered(), quote.id);
     const updated = { ...quote, quoteNumber, updatedAt: new Date().toISOString() };
     const prevStatus = existingIndex >= 0 ? quotes[existingIndex].status : null;
     const wasInProduction = prevStatus === "in-production";
@@ -113,16 +132,55 @@ export const quotesStore = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(history ? { ...updated, history } : updated),
-    }).catch(() => {
-    });
+    })
+      .then(async (res) => {
+        if (res.status !== 409) return;
+        toastStore.show(await errorOf(res, "This quote was deleted. Restore it first."), "error");
+        quotes = quotes.filter((q) => q.id !== updated.id);
+        emit();
+      })
+      .catch(() => {
+      });
     return updated;
   },
-  deleteQuote(id: string) {
+  async deleteQuote(id: string): Promise<{ ok: boolean; error?: string }> {
     ensureHydrated();
+    const index = quotes.findIndex((q) => q.id === id);
+    const removed = index >= 0 ? quotes[index] : null;
     quotes = quotes.filter((q) => q.id !== id);
     emit();
-    fetch(`/api/quotes/${id}`, { method: "DELETE" }).catch(() => {
-    });
+    const putBack = () => {
+      if (removed && !quotes.some((q) => q.id === id)) {
+        quotes = [...quotes.slice(0, index), removed, ...quotes.slice(index)];
+        emit();
+      }
+    };
+    const res = await fetch(`/api/quotes/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      putBack();
+      return { ok: false, error: "Could not delete the quote. Check your connection and try again." };
+    }
+    if (!res.ok) {
+      putBack();
+      return { ok: false, error: await errorOf(res, "Could not delete the quote.") };
+    }
+    if (removed) {
+      reserved = [...reserved.filter((r) => r.id !== id), { id, quoteNumber: removed.quoteNumber, customerId: removed.customerId ?? null, createdAt: removed.createdAt ?? "", date: removed.date ?? "" }];
+    }
+    return { ok: true };
+  },
+  async restoreQuote(id: string): Promise<{ ok: boolean; error?: string }> {
+    ensureHydrated();
+    const res = await fetch(`/api/quotes/${id}/restore`, { method: "POST" }).catch(() => null);
+    if (!res) return { ok: false, error: "Could not restore the quote. Check your connection and try again." };
+    if (!res.ok) return { ok: false, error: await errorOf(res, "Could not restore the quote.") };
+    const restored = (await res.json().catch(() => null)) as (Quote & { alreadyLive?: boolean }) | null;
+    reserved = reserved.filter((r) => r.id !== id);
+    if (restored && !restored.alreadyLive && !quotes.some((q) => q.id === id)) {
+      quotes = [restored, ...quotes].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+      emit();
+    }
+    return { ok: true };
   },
 };
 

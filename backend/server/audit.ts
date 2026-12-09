@@ -30,6 +30,7 @@ export type AuditAction =
   | "QUOTE_CREATED"
   | "QUOTE_UPDATED"
   | "QUOTE_DELETED"
+  | "QUOTE_RESTORED"
   | "QUOTE_STATUS_CHANGED"
   | "TASK_CREATED"
   | "TASK_UPDATED"

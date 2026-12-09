@@ -42,7 +42,7 @@ const toQuote = (q: QuoteRow): Quote =>
   ({ ...q, units: (q.units ?? []) as unknown, finishOptions: (q.finishOptions ?? []) as unknown, createdAt: q.createdAt.toISOString(), updatedAt: q.updatedAt.toISOString() }) as Quote;
 
 async function loadQuotes(where: { customerId?: string } = {}): Promise<Quote[]> {
-  const rows = await prisma.quote.findMany({ where, orderBy: { createdAt: "desc" } });
+  const rows = await prisma.quote.findMany({ where: { ...where, deletedAt: null }, orderBy: { createdAt: "desc" } });
   return rows.map(toQuote);
 }
 

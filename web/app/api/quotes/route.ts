@@ -13,7 +13,7 @@ function serialize(q: Record<string, unknown> & { createdAt: Date; updatedAt: Da
 export async function GET() {
   const auth = await requireUser();
   if (auth.response) return auth.response;
-  const quotes = await prisma.quote.findMany({ orderBy: { createdAt: "desc" } });
+  const quotes = await prisma.quote.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" } });
   return NextResponse.json(quotes.map(serialize));
 }
 
@@ -22,7 +22,14 @@ export async function POST(req: Request) {
   if (auth.response) return auth.response;
   const b = await req.json();
 
-  const existing = b.id ? await prisma.quote.findUnique({ where: { id: b.id } }) : null;
+  if (typeof b.id !== "string" || !b.id) return NextResponse.json({ error: "Quote id is required" }, { status: 400 });
+  const existing = await prisma.quote.findUnique({ where: { id: b.id } });
+  if (existing?.deletedAt) {
+    return NextResponse.json(
+      { error: `${existing.quoteNumber} was deleted. Restore it from Deleted Quotes first.`, code: "QUOTE_DELETED" },
+      { status: 409 }
+    );
+  }
 
   const data = {
     quoteNumber: b.quoteNumber, date: b.date ?? "", customerId: b.customerId ?? null,
