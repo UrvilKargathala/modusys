@@ -20,7 +20,6 @@ import { useNotificationRows } from "@/components/layout/use-notification-rows";
 import { useCurrentUser, signOut } from "@/lib/session";
 import { getRole } from "@shared/constants/roles";
 
-
 export function TopNavbar() {
   const router = useRouter();
   const currentUser = useCurrentUser();
@@ -44,13 +43,11 @@ export function TopNavbar() {
         </span>
       </Link>
 
-
       <div className="flex shrink-0 items-center gap-2">
         <GlobalSearch />
 
         <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} />
 
-        {/* On desktop the account menu lives at the bottom of the sidebar. */}
         <div className="lg:hidden">
         <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-light-600">

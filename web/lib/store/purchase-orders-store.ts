@@ -3,10 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { asPoStatus, type PoStatus, type PurchaseOrder, type PurchaseOrderLine } from "@shared/purchase-order";
 
-// Backed by /api/purchase-orders. One fetch on first use, no polling. Writes
-// wait for the server (a PO is a snapshot — no optimistic guessing) and then
-// merge the saved row into the list.
-
 const EMPTY: PurchaseOrder[] = [];
 let orders: PurchaseOrder[] = EMPTY;
 let loaded = false;
@@ -25,7 +21,6 @@ async function refetch() {
     loaded = true;
     emit();
   } catch {
-    // keep in-memory on transient failure
   }
 }
 
@@ -45,7 +40,6 @@ function put(po: PurchaseOrder) {
   emit();
 }
 
-// status is set by the server on create (always "pending"); it can be changed later through update().
 export type PurchaseOrderInput = Omit<PurchaseOrder, "id" | "createdAt" | "vendorName" | "lines" | "status"> & { lines: Omit<PurchaseOrderLine, "id">[] };
 
 export const purchaseOrdersStore = {
@@ -68,7 +62,6 @@ export const purchaseOrdersStore = {
       await fetch("/api/purchase-orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) })
     );
     put(po);
-    // Its quote's job status may move (a Proforma Invoice made from the job's PO). Loaded late: job-flow imports the quotes store, which imports this one.
     void import("@/lib/job-flow").then((m) => m.advanceJobFromOrder(po, true));
     return po;
   },
@@ -78,8 +71,6 @@ export const purchaseOrdersStore = {
       await fetch(`/api/purchase-orders/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields) })
     );
     put(po);
-    // A Proforma Invoice's status that really changed may move its quote's job status (Dispatched). A Purchase Order's status changes
-    // only the order itself (it just moves to that status tab of the list); nothing else follows it.
     if (po.material.proforma && (before === undefined || asPoStatus(before) !== asPoStatus(po.status))) void import("@/lib/job-flow").then((m) => m.advanceJobFromOrder(po, false));
     return po;
   },

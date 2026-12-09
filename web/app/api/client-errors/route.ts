@@ -5,9 +5,6 @@ import { reportError } from "@backend/server/report-error";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Receives browser errors from lib/report-client-error.ts. Open without sign-in
-// (errors can happen on the sign-in page), so it is rate-limited per IP and
-// every field is capped.
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "unknown";
   if (!rateLimit(`client-errors:${ip}`, 20, 60_000).ok) return new NextResponse(null, { status: 429 });

@@ -1,0 +1,5 @@
+# Comment removal (no code changes); git blame skips these.
+# Run once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+2751b74d0991636de1d97909df617e6d68a8d648
+3d137002a93270b01bad59969af743d662285619
+63b3b1f3b05990579d7e332ea0c7b6a0bfcfd9bc

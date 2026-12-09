@@ -11,8 +11,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// Edit a posted entry, or cancel it with { cancel: "reason" }. Entries are never deleted; a cancelled one stays
-// on the list (struck through) and leaves every total and balance.
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireRole(ACCOUNTS_ROLES);
   if (auth.response) return auth.response;
@@ -34,7 +32,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const r = await entryData(body, before);
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: 400 });
   await prisma.accountEntry.update({ where: { id }, data: r.data });
-  // What changed, old → new, for the audit log.
   const was: Record<string, unknown> = { ...before, date: isoDate(before.date), amount: before.amount.toString() };
   const now: Record<string, unknown> = { ...r.data, date: isoDate(r.data.date) };
   const changes = Object.fromEntries(Object.keys(now).filter((k) => String(was[k] ?? "") !== String(now[k] ?? "")).map((k) => [k, { from: was[k] ?? null, to: now[k] ?? null }]));

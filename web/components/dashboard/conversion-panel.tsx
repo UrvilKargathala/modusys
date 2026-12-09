@@ -5,8 +5,6 @@ import { Gauge } from "@/components/charts/gauge";
 
 const WON: StatusKey[] = ["approved", "in-procurement", "in-production", "manufacturing", "dispatched", "installation", "completed"];
 
-// Conversion rate as a half-circle gauge, then won vs still-open quotes as a split bar
-// with the open part striped and a marker where they meet.
 export function ConversionPanel({ ratePct, distribution }: { ratePct: number; distribution: { status: StatusKey; count: number }[] }) {
   const won = distribution.filter((d) => WON.includes(d.status)).reduce((s, d) => s + d.count, 0);
   const open = distribution.find((d) => d.status === "draft")?.count ?? 0;
@@ -14,7 +12,6 @@ export function ConversionPanel({ ratePct, distribution }: { ratePct: number; di
   return (
     <DashboardPanel icon={Target} tone="bg-success-transparent text-success" title="Conversion" className="h-auto">
       <div className="flex flex-col gap-6 py-1">
-        {/* Conversion rate as a half-circle gauge. */}
         <div className="flex flex-col gap-2">
           <Gauge pct={ratePct} label={`${ratePct.toFixed(1)}%`} sub="leads converted" />
           <p className="text-center text-sm font-body text-grey-500">Leads converted to customers in this period.</p>

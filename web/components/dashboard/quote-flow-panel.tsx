@@ -4,8 +4,6 @@ import { Workflow } from "lucide-react";
 import { FlowChart } from "@/components/charts/flow-chart";
 import { statusChartColor, statusConfig, type StatusKey } from "@shared/status";
 
-// Where this period's quotes are now: one "Quotes" node flowing to each status, thicker for more quotes.
-// The one dark (navy) card on the dashboard.
 export function QuoteFlowPanel({ distribution }: { distribution: { status: StatusKey; count: number }[] }) {
   const shown = distribution.filter((d) => d.count > 0).sort((a, b) => b.count - a.count).slice(0, 7);
   const total = distribution.reduce((s, d) => s + d.count, 0);

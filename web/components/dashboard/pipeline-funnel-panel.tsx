@@ -8,10 +8,6 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { cn } from "@/lib/utils";
 
-// A single proportional "river" bar (segments sized by lead count) instead of
-// a stacked list of progress bars — reads at a glance and doubles as a legend
-// grid underneath, so it's still a compact two-part layout on mobile.
-// Real customers per stage, in the CRM board's stage order (built-in + custom stages).
 export function PipelineFunnelPanel() {
   const customers = useCustomers();
   const stages = useEffectivePipelineStages();

@@ -72,9 +72,7 @@ export function UnitTypeFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   item?: UnitType;
-  // The Unit Type list's Sr No for this row (or the next one when adding): shown before the title, e.g. "007 - Edit Unit Type (...)".
   srNo?: number;
   onSubmit: (values: NewUnitTypeInput) => void;
 }) {
@@ -109,8 +107,6 @@ export function UnitTypeFormDialog({
     setTab("basic");
   }, [open, item]);
 
-  // Cabinet Type is optional (per business call) — a Unit Type can be built
-  // entirely from manually added components with no Cabinet Type attached.
   const complete = values.name.trim().length > 0 && values.shortCode.trim().length > 0;
 
   const submit = () => {
@@ -118,8 +114,6 @@ export function UnitTypeFormDialog({
     onOpenChange(false);
   };
 
-  // External Finish and Other Panel are both standalone row-builders (only
-  // Components is Cabinet Type-driven) — same shape, same wiring.
   function useLineList(key: "externalFinishes" | "otherPanels") {
     const list = values[key];
     const set = (next: FurnitureLineItem[]) => setValues((v) => ({ ...v, [key]: next }));
@@ -130,7 +124,6 @@ export function UnitTypeFormDialog({
         const copy = { ...item, id: newLineItem().id, isCustomized: undefined, sourceLinkId: undefined, isExtra: true };
         set([...list, copy]);
       },
-      // Same row, but Thickness, Raw Material, External / Internal Colour (and a typed rate) are left empty to be picked again.
       copyBlank: (item: FurnitureLineItem) => {
         const copy = { ...item, id: newLineItem().id, isCustomized: undefined, sourceLinkId: undefined, isExtra: true, thicknessId: "", rawMaterialTypeId: "", externalColourId: "", internalColourId: "", rateOverride: undefined };
         set([...list, copy]);
@@ -220,26 +213,6 @@ export function UnitTypeFormDialog({
                   onChange={(id) => setValues((v) => ({ ...v, brandId: id }))}
                 />
               </div>
-              {/* Description field — hidden for now, re-enable when needed
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="ut-description">Description</Label>
-                <SelectField
-                  id="ut-description"
-                  value={values.description}
-                  onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
-                  className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
-                >
-                  <option value="">Select from a Cabinet Type…</option>
-                  {cabinetTypes
-                    .filter((c) => c.description.trim())
-                    .map((c) => (
-                      <option key={c.id} value={c.description}>
-                        {c.name} — {c.description}
-                      </option>
-                    ))}
-                </SelectField>
-              </div>
-              */}
             </div>
 
             <div className="flex flex-col gap-1.5">

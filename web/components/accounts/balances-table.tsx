@@ -13,7 +13,6 @@ export const balanceTotals = (rows: BalanceRow[]) =>
     {} as Record<"opening" | "income" | "expense" | "transferIn" | "transferOut" | "closing", number>
   );
 
-// Opening + income − expense + transfers in − transfers out = closing, per payment account.
 export function BalancesTable({ rows }: { rows: BalanceRow[] }) {
   const t = balanceTotals(rows);
   const money = (n: number, cls = "") => <span className={cn(n < 0 && "text-error", cls)}>{formatInr(n)}</span>;

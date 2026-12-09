@@ -35,7 +35,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(serializeVendor(vendor));
 }
 
-// Soft delete + Undo, like architects/customers. POs keep their vendorId.
 export async function DELETE(_req: Request, { params }: Ctx) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

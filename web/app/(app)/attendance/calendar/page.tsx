@@ -30,23 +30,18 @@ const monthEnd = (s: string) => { const d = utc(s.slice(0, 7) + "-01"); d.setUTC
 const time = (d: Date | null) => (d ? d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }) : "…");
 const dmy = (s: string) => s.split("-").reverse().join("/");
 const hm24 = (d: Date | null) => (d ? `${String(Math.floor(istMinuteOfDay(d) / 60)).padStart(2, "0")}:${String(istMinuteOfDay(d) % 60).padStart(2, "0")}` : "");
-// What the edit button says: the missing piece first.
 const fixLabel = (d: PayrollDay) => (d.status === "MISSING_CHECKOUT" || d.status === "IN_PROGRESS" ? "Add check-out" : d.checkIn ? "Edit times" : "Add times");
 const clock12 = (s: string | null) => {
   if (!s) return "—";
   const [h, m] = s.split(":").map(Number);
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
-// Days that say something about attendance (worked, absent, leave). Plain offs and future days stay empty, as on a calendar.
 const shown = (d: PayrollDay) => d.status !== "UPCOMING" && d.status !== "OFF" && d.status !== "BEFORE_START";
 const worked = (d: PayrollDay) => d.checkIn != null;
 
-// The day timeline runs 6 AM – 11 PM.
 const T0 = 6 * 60, T1 = 23 * 60;
 const pct = (m: number) => `${Math.min(100, Math.max(0, ((m - T0) / (T1 - T0)) * 100))}%`;
 
-// Attendance calendar: every employee's day as calendar entries (check-in / check-out time, hours, place), in Day, Week,
-// Month and Year views like a desktop calendar. All numbers come from the payroll engine, so they match Payroll and Reports.
 export default async function AttendanceCalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; employee?: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
@@ -56,7 +51,6 @@ export default async function AttendanceCalendarPage({ searchParams }: { searchP
   const view: View = VIEWS.includes(sp.view as View) ? (sp.view as View) : "month";
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : today;
 
-  // The period in focus, and the (possibly wider) range drawn: a month grid starts on Sunday and ends on Saturday.
   const focus =
     view === "day" ? { from: date, to: date }
     : view === "week" ? { from: addDays(date, -weekday(date)), to: addDays(date, 6 - weekday(date)) }
@@ -65,7 +59,6 @@ export default async function AttendanceCalendarPage({ searchParams }: { searchP
   const step = (n: number) => (view === "day" ? addDays(date, n) : view === "week" ? addDays(date, 7 * n) : addMonths(date, n));
 
   const all = await getPayrollEmployees();
-  // One employee at a time (their own calendar), picked from the tickets.
   const selectedId = all.some((e) => e.id === sp.employee) ? sp.employee! : all[0]?.id;
   const chosen = selectedId ? all.filter((e) => e.id === selectedId) : all;
   const selected = selectedId ? chosen[0] : undefined;
@@ -88,7 +81,6 @@ export default async function AttendanceCalendarPage({ searchParams }: { searchP
   }
   const entriesOn = (d: string) => (byDate.get(d) ?? []).filter((e) => shown(e.day)).sort((a, b) => Number(worked(b.day)) - Number(worked(a.day)) || (a.day.checkIn?.getTime() ?? 0) - (b.day.checkIn?.getTime() ?? 0));
 
-  // Totals for the focus period only (not the neighbouring days a month grid shows), same engine as Payroll.
   const t = sumSummaries((focusPay ?? pay).map((p) => p.summary));
 
   const href = (v: View, d: string, emp = selectedId) => `/attendance/calendar?view=${v}&date=${d}${emp ? `&employee=${emp}` : ""}`;
@@ -102,14 +94,12 @@ export default async function AttendanceCalendarPage({ searchParams }: { searchP
 
   return (
     <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
-      {/* Employee tickets: pick whose calendar to see; each shows their working hours so there's no need to look them up. */}
       <aside className="flex gap-2 overflow-x-auto pb-1 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:pb-0">
         <p className="hidden px-1 text-xs font-semibold uppercase tracking-wider text-grey-500 lg:block">Employees</p>
         {all.map((e) => {
           const pe = toPayrollEmployee(e);
           const sch = scheduleOf(pe);
           const on = e.id === selectedId;
-          // The ticket picks whose calendar to show; the arrow in its corner opens their full report (a sibling link, not nested).
           return (
             <div key={e.id} className="relative min-w-52 shrink-0 lg:min-w-0">
             <Link href={href(view, date, e.id)}
@@ -220,7 +210,6 @@ export default async function AttendanceCalendarPage({ searchParams }: { searchP
                   cls,
                   holiday: day.status === "OFF" ? null : (holidayOn.get(d) ?? null),
                   shiftTime: day.scheduled && selSch ? `${clock12(sel!.scheduleStart).toLowerCase()} - ${clock12(sel!.scheduleEnd).toLowerCase()}` : null,
-                  // Check-in → check-out is compared with the shift's own start → end, both plain clock time.
                   shiftHours: day.scheduled && selSch ? hoursText(selSch.end - selSch.start) : null,
                   diff: day.scheduled && selSch && day.checkOut ? day.actualMinutes - (selSch.end - selSch.start) : null,
                   workedMinutes: day.checkOut ? day.actualMinutes : null,
@@ -288,7 +277,6 @@ export default async function AttendanceCalendarPage({ searchParams }: { searchP
                 <th className="px-3 py-2">Status</th>
                 <th className="w-[34%] px-3 py-2">
                   <div>Time in office</div>
-                  {/* Hour marks sit exactly over the grid lines in each row's bar. */}
                   <div className="relative mt-1 h-4 font-number text-[11px] font-normal text-grey-500">
                     {[6, 9, 12, 15, 18, 21].map((h) => (
                       <span key={h} className="absolute -translate-x-1/2 whitespace-nowrap first:translate-x-0" style={{ left: pct(h * 60) }}>{((h + 11) % 12) + 1} {h < 12 ? "AM" : "PM"}</span>

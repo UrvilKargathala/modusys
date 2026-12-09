@@ -238,7 +238,6 @@ function MessageActions({
   const canReact = message.status === "sent";
   const canForward = message.status === "sent";
   const isStarred = !!message.starred;
-  // Download only makes sense for real (sent) attachment messages.
   const downloadUrls: { url: string; name?: string }[] =
     message.status !== "sent"
       ? []
@@ -297,7 +296,6 @@ function MessageActions({
           if (navigator.share && navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file] });
           } else {
-            // Fallback: open blob in new tab
             const objectUrl = URL.createObjectURL(blob);
             window.open(objectUrl, "_blank");
             setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
@@ -439,20 +437,13 @@ export function MessageBubble({
   replyTo?: CustomerMessage | null;
   replyToImageIndex?: number;
   onReply?: (imageIndex?: number) => void;
-  // When provided, image clicks open a lightbox scrolling through every
-  // image in the whole conversation (WhatsApp-style) instead of just this
-  // message's own group — see ImageGallery below.
   onOpenImage?: (key: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.text ?? "");
-  // Hooks must run unconditionally — called here, above the "system" early
-  // return below, rather than after it (was already the case for useOrgUsers
-  // before useReadSummary was added alongside it).
   const orgUsers = useOrgUsers();
   const readSummary = useReadSummary(message.customerId);
 
-  // Multi-line system notes (e.g. the website inquiry details) read as a block.
   if (message.kind === "system" && message.text?.includes("\n")) {
     const [title, ...lines] = message.text.split("\n");
     return (
@@ -482,8 +473,6 @@ export function MessageBubble({
 
   const sender = orgUsers.find((u) => u.id === message.senderId);
   const isSelf = message.senderId === CURRENT_USER_ID;
-  // Seen once any OTHER user's lastReadAt is >= this message's createdAt —
-  // aggregate summary (see useReadSummary) instead of a per-message fetch.
   const seenByOthers =
     isSelf &&
     message.status === "sent" &&
@@ -683,7 +672,7 @@ function PdfBubble({ message }: { message: CustomerMessage }) {
                         a.click();
                         document.body.removeChild(a);
                       }
-                    } catch { /* user cancelled share sheet */ }
+                    } catch { }
                     setOpen(false);
                   }}
                   className="flex items-center gap-1 text-xs font-body font-medium text-primary hover:underline"
@@ -863,9 +852,6 @@ export function ImageLightbox({
       if (e.key === "ArrowRight" && index < urls.length - 1) onNavigate(index + 1);
       if (e.key === "ArrowLeft" && index > 0) onNavigate(index - 1);
     };
-    // Capture phase — the customer panel Sheet registers its own capturing
-    // keydown listener (see media-lightbox.tsx), which otherwise runs first
-    // and swallows these before they reach a bubble-phase listener here.
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
   }, [index, urls.length, onClose, onNavigate]);

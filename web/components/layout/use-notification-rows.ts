@@ -14,8 +14,6 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { getVirtualNotifications } from "@/lib/notifications-feed";
 
-// Single source for the bell panel and the dashboard card, so both always show
-// the same items and the same read state.
 export function useNotificationRows() {
   const router = useRouter();
   const currentUser = useCurrentUser();
@@ -41,12 +39,8 @@ export function useNotificationRows() {
 
   const readVirtualIds = useReadVirtualIds(currentUser.id);
 
-  // Merge real (persisted) and virtual (live-computed) notifications into one
-  // timeline so they can be sorted and grouped together, while keeping each
-  // kind's own icon/color/urgency and click behavior.
   const notificationRows: NotificationRow[] = [
     ...myNotifications.map((n) => {
-      // A type this build doesn't know (e.g. after rolling back a release) must not crash the layout.
       const style = notificationStyle[n.type] ?? notificationStyle.completed;
       return {
         id: n.id,
@@ -62,7 +56,6 @@ export function useNotificationRows() {
           notificationsStore.markRead(n.id);
           if (n.type === "leave-requested") router.push("/admin/leaves");
           else if (n.type === "leave-approved" || n.type === "leave-rejected") router.push("/leaves");
-          // Time-fix requests keep the calendar day to open in relatedTaskId.
           else if (n.type === "attendance-correction") router.push(n.relatedTaskId || "/attendance/calendar");
           else if (n.type === "app-error") router.push(n.relatedTaskId || "/admin/logs?tab=errors");
           else taskPanelStore.open(n.relatedTaskId);

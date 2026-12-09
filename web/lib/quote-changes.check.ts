@@ -1,4 +1,3 @@
-// Run: npx tsx --tsconfig web/tsconfig.json web/lib/quote-changes.check.ts
 import assert from "node:assert/strict";
 import { blankQuote, type Quote, type QuoteUnit } from "@shared/mock/quote";
 import { changedUnitId, quoteChanges } from "@/lib/quote-changes";
@@ -15,7 +14,6 @@ const unit = (id: string, patch: Partial<QuoteUnit> = {}): QuoteUnit => ({
 const before: Quote = { ...blankQuote("Q-1", 1), handleTypeId: "h1", units: [unit("u1"), unit("u2")] };
 
 assert.deepEqual(quoteChanges(before, before, nameOf, finalOf), []);
-// UI-only state is not a change.
 assert.deepEqual(quoteChanges(before, { ...before, units: before.units.map((u) => ({ ...u, collapsed: true })) }, nameOf, finalOf), []);
 
 const after: Quote = {
@@ -35,7 +33,6 @@ assert.deepEqual(quoteChanges(before, after, nameOf, finalOf), [
 
 assert.deepEqual(quoteChanges(before, { ...before, units: [before.units[1], before.units[0]] }, nameOf, finalOf), ["Units reordered"]);
 
-// Rows re-made with new ids but the same contents (Auto Populate) are not a change; a changed rate is.
 const row = (id: string, rate?: number) => ({ id, articleNo: "A1", qty: 1, ...(rate ? { rateOverride: rate } : {}) });
 const withHw = (rows: ReturnType<typeof row>[]): Quote => ({
   ...before,
@@ -44,7 +41,6 @@ const withHw = (rows: ReturnType<typeof row>[]): Quote => ({
 assert.deepEqual(quoteChanges(withHw([row("a")]), withHw([row("b")]), nameOf, finalOf), []);
 assert.deepEqual(quoteChanges(withHw([row("a")]), withHw([row("b", 99)]), nameOf, finalOf), ["Unit 1. Kitchen — BUD3TD: Hardware changed"]);
 
-// Last edited unit: a real change counts, opening / folding and moving don't, a new unit does.
 {
   const a = { id: "a", collapsed: true, remark: "" } as unknown as QuoteUnit;
   const b = { id: "b", collapsed: true, remark: "" } as unknown as QuoteUnit;

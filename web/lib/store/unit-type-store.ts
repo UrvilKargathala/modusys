@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 import { mockUnitTypes, type UnitType } from "@shared/mock/unit-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-// Backed by the shared DB via /api/unit-types (bulk-PUT persistence).
 let items: UnitType[] = mockUnitTypes;
 let hydrated = false;
 const listeners = new Set<() => void>();
@@ -89,9 +88,6 @@ export const unitTypeStore = {
     }
     const freshId = (prefix: string) => `${prefix}-new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    // Regenerate link ids too, and remap components' sourceLinkId to match —
-    // otherwise duplicated groups would still point at the original
-    // Unit Type's link ids.
     const linkIdMap = new Map(source.cabinetTypeLinks.map((link) => [link.id, freshId("utl")]));
     const created: UnitType = {
       ...source,

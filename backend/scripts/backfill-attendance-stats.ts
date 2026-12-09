@@ -8,17 +8,6 @@ import {
   computeEarlyExitMinutes,
 } from "@shared/attendance-config";
 
-// One-shot backfill for the new AttendanceRecord derived-stat columns:
-//   workingMinutes, dayStatus, isLate, lateByMinutes, isEarlyExit, earlyExitByMinutes.
-//
-// Recomputes from scratch for every row (idempotent — safe to re-run).
-// Wall-clock working time is used (NO break deduction). Half-day threshold
-// is <4h30m worked. Late = strictly after 10:15 AM IST.
-//
-// Usage:
-//   npm run backfill-attendance-stats           # dry run (prints summary)
-//   npm run backfill-attendance-stats -- --apply
-
 type StatUpdate = {
   workingMinutes: number | null;
   dayStatus: string | null;

@@ -17,13 +17,8 @@ import {
   type TrendGranularity,
 } from "@shared/dashboard-metrics";
 
-// Read-only summaries for the phone app (admin Home, a customer's quotes, the super admin Dashboard; the Quotes and
-// Purchase Orders screens are web-only). The web works these numbers out in the browser from full quotes and the price lists;
-// here the server runs the same shared code (shared/quote-pricing.ts, shared/dashboard-metrics.ts) and sends finished numbers.
-
 type Pricing = { furniture: FurniturePriceItem[]; hardware: HardwarePriceItem[] };
 
-// The web prices quotes with the non-deleted price list rows (useFurniturePriceItems / useHardwarePriceItems).
 async function loadPricing(): Promise<Pricing> {
   const [f, h] = await Promise.all([
     prisma.furniturePriceItem.findMany({ where: { deleted: false }, orderBy: { createdAt: "asc" } }),
@@ -60,7 +55,6 @@ async function customerNames(ids: (string | null)[]) {
   return new Map(rows.map((c) => [c.id, c.name]));
 }
 
-// Today in India (the business's day), as yyyy-mm-dd, whatever timezone the server runs in.
 export const todayIst = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const DAY_MS = 86_400_000;
 const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS);
@@ -78,14 +72,12 @@ function summarise(q: Quote, p: Pricing, names: Map<string, string>): QuoteSumma
   };
 }
 
-// One customer's quotes (newest first), with the Final Offer Price worked out the same way as the web's Quotes list.
 export async function customerQuoteSummaries(customerId: string): Promise<QuoteSummary[]> {
   const [quotes, pricing] = await Promise.all([loadQuotes({ customerId }), loadPricing()]);
   const names = await customerNames(quotes.map((q) => q.customerId));
   return quotes.map((q) => summarise(q, pricing, names));
 }
 
-// The web Dashboard's default range: the last 6 months up to today (from = the same day 5 months back), as its DateRangeControl.
 export function defaultDashboardRange(): DateRange {
   const to = todayIst();
   const from = new Date(`${to}T00:00:00Z`);
@@ -93,13 +85,11 @@ export function defaultDashboardRange(): DateRange {
   return { from: from.toISOString().slice(0, 10), to };
 }
 
-// The web's Stale Quotes panel: Draft / Confirmed quotes untouched for 7+ days, oldest first.
 const STALE_STATUSES: StatusKey[] = ["draft", "approved"];
 const STALE_DAYS = 7;
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-// The web's Upcoming Birthdays panel: customers and architects with a birthday month + day, the next one first (IST).
 function upcomingBirthdays(
   people: { id: string; name: string; role: "Customer" | "Architect"; mobile: string; birthdayMonth: string; birthdayDay: string }[],
 ) {
@@ -117,8 +107,6 @@ function upcomingBirthdays(
   return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// The owner dashboard (super admin): the sections of the web Dashboard, for the From / To range picked (the web's default when
-// none). Every number comes from the web's own code in shared/dashboard-metrics.ts.
 export async function dashboardSummary(range: DateRange = defaultDashboardRange(), granularity: TrendGranularity = "month") {
   const [quotes, pricing, customers, tasks, users, architects] = await Promise.all([
     loadQuotes(),
@@ -136,9 +124,7 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
   ]);
   const { furniture, hardware } = pricing;
   const kpis = getDashboardKpis(quotes, furniture, hardware, range);
-  // Super admin's dashboard counts every task (the web loads all tasks for super admin).
   const conv = getConversionKpis(quotes, customers, tasks.map((t) => ({ completed: t.status === "completed", dueDate: t.dueDate })), furniture, hardware, range);
-  // The hero follows the calendar (today / this month), not the range, as on the web.
   const today = todayIst();
   const heroToday = getDashboardKpis(quotes, furniture, hardware, { from: today, to: today });
   const heroMonth = getDashboardKpis(quotes, furniture, hardware, { from: `${today.slice(0, 7)}-01`, to: today });
@@ -148,9 +134,7 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
     .sort((a, b) => new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime())
     .slice(0, 6)
     .map((q) => ({ id: q.id, quoteNumber: q.quoteNumber, customerName: q.customerId ? names.get(q.customerId) ?? "—" : "—", daysIdle: daysSince(q.updatedAt) }));
-  // The web's Recent Quotes panel: the 5 most recently changed.
   const recent = [...quotes].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 5);
-  // Pipeline by stage: real customers per stage key (the phone names and colours the stages, custom ones included).
   const byStage: Record<string, number> = {};
   for (const c of customers) byStage[c.stage] = (byStage[c.stage] ?? 0) + 1;
   return {
@@ -184,9 +168,6 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
   };
 }
 
-// Admin Home tiles: this month's quotes and revenue (the web dashboard hero's "this month"), quotes Confirmed this month, the
-// caller's overdue tasks (the tasks the web shows them: all for super admin, their own for others), and the 3 most recently
-// changed quotes.
 export async function homeSummary(user: { id: string; role: string }) {
   const today = todayIst();
   const month = { from: `${today.slice(0, 7)}-01`, to: today };
@@ -201,7 +182,6 @@ export async function homeSummary(user: { id: string; role: string }) {
   const kpis = getDashboardKpis(quotes, pricing.furniture, pricing.hardware, month);
   const confirmed = quotes.filter((q) => q.date >= month.from && q.date <= month.to && q.status === "approved").length;
   const conv = getConversionKpis([], [], tasks.map((t) => ({ completed: t.status === "completed", dueDate: t.dueDate })), [], [], month);
-  // As the web dashboard's Recent Quotes panel: the most recently changed first.
   const recent = [...quotes].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 3);
   const names = await customerNames(recent.map((q) => q.customerId));
   return {

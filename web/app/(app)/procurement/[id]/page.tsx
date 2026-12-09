@@ -24,7 +24,6 @@ import { PanelCalculatorContext } from "@/components/shared/panel-calculator-con
 import { PanelCalculatorForm } from "@/components/templates/panel-calculator-form";
 import { SendToPoDialog } from "@/components/purchase-orders/send-to-po-dialog";
 
-// Same tabs as the quote editor.
 const TABS = [
   { key: "client", label: "Customer Details", icon: User },
   { key: "material", label: "Material Specification", icon: Layers },
@@ -35,7 +34,6 @@ type TabKey = (typeof TABS)[number]["key"];
 
 const shutterKeys = ["shutterFinishId", "shutterFinishThicknessId", "shutterFinishRawMaterialId", "shutterFinishInternalColourId", "shutterFinishExternalColourId"] as const;
 
-// Procurement's copy of a quote, in the same editor as Quotes. Saving updates only this copy.
 export default function ProcurementEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const rows = useProcurementQuotes();
@@ -44,7 +42,6 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<TabKey>("client");
   const router = useRouter();
-  // Send to PO: which lines are on a PO already (from the POs), the order's status, and the ticked lines being sent.
   const orders = usePurchaseOrders();
   const ctx = useBuildCtx();
   const state = useMemo(() => (row && quote ? requirementState({ id: row.id, quoteId: row.quoteId, data: quote }, orders, ctx) : null), [row, quote, orders, ctx]);
@@ -55,7 +52,6 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
     if (row && !quote) setQuote(structuredClone(row.data));
   }, [row, quote]);
 
-  // Same behaviour as the quote editor: a shutter finish change is applied to every unit.
   const patchQuote = (patch: Partial<Quote>) =>
     setQuote((q) => {
       if (!q) return q;
@@ -73,8 +69,6 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
     setSaving(true);
     try {
       const saved = await procurementStore.update(id, { ...quote, updatedAt: new Date().toISOString() });
-      // Carry on from what was saved (its new updatedAt, and the key order the database gives back), so the page reads as saved
-      // again and Save Changes is disabled. Edits typed while saving are kept (still unsaved).
       setQuote((q) => (q === quote ? structuredClone(saved.data) : q));
       toastStore.show("Requirement order saved", "success");
     } catch (e) {
@@ -87,7 +81,6 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
   if (!quote) {
     return <p className="p-6 text-sm font-body text-grey-400">{procurementStore.isLoaded() ? "This requirement order doesn't exist." : "Loading…"}</p>;
   }
-  // Opening or folding units isn't a change (it would block Send to PO until saved).
   const plain = (q: Quote) => JSON.stringify({ ...q, units: q.units.map(({ collapsed: _c, ...u }) => u) });
   const dirty = !!row && plain(quote) !== plain(row.data);
   const changeUnits = (units: QuoteUnit[]) => patchQuote({ units });
@@ -137,13 +130,11 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
-      {/* Info strip in 14px, status pill included. */}
       <div className="[&_*]:!text-sm">
         <QuoteInfoStrip quote={quote} />
       </div>
 
       <div className="rounded-xl border border-grey-100 bg-card">
-        {/* Tabs and the Expand / Collapse / Add Unit buttons in 14px. */}
         <div className="sticky top-[calc(var(--quote-header-h,0px)-1rem)] z-10 flex items-center justify-between gap-3 rounded-t-xl border-b border-grey-100 bg-card px-3 [&_*]:!text-sm">
           <div role="tablist" className="flex gap-1 overflow-x-auto">
             {TABS.map(({ key, label, icon: Icon }) => (
@@ -188,11 +179,9 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
           )}
         </div>
 
-        {/* Every panel stays mounted (just hidden) so nothing loses its state when switching tabs. */}
         <div className="px-2 py-2">
           <div role="tabpanel" className={cn("flex-col gap-5", tab === "items" ? "flex" : "hidden")}>
             <SentLinesContext.Provider value={sentNumbers}>
-            {/* Each cabinet's Other Panel gets a Calculator button (Purchase > Calculator) that adds its panels there. */}
             <PanelCalculatorContext.Provider value={PanelCalculatorForm}>
             <UnitsSection
               bare

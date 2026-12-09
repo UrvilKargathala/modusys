@@ -1,10 +1,8 @@
-// Leaves: the same endpoints as the website's My Leaves and Leave Approvals.
 import type { LeaveTypeValue } from '@shared/attendance-config';
 import { api } from './client';
 
 export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
-/** As /api/leaves sends it (a LeaveRequest with its employee). Dates are ISO timestamps (midnight IST). */
 export type Leave = {
   id: string;
   employeeId: string;
@@ -33,10 +31,6 @@ export type LeaveInput = {
   reason: string;
 };
 
-/**
- * Leave requests, pending first. The server sends staff their own; a super admin gets everyone's unless
- * `employeeId` narrows it (My Leaves passes the user's own employee, as the website's My Leaves does).
- */
 export function listLeaves(status?: LeaveStatus, employeeId?: string) {
   const q = new URLSearchParams();
   if (status) q.set('status', status);
@@ -45,17 +39,14 @@ export function listLeaves(status?: LeaveStatus, employeeId?: string) {
   return api<{ leaves: Leave[] }>(`/api/leaves${s ? `?${s}` : ''}`).then((r) => r.leaves);
 }
 
-/** The server checks working days, overlaps and that you're linked to an employee; its message is shown as is. */
 export function applyLeave(input: LeaveInput) {
   return api<{ leave: Leave }>('/api/leaves', { body: input });
 }
 
-/** Only a pending leave can be cancelled. */
 export function cancelLeave(id: string) {
   return api<unknown>(`/api/leaves/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-/** Super admin: approve or reject; the employee gets the website's notification. */
 export function reviewLeave(id: string, status: 'APPROVED' | 'REJECTED', reviewNote: string) {
   return api<unknown>(`/api/leaves/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status, reviewNote } });
 }

@@ -5,8 +5,6 @@ import { prisma } from "./prisma";
 import { wantsFromInquiryType } from "@shared/constants/leads";
 import { intakeLeadWithRetry } from "./leads";
 
-// Signature = hex HMAC-SHA256 of `${timestamp}.${rawBody}` with THEFURN_WEBHOOK_SECRET.
-// The website sends X-TheFurn-Timestamp (unix ms) and X-TheFurn-Signature.
 const MAX_SKEW_MS = 5 * 60_000;
 
 export function verifyTheFurnSignature(rawBody: string, timestamp: string | null, signature: string | null): boolean {
@@ -40,11 +38,6 @@ export type TheFurnInquiry = {
 
 export type IngestResult = { leadId: string; outcome: "created" | "merged" | "duplicate" };
 
-/**
- * One website submission → the Leads tab (Source = Website). Safe to call
- * again with the same externalId: the receipt row is claimed first, so a
- * retry returns the first result instead of adding a repeat contact.
- */
 export async function ingestTheFurnInquiry(d: TheFurnInquiry, raw: unknown): Promise<IngestResult> {
   const phoneNormalized = normalizePhone(d.phone);
   let receiptId: string;
@@ -82,7 +75,6 @@ export async function ingestTheFurnInquiry(d: TheFurnInquiry, raw: unknown): Pro
     await prisma.websiteInquiry.update({ where: { id: receiptId }, data: { leadId: r.leadId, outcome: r.result } });
     return { leadId: r.leadId, outcome: r.result };
   } catch (e) {
-    // Free the externalId so the website's retry can try again.
     await prisma.websiteInquiry.delete({ where: { id: receiptId } }).catch(() => {});
     throw e;
   }

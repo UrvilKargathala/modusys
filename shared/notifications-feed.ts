@@ -1,10 +1,7 @@
-// Shared by the website's bell (web/components/layout/use-notification-rows.ts) and the phone's
-// (worked out on the server in backend/server/live-notifications.ts), so both list the same live items.
 import type { Quote } from "./mock/quote";
 import type { Customer } from "./mock/pipeline";
 import { statusConfig, type StatusKey } from "./status";
 
-/** The task fields the feed reads (the website's store Task and the server's row both fit). */
 export type FeedTask = {
   id: string;
   title: string;
@@ -17,9 +14,6 @@ export type FeedTask = {
 type FeedQuote = Pick<Quote, "id" | "quoteNumber" | "status" | "updatedAt" | "customerId">;
 type FeedCustomer = Pick<Customer, "id" | "name" | "stage" | "lastActivity">;
 
-// Notifications computed live from current data rather than persisted rows —
-// they reflect "is this true right now", so they reappear each visit until
-// the underlying condition (quote goes stale, status changes) resolves.
 export type VirtualNotification = {
   id: string;
   kind: "stale-quote" | "quote-status" | "new-lead" | "task-assigned" | "task-completed";
@@ -57,9 +51,6 @@ export function getVirtualNotifications(
       customerId: q.customerId ?? undefined,
     }));
 
-  // Recently touched + not draft is a proxy for "status just changed" — no
-  // audit trail is read here (that API is super-admin only), so this can't
-  // tell what it changed *from*, only that it's now in a non-draft state.
   const statusChanges: VirtualNotification[] = quotes
     .filter((q) => q.status !== "draft" && daysSince(q.updatedAt) <= RECENT_DAYS)
     .map((q) => ({
@@ -81,8 +72,6 @@ export function getVirtualNotifications(
       customerId: c.id,
     }));
 
-  // "Assigned to you" — task where someone else assigned you and it's still
-  // open. Reappears until you complete it (matches the "live truth" pattern).
   const taskAssigned: VirtualNotification[] = currentUserId
     ? tasks
         .filter(
@@ -103,8 +92,6 @@ export function getVirtualNotifications(
         }))
     : [];
 
-  // "Task you assigned is done" — task you created for someone else that they
-  // just completed. Auto-clears when it drops out of the recent window.
   const taskCompleted: VirtualNotification[] = currentUserId
     ? tasks
         .filter(

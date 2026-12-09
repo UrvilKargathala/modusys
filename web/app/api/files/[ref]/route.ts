@@ -9,15 +9,6 @@ import { reportRouteError } from "@backend/server/report-error";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// File broker (Blob→Garage migration doc §8.7). Permanent, login-gated addresses:
-//   /api/files/msg_<messageId>[?i=<n>]         chat image (nth) | pdf | voice note
-//   /api/files/media_<mediaId>                 customer gallery item
-//   /api/files/att_<recordId>?side=checkIn|checkOut   attendance selfie
-//   /api/files/acc_<entryId>                   receipt on an account entry
-//   ...add ?download=1 to force "Save as" with the original filename.
-// Bytes are streamed from the private Garage bucket; Range/206 is implemented here
-// because Vercel Blob used to serve it for free.
-
 type Target = { key: string; name: string };
 type Denied = NextResponse;
 
@@ -61,7 +52,6 @@ async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denie
       (await prisma.attendanceRecord.findUnique({ where: { id }, select })) ??
       (await prisma.photoAttendanceRecord.findUnique({ where: { id }, select }));
     if (!rec) return notFound();
-    // Same rule as the old photo route: super-admin, or the employee who owns the record.
     if (user.role !== "super-admin") {
       const { employee } = await getCurrentEmployee();
       if (!employee || employee.id !== rec.employeeId) {
@@ -74,7 +64,6 @@ async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denie
   }
 
   if (kind === "acc") {
-    // Receipt on an account entry: Accounts is super-admin only.
     if (user.role !== "super-admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const e = await prisma.accountEntry.findUnique({ where: { id }, select: { attachmentKey: true, attachmentName: true } });
     if (!e?.attachmentKey) return notFound();
@@ -84,7 +73,6 @@ async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denie
   return NextResponse.json({ error: "Bad ref" }, { status: 400 });
 }
 
-// RFC 5987: bare filename="..." breaks on quotes, non-ASCII and newlines.
 function contentDisposition(download: boolean, name: string) {
   if (!download) return "inline";
   const ascii = name.replace(/["\\\r\n]/g, "").replace(/[^\x20-\x7e]/g, "_") || "download";
@@ -110,7 +98,7 @@ async function handle(req: Request, ctx: { params: Promise<{ ref: string }> }, h
 
   const baseHeaders = (type: string | undefined, etag: string | undefined) => {
     const h = new Headers({
-      "Content-Type": type || "application/octet-stream", // stored type, never sniffed
+      "Content-Type": type || "application/octet-stream",
       "Content-Disposition": contentDisposition(sp.get("download") === "1", target.name),
       "Accept-Ranges": "bytes",
       "Cache-Control": "private, max-age=3600",
@@ -128,7 +116,6 @@ async function handle(req: Request, ctx: { params: Promise<{ ref: string }> }, h
       return new NextResponse(null, { status: 200, headers: h });
     }
 
-    // Conditional request: skip the download entirely when the browser's copy is current.
     const inm = req.headers.get("if-none-match");
     const range = req.headers.get("range") ?? undefined;
     if (inm && !range) {
@@ -147,7 +134,6 @@ async function handle(req: Request, ctx: { params: Promise<{ ref: string }> }, h
     if (obj.ContentLength != null) h.set("Content-Length", String(obj.ContentLength));
     if (partial && obj.ContentRange) h.set("Content-Range", obj.ContentRange);
 
-    // Client closed the tab / seeked elsewhere: drop the upstream Garage stream.
     req.signal.addEventListener("abort", () => body.destroy(), { once: true });
     return new NextResponse(Readable.toWeb(body) as ReadableStream, { status: partial ? 206 : 200, headers: h });
   } catch (e) {
@@ -156,7 +142,6 @@ async function handle(req: Request, ctx: { params: Promise<{ ref: string }> }, h
       const len = await headObject(target.key).then((r) => r.ContentLength).catch(() => undefined);
       return new NextResponse(null, { status: 416, headers: { "Content-Range": `bytes */${len ?? "*"}` } });
     }
-    // Log the ref and outcome only — never keys or URLs (§8.7 step 9).
     console.error("[files] broker failure", ref, (e as { name?: string })?.name);
     await reportRouteError(req, new Error(`Storage error: ${(e as { name?: string })?.name ?? "unknown"}`));
     return NextResponse.json({ error: "Storage error" }, { status: 502 });

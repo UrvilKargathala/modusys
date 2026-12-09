@@ -7,8 +7,6 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 
 type Item = { id: string; text: string };
 
-// Shared inline-edit numbered list used by Notes, Terms & Conditions, and
-// Payment Terms — same interaction pattern, different backing data/copy.
 export function RepeatableTextList({
   items,
   disabled,

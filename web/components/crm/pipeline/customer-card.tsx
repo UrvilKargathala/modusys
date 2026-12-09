@@ -9,10 +9,6 @@ import { stageCompletionStore, useIsStageDone } from "@/lib/store/stage-completi
 import { toastStore } from "@/lib/store/toast-store";
 import type { Customer } from "@shared/mock/pipeline";
 
-// Split any string so runs of digits (with optional commas, dots, slashes,
-// hyphens between them) get rendered in .font-number (Outfit), while
-// alphabetic runs stay in the parent's font (Raleway). Handles the "45,
-// mahtma gandhi society" case where numbers are inline with letters.
 function withNumberFont(text: string) {
   return text.split(/(\d[\d,./\-:]*)/g).map((chunk, i) =>
     /\d/.test(chunk) ? <span key={i} className="font-number">{chunk}</span> : chunk
@@ -28,10 +24,6 @@ export function CustomerCard({
   customer: Customer;
   stageColor: PipelineStageColor;
   muted?: boolean;
-  // Overlay = the floating clone dnd-kit renders under the cursor while
-  // dragging (see DragOverlay in kanban-board.tsx) — it isn't itself
-  // draggable/droppable-aware, just a visual copy that isn't clipped by the
-  // source column's overflow-y-auto like the real card would be.
   overlay?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -52,15 +44,6 @@ export function CustomerCard({
         transform: !overlay && transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
       className={cn(
-        // Kanban card renders numbers in Outfit Regular (400) — the app's
-        // global --font-number token is Outfit Light (300), so we bump the
-        // weight per-descendant with an arbitrary variant.
-        // touch-pan-y (not touch-none) — a card only ever moves to a
-        // DIFFERENT column (horizontal/diagonal gesture), never reordered
-        // vertically within its own column, so letting the browser's native
-        // vertical pan win by default is exactly right — touch-none blocked
-        // ALL touch gestures the instant a finger touched a card, including
-        // the vertical swipe needed to scroll the column's card list.
         "group relative flex cursor-grab touch-pan-y flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow active:cursor-grabbing [&_.font-number]:font-normal",
         isDragging && !overlay && "z-10 opacity-60 shadow-lg",
         overlay && "w-72 rotate-2 cursor-grabbing shadow-xl",
@@ -86,8 +69,6 @@ export function CustomerCard({
           aria-hidden="true"
           className="h-3.5 w-3.5 shrink-0 text-grey-300 opacity-0 transition-opacity group-hover:opacity-100"
         />
-        {/* Right-side stage-completion tick. Stop propagation so the click
-            doesn't open the panel or trigger dnd-kit's drag intent. */}
         <button
           type="button"
           role="checkbox"

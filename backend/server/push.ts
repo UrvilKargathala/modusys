@@ -2,11 +2,6 @@ import "server-only";
 import type { App } from "firebase-admin/app";
 import { prisma } from "./prisma";
 
-// Phone push notifications (M6e, 24/11/2026). Whenever the server stores a bell notification for someone, it also
-// sends it to their phones through Firebase Cloud Messaging, so it pops up even with the app closed. The sending key
-// is the env var FIREBASE_SERVICE_ACCOUNT (the service account JSON on one line); without it nothing is sent and the
-// website works as before. Sending never blocks or fails the request that created the notification.
-
 export type PushItem = { userId: string; type: string; message: string; relatedTaskId?: string | null };
 
 let app: App | null | undefined;
@@ -25,7 +20,6 @@ async function firebase(): Promise<App | null> {
   return app;
 }
 
-/** Push title per notification type, matching the bell's wording on the phone. */
 function titleFor(type: string): string {
   switch (type) {
     case "assigned":
@@ -47,7 +41,6 @@ function titleFor(type: string): string {
   }
 }
 
-// Firebase error codes that mean the token will never work again.
 const DEAD = new Set(["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"]);
 
 async function send(items: PushItem[]) {
@@ -65,13 +58,11 @@ async function send(items: PushItem[]) {
       .map((t) => ({
         token: t.token,
         notification: { title: titleFor(item.type), body: item.message },
-        // What the phone needs to open the same screen as tapping the bell item.
         data: { type: item.type, relatedTaskId: item.relatedTaskId ?? "" },
         android: { priority: "high" as const },
       })),
   );
   const dead: string[] = [];
-  // sendEach takes up to 500 messages per call.
   for (let i = 0; i < messages.length; i += 500) {
     const batch = messages.slice(i, i + 500);
     const res = await getMessaging(fb).sendEach(batch);
@@ -83,12 +74,10 @@ async function send(items: PushItem[]) {
   if (dead.length) await prisma.pushToken.deleteMany({ where: { token: { in: dead } } });
 }
 
-/** Send stored notifications to the users' phones. Fire and forget: errors are logged, never thrown. */
 export function pushToUsers(items: PushItem[]): void {
   void send(items).catch((e) => console.error("[push]", e instanceof Error ? e.message : e));
 }
 
-/** Save this phone's token for the signed-in user (moves it over if another user had it). */
 export async function savePushToken(userId: string, token: string, platform: string) {
   await prisma.pushToken.upsert({
     where: { token },
@@ -97,7 +86,6 @@ export async function savePushToken(userId: string, token: string, platform: str
   });
 }
 
-/** Forget this phone's token (sign-out). Only the user's own token. */
 export async function removePushToken(userId: string, token: string) {
   await prisma.pushToken.deleteMany({ where: { token, userId } });
 }

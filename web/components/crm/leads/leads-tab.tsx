@@ -73,7 +73,6 @@ export function LeadsTab() {
   const [view, setView] = useState<"board" | "reports" | "keys">("board");
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
-  // New website / email leads show up without a reload.
   useEffect(() => {
     const t = setInterval(() => void leadsStore.refetch(), POLL_MS);
     return () => clearInterval(t);
@@ -118,7 +117,6 @@ export function LeadsTab() {
     try {
       await leadsStore.update(lead.id, { status: next });
       toastStore.show(`${lead.name || lead.phone} → ${leadStatusLabel(next)}`, "success");
-      // Lost needs a reason; Advance paid is when it moves to Tickets.
       if (next === "lost" || next === "advance-paid") leadPanelStore.open(lead.id);
     } catch (e) {
       toastStore.show(e instanceof Error ? e.message : "Could not move", "error");

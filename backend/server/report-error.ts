@@ -5,11 +5,6 @@ import { rateLimit } from "./rate-limit";
 import { verifySessionToken, SESSION_COOKIE_NAME } from "./session-token";
 import { fingerprintOf, stripPrismaArgs } from "./error-fingerprint";
 
-// The one place errors are saved (ErrorLog table, Admin → Logs → Errors).
-// Called by instrumentation.ts (every uncaught server error), by
-// /api/client-errors (browser errors) and by the few routes that catch an
-// error and answer 5xx themselves. It never throws.
-
 type HeaderBag = Headers | NodeJS.Dict<string | string[]>;
 
 export type ErrorReport = {
@@ -22,7 +17,7 @@ export type ErrorReport = {
   method?: string;
   routeType?: string;
   headers?: HeaderBag;
-  notify?: boolean; // false: save it, but never ping admins for it
+  notify?: boolean;
 };
 
 const HOUR = 60 * 60 * 1000;
@@ -36,8 +31,6 @@ function header(h: HeaderBag | undefined, name: string): string | undefined {
   return Array.isArray(v) ? v[0] : v;
 }
 
-// The session token is base64url, so no decoding is needed. The last match
-// wins, the same as Next's own cookie parser.
 function cookie(h: HeaderBag | undefined, name: string): string | undefined {
   let found: string | undefined;
   for (const part of header(h, "cookie")?.split(";") ?? []) {
@@ -52,7 +45,6 @@ export function newErrorCode(): string {
 }
 
 async function notifySuperAdmins(message: string, source: string, path: string | null) {
-  // Cap so a burst of different new errors cannot flood everyone's bell.
   if (!rateLimit("error-log:notify", 10, HOUR).ok) return;
   const admins = await prisma.user.findMany({ where: { role: "super-admin", status: "active" }, select: { id: true } });
   if (!admins.length) return;
@@ -61,13 +53,12 @@ async function notifySuperAdmins(message: string, source: string, path: string |
     data: admins.map((a) => ({
       userId: a.id,
       type: "app-error",
-      relatedTaskId: "/admin/logs?tab=errors", // the page to open when clicked
+      relatedTaskId: "/admin/logs?tab=errors",
       message: `New ${source} error${where}: ${message}`.slice(0, 300),
     })),
   });
 }
 
-// For a route that catches an error and answers 5xx itself (so the hook never sees it).
 export function reportRouteError(req: Request, error: unknown): Promise<string> {
   return reportError({ source: "server", error, path: new URL(req.url).pathname, method: req.method, routeType: "route", headers: req.headers });
 }
@@ -82,20 +73,14 @@ export async function reportError(r: ErrorReport): Promise<string> {
     const stack = cleaned.stack?.slice(0, 8000);
     const fingerprint = fingerprintOf(r.source, message, stack);
 
-    // Signature check only (no database): enough to sort reports into budgets.
-    // Mobile app sends the token as "Authorization: Bearer", the web as a cookie.
     const auth = header(r.headers, "authorization");
     const bearer = auth?.startsWith("Bearer ") ? auth.slice(7).trim() : undefined;
     const session = verifySessionToken(bearer || cookie(r.headers, SESSION_COOKIE_NAME));
     const bucket = r.source === "server" ? "server" : session ? "browser" : "anon";
 
-    // Flood guards: one bug in a loop saves at most 20 rows an hour, and each kind
-    // of sender has its own hourly budget, so anonymous posts to the open
-    // /api/client-errors can never use up the room for real server errors.
     if (!rateLimit(`error-log:${fingerprint}`, 20, HOUR).ok) return code;
     if (!rateLimit(`error-log:all:${bucket}`, { server: 500, browser: 300, anon: 100 }[bucket], HOUR).ok) return code;
 
-    // Same rule as getSessionUser: a deactivated user's or revoked cookie counts as anonymous.
     const user = session
       ? await prisma.user.findFirst({
           where: { id: session.userId, status: "active", sessionVersion: session.sessionVersion },
@@ -103,11 +88,8 @@ export async function reportError(r: ErrorReport): Promise<string> {
         })
       : null;
 
-    // Query strings can hold customer names or search text, so only the path is kept.
     const path = r.path ? r.path.split("?")[0].slice(0, 500) : null;
 
-    // Anonymous browser reports never ping admins (anyone can post to that endpoint),
-    // so only rows that could have notified count as "already reported".
     const canNotify = r.notify !== false && (r.source === "server" || !!user);
     const isNew =
       canNotify &&
@@ -134,13 +116,10 @@ export async function reportError(r: ErrorReport): Promise<string> {
       },
     });
 
-    // Parallel requests failing together (e.g. the database dropping) all see isNew,
-    // so each fingerprint notifies at most once a minute.
     if (isNew && rateLimit(`error-log:notify:${fingerprint}`, 1, 60_000).ok) {
       await notifySuperAdmins(message, r.source, path);
     }
 
-    // ponytail: cleanup piggybacks on error writes (per process, every 6h) — no cron runs on Coolify.
     if (Date.now() - lastCleanup > 6 * HOUR) {
       lastCleanup = Date.now();
       await prisma.errorLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - RETENTION_DAYS * 24 * HOUR) } } });

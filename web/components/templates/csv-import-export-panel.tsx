@@ -17,8 +17,6 @@ const importModeHelp: Record<ImportMode, string> = {
   "update-only": "Only updates rows that already exist — skips anything not already in this category, nothing new gets created.",
 };
 
-// The columns of a list's file, in order, and the header words that find each one. An entry keeps a name and a description; Brand +
-// Colour Code and Code + Name lists keep the brand / code in the description and show it first.
 type Column = { field: "name" | "description"; label: string; match: RegExp };
 function columnsFor(c: MaterialCategory): Column[] {
   if (c.brandAndCode) return [{ field: "description", label: "Brand", match: /^brand/ }, { field: "name", label: "Colour Code", match: /code|name/ }];
@@ -31,7 +29,6 @@ function columnsFor(c: MaterialCategory): Column[] {
 const SR = /^(sr|srno|sno|no|serial)$/;
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase().replace(/[^a-z]/g, "");
 
-// Reads the rows of a CSV or Excel (.xlsx / .xls) file; the first sheet of a workbook.
 async function readRows(file: File): Promise<string[][]> {
   if (/\.csv$/i.test(file.name)) return parseCsv(await file.text());
   const XLSX = await import("xlsx");
@@ -39,9 +36,6 @@ async function readRows(file: File): Promise<string[][]> {
   return XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }).map((r) => r.map((x) => String(x ?? "")));
 }
 
-// One list at a time: the one being viewed, unless another is picked here. Download template (just the headings), Export (every entry,
-// with Sr No like the screen) and Import (CSV or Excel). On import the heading row says which column is which (a Sr No column is
-// ignored); a file without headings is read by position. A file without the Description column keeps the descriptions already there.
 export function CsvImportExportPanel({ category: shown }: { category: MaterialCategoryKey }) {
   const [category, setCategory] = useState<MaterialCategoryKey>(shown);
   useEffect(() => setCategory(shown), [shown]);
@@ -68,7 +62,6 @@ export function CsvImportExportPanel({ category: shown }: { category: MaterialCa
     const head = all[0].map(norm);
     const isHeader = head.some((h) => SR.test(h) || cols.some((c) => c.match.test(h)));
     const data = isHeader ? all.slice(1) : all;
-    // Column of each field: by its heading; otherwise the next column that isn't Sr No, in the template's order.
     const free = (isHeader ? head : all[0]).map((_, i) => i).filter((i) => !(isHeader && SR.test(head[i])));
     const at: Partial<Record<Column["field"], number>> = {};
     for (const c of cols) {

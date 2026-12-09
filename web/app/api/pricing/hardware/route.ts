@@ -18,7 +18,6 @@ export async function GET() {
   })));
 }
 
-// requireUser (not requireRole) — same reasoning as pricing/furniture.
 export async function PUT(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

@@ -1,15 +1,12 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-// Reversible copy of a user's password so the super-admin can view it.
-// Key: PASSWORD_VIEW_KEY if set, otherwise derived from SESSION_SECRET.
 function key(): Buffer {
   const secret = process.env.PASSWORD_VIEW_KEY || process.env.SESSION_SECRET;
   if (!secret) throw new Error("PASSWORD_VIEW_KEY or SESSION_SECRET must be set");
   return createHash("sha256").update(`modusys-password-view:${secret}`).digest();
 }
 
-// Format: v1.<iv>.<tag>.<ciphertext>, all base64url.
 export function encryptPassword(plain: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key(), iv);

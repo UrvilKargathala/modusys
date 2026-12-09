@@ -1,9 +1,3 @@
-/**
- * Modusys mobile app. Providers: safe area, server data (TanStack Query),
- * sign-in state, navigation.
- *
- * @format
- */
 import React from 'react';
 import { AppState, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -20,14 +14,11 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      // Retry network blips, not "signed out" / "no access" answers.
       retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
     },
   },
 });
 
-// Coming back to the app counts as "focus", so data older than staleTime
-// (tasks, customers, stages) reloads instead of waiting for a pull-to-refresh.
 focusManager.setEventListener((setFocused) => {
   const sub = AppState.addEventListener('change', (state) => setFocused(state === 'active'));
   return () => sub.remove();

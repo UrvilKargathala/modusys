@@ -3,7 +3,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function QuoteEditorLoading() {
   return (
     <div className="flex gap-6">
-      {/* Left sidebar */}
       <div className="w-80 shrink-0 rounded-xl border border-grey-100 bg-white p-5 shadow-sm">
         <Skeleton className="mb-4 h-5 w-32" />
         <div className="flex flex-col gap-4">
@@ -16,7 +15,6 @@ export default function QuoteEditorLoading() {
         </div>
       </div>
 
-      {/* Main content */}
       <div className="flex flex-1 flex-col gap-6">
         <div className="flex items-center justify-between">
           <Skeleton className="h-8 w-48" />

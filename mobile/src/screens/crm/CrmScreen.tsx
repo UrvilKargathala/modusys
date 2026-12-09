@@ -1,5 +1,3 @@
-// CRM tab (M5b step 5b): the website's CRM page on the phone. Title with + New customer, then Tickets (the pipeline)
-// Leads and Tasks, as the website's three CRM tabs. Opened on Tasks from Home's "Today's tasks", on Tickets otherwise.
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,7 +20,6 @@ export function CrmScreen() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<TabParamList, 'Crm'>>();
   const [tab, setTab] = useState<CrmTab>(route.params?.tab ?? 'tickets');
-  // Home's links set the tab each time they open CRM.
   useEffect(() => {
     if (route.params?.tab) setTab(route.params.tab);
   }, [route.params]);
@@ -35,11 +32,9 @@ export function CrmScreen() {
     <SafeAreaView style={styles.fill} edges={['top', 'left', 'right']}>
       <GlassBackdrop />
       <View style={styles.head}>
-        {/* As the website: New Customer on Tickets, Create Task on Tasks. */}
         <Title
           right={
             <View style={styles.titleIcons}>
-              {/* Tickets has its own search box under the tools, so the global search button only shows on Tasks. */}
               {tab === 'tasks' ? <IconButton icon={Search} label="Search" onPress={() => nav.navigate('Search')} /> : null}
               {tab === 'tickets' ? <IconButton icon={Plus} label="New customer" onPress={() => nav.navigate('CustomerForm')} /> : null}
               {tab === 'leads' ? <IconButton icon={Plus} label="Quick add lead" onPress={() => nav.navigate('LeadQuickAdd')} /> : null}

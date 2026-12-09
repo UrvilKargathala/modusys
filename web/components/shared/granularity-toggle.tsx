@@ -9,7 +9,6 @@ const options: { label: string; value: TrendGranularity }[] = [
   { label: "Year", value: "year" },
 ];
 
-// Liquid Glass pilot: the selection slides as a glass lens.
 export function GranularityToggle({
   value,
   onChange,

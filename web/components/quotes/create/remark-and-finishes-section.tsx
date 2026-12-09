@@ -15,13 +15,11 @@ export function RemarkAndFinishesSection({
 }: {
   quote: Quote;
   onChange: (patch: Partial<Quote>) => void;
-  // Shown inside a tab: no frame, no collapse header (the tab name is the title).
   bare?: boolean;
 }) {
   const [collapsedState, setCollapsed] = useState(true);
   const collapsed = !bare && collapsedState;
 
-  // Final Offer Amount: the price a new option starts with. Once added, an option's price never changes by itself.
   const furnitureItems = useFurniturePriceItems();
   const hardwareItems = useHardwarePriceItems();
   const finalOffer = quoteWaterfall(
@@ -50,7 +48,6 @@ export function RemarkAndFinishesSection({
       <div className={cn(collapsed && "hidden")}>
         <FinishOptionsTable
           options={options}
-          // Add Option starts from what is selected now (shutter External Colour + Tandem Drawer Type) at the current Final Offer Amount.
           current={{ externalColourId: quote.shutterFinishExternalColourId, tandemDrawerTypeId: quote.tandemDrawerTypeId, productTypeId: quote.productTypeId, price: finalOffer }}
           onChange={(finishOptions: FinishOption[]) => onChange({ finishOptions })}
         />

@@ -4,8 +4,6 @@ import { MastersProvider } from "@/components/accounts/masters-context";
 
 export const dynamic = "force-dynamic";
 
-// Accounts (daily income & expense) is super-admin only: this guards every page under /accounts.
-// `accounts-print` lets globals.css print just the page content, across as many sheets as it needs.
 export default async function AccountsLayout({ children }: { children: React.ReactNode }) {
   await requireRoleOrRedirect(["super-admin"], "/crm");
   const masters = await getMasters();

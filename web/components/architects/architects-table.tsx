@@ -53,8 +53,6 @@ export function ArchitectsTable() {
   const [editTarget, setEditTarget] = useState<Architect | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Architect | null>(null);
 
-  // Flags entries sharing an identical name — enough for a Super Admin to
-  // notice and manually clean up, no merge tool built (per business call).
   const duplicateNames = useMemo(() => {
     const counts = new Map<string, number>();
     for (const a of architects) {

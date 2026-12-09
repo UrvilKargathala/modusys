@@ -1,5 +1,3 @@
-// The quote row the read-only quote figures share (admin Home's Recent quotes, a customer's quotes). Quotes open on the
-// web only, so a row is plain text.
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -8,12 +6,10 @@ import { StatusBadge } from '../../components/ui';
 import { formatDate, formatInrWhole } from '../../lib/format';
 import { colors, fonts, radius, space, type } from '../../theme/tokens';
 
-/** A list row: title line (+ small tag), up to two grey lines, amount on the right with a pill under it. */
 function MoneyRow({ title, tag, lines, amount, badge, label, quietLines }: {
   title: string;
   tag?: string;
   lines: string[];
-  /** Every line small and grey (by default the first line is body text). */
   quietLines?: boolean;
   amount: string;
   badge: React.ReactNode;
@@ -44,7 +40,6 @@ function MoneyRow({ title, tag, lines, amount, badge, label, quietLines }: {
 
 const revisionTag = (revision: number) => (revision > 0 ? `Rev ${revision}` : undefined);
 
-/** One quote inside a card: number (+ revision), customer and date, amount with the status badge. */
 export function QuoteRow({ quote, showCustomer = true }: { quote: QuoteSummary; showCustomer?: boolean }) {
   const amount = formatInrWhole(quote.amount);
   return (

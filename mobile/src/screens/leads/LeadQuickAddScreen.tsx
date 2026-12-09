@@ -1,5 +1,3 @@
-// Quick add lead (L4 on the phone, L8): where from, phone, name, what they want, area, message. Received now.
-// If the number already has an open lead, saving adds a repeat contact to it (the server does the same check).
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';

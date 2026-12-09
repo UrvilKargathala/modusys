@@ -39,7 +39,6 @@ export function HardwarePriceFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   item?: HardwarePriceItem;
   onSubmit: (values: FormValues) => void;
 }) {

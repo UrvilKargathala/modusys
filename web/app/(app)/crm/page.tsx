@@ -30,14 +30,8 @@ function CrmPageContent() {
   const tab = searchParams.get("tab") ?? "tickets";
   const [addOpen, setAddOpen] = useState(false);
   const newLeadCount = useLeads().filter((l) => l.status === "new").length;
-  // Warms the architects store as soon as CRM loads, so it's already
-  // hydrated (not still on first-render mock data) by the time a customer
-  // panel opens and shows/save the Architect field — avoids a several-
-  // second lag before the real name appears.
   useArchitects();
 
-  // Same scoping as PipelineTab's Pending Tasks KPI — mine, or all for
-  // admin/super-admin.
   const currentUser = getCurrentUser();
   const canSeeAllTasks = currentUser.role === "super-admin" || currentUser.role === "admin";
   const allTasks = useTasks();
@@ -54,8 +48,6 @@ function CrmPageContent() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  // Make the default tab explicit in the URL so a fresh/shared link is
-  // always unambiguous rather than relying on the ?? "tickets" fallback.
   useEffect(() => {
     if (!searchParams.get("tab")) setTab("tickets");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,7 +64,6 @@ function CrmPageContent() {
             Manage your customer pipeline and track performance
           </p>
         </div>
-        {/* Notification bell already lives in the Topbar — not rebuilt here. */}
         <div className="flex items-center gap-2">
           <Link href="/admin/pipeline-stages" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Settings className="h-4 w-4" />

@@ -2,16 +2,6 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
 
-// One-shot User ↔ Employee auto-linker. Matches by:
-//   1. Exact email (case-insensitive) — strongest signal.
-//   2. Exact name (case-insensitive) — fallback when emails differ.
-// Skips users that are already linked. Skips employees that are already
-// claimed by another user (@unique on User.employeeId).
-//
-// Idempotent — safe to re-run. Dry-run by default; --apply writes.
-//   npm run link-users-employees               (dry run)
-//   npm run link-users-employees -- --apply    (write)
-
 async function main() {
   const apply = process.argv.includes("--apply");
   if (!process.env.DATABASE_URL) {

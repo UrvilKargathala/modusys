@@ -5,12 +5,9 @@ import { prisma } from "./prisma";
 import { requireRoleOrRedirect } from "./require-role";
 import { accountMoves, closingBalance, type Flow } from "@shared/accounts";
 
-// Reads for the Accounts pages. Dates are "YYYY-MM-DD" strings in and out (stored as DATE).
 export const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
-// Every loader below checks the caller first. A layout's redirect does not stop its page from rendering (they run in
-// parallel), so the guard must live with the data, not only in app/(app)/accounts/layout.tsx.
 const guard = cache(() => requireRoleOrRedirect(["super-admin"], "/crm"));
 
 export type Masters = Awaited<ReturnType<typeof getMasters>>;
@@ -19,7 +16,6 @@ export type AccountRow = Masters["accounts"][number];
 export type PartyOption = Masters["parties"][number];
 export type ModeRow = Masters["modes"][number];
 
-// cache(): the layout and the page both ask for it on the same request; it runs once.
 export const getMasters = cache(async () => {
   await guard();
   const [heads, accounts, customers, vendors, employees, modes, modeUse] = await Promise.all([
@@ -29,7 +25,6 @@ export const getMasters = cache(async () => {
     prisma.vendor.findMany({ where: { deletedAt: null }, select: { id: true, name: true, kind: true }, orderBy: { name: "asc" } }),
     prisma.employee.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.accountPaymentMode.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
-    // Entries keep the mode's name as text, so "used" counts entries saved with that exact name.
     prisma.accountEntry.groupBy({ by: ["paymentMode"], _count: { _all: true } }),
   ]);
   return {
@@ -71,14 +66,12 @@ const toRow = (e: EntryWithNames) => ({
   createdByName: e.createdByName,
 });
 
-// ponytail: no paging; every page asks for a date range, which keeps this to a few hundred rows a month.
 export async function loadEntries(where: Prisma.AccountEntryWhereInput) {
   await guard();
   const rows = await prisma.accountEntry.findMany({ where, include: entryInclude, orderBy: [{ date: "desc" }, { entryNo: "desc" }] });
   return rows.map(toRow);
 }
 
-// Posted money movement per account inside `date`, summed in the database (pre-summed rows have the Flow shape).
 async function flows(date: Prisma.DateTimeFilter): Promise<Flow[]> {
   const where = { status: "posted", date };
   const [own, ins] = await Promise.all([
@@ -93,7 +86,6 @@ async function flows(date: Prisma.DateTimeFilter): Promise<Flow[]> {
 
 export type BalanceRow = Awaited<ReturnType<typeof loadBalances>>[number];
 
-// Each account's balance at the start of `from`, its movement from `from` to `to`, and its closing balance on `to`.
 export async function loadBalances(accounts: AccountRow[], from: string, to: string) {
   await guard();
   const [before, during] = await Promise.all([flows({ lt: toDate(from) }), flows({ gte: toDate(from), lte: toDate(to) })]);
@@ -105,6 +97,5 @@ export async function loadBalances(accounts: AccountRow[], from: string, to: str
       const m = mid.get(a.id) ?? { income: 0, expense: 0, transferIn: 0, transferOut: 0 };
       return { id: a.id, name: a.name, kind: a.kind, isActive: a.isActive, opening, ...m, closing: closingBalance(opening, m) };
     })
-    // Inactive accounts only while they still hold money or moved in the period.
     .filter((r) => r.isActive || r.opening || r.closing || r.income || r.expense || r.transferIn || r.transferOut);
 }

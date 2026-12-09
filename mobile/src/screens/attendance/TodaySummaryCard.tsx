@@ -1,6 +1,3 @@
-// Today's Summary (design v2, Prompt 2): Check in · Check out · Hours in three
-// columns, where the phone checked in, and the one button for what comes next.
-// Shown on Home; the same rules as the Attendance tab's today card.
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -23,7 +20,6 @@ function Stat({ label, value, loading }: { label: string; value: string; loading
 export function TodaySummaryCard({ record, loading, onCheck, title = "Today's Summary" }: {
   record: AttendanceRecord | null;
   loading: boolean;
-  /** Leave out where the screen has its own check button (the Attendance tab). */
   onCheck?: (side: 'checkIn' | 'checkOut') => void;
   title?: string;
 }) {

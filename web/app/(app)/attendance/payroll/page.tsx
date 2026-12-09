@@ -34,8 +34,6 @@ const matches = (s: PayrollSummary, status: string) =>
   : true;
 const money = (n: number | null) => (n == null ? "—" : formatInr(n));
 
-// Payroll dashboard: every employee's attendance and salary for a day, month or year, all from attendance records,
-// each employee's own schedule and rate, holidays and approved adjustments (the same engine as the reports and CSV).
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; date?: string; view?: string; value?: string; employee?: string; status?: string }> }) {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
@@ -140,7 +138,6 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   <td className="px-3 py-2">
                     <EmployeeHistoryDialog name={e.name} code={e.employeeNumber} period={`${p.from.split("-").reverse().join("/")} – ${p.to.split("-").reverse().join("/")}`}
                       reportHref={`/attendance/reports/${e.id}?${reportQs}`} scheduleIn={e.scheduleStart} scheduleOut={e.scheduleEnd}
-                      // Only days that say something: no plain weekly offs, days still to come or days before joining.
                       days={days.filter((d) => d.status !== "UPCOMING" && d.status !== "BEFORE_START" && !(d.status === "OFF" && d.offReason === "WEEKLY_OFF")).map((d) => {
                         const [label, cls] = statusOf(d);
                         return { date: d.date, label, cls, recordId: d.recordId, realIn: d.realCheckIn?.toISOString() ?? null, realOut: d.realCheckOut?.toISOString() ?? null, checkIn: d.checkIn?.toISOString() ?? null, checkOut: d.checkOut?.toISOString() ?? null, editedIn: !!d.editCheckIn, editedOut: !!d.editCheckOut, actual: d.actualMinutes, breakMin: d.breakMinutes, payable: d.payableMinutes, late: d.lateMinutes, early: d.earlyMinutes, overtime: d.overtimeMinutes, overtimeApproved: d.overtimeApproved, rate: d.rate, earned: d.earned, realEarned: d.realEarned, overtimePay: d.overtimePay };

@@ -4,11 +4,6 @@ import { useSyncExternalStore } from "react";
 import { mockUsers, type OrgUser } from "@shared/mock/users";
 import type { RoleKey } from "@shared/constants/roles";
 
-// Backed by the shared PostgreSQL database via /api/users. Mutations are
-// optimistic (update in-memory + emit immediately so the UI stays snappy),
-// then persisted in the background; a failed write refetches to reconcile.
-// The exported interface is unchanged, so components need no edits.
-
 let users: OrgUser[] = mockUsers;
 let hydrated = false;
 const listeners = new Set<() => void>();
@@ -24,7 +19,6 @@ async function refetch() {
     users = (await res.json()) as OrgUser[];
     emit();
   } catch {
-    // offline / transient — keep whatever's in memory
   }
 }
 
@@ -46,8 +40,6 @@ export const usersStore = {
   getServerSnapshot() {
     return mockUsers;
   },
-  // Waits for the server (it hashes the password and may refuse a duplicate
-  // email), so the form only shows "done" when the user really exists.
   async inviteUser(input: { name: string; email: string; role: RoleKey; password: string }): Promise<string | null> {
     ensureHydrated();
     const res = await fetch("/api/users", {
@@ -80,10 +72,6 @@ export const usersStore = {
       body: JSON.stringify({ role }),
     }).catch(refetch);
   },
-  // Super-admin "Set Password" action — actually hashes and writes the new
-  // password server-side (unlike the rest of this store's optimistic
-  // patches, this one awaits the real result before updating local state,
-  // since a failure here must surface to the caller, not be swallowed).
   async setPassword(userId: string, newPassword: string, requirePasswordChange: boolean) {
     ensureHydrated();
     const res = await fetch(`/api/users/${userId}/password`, {

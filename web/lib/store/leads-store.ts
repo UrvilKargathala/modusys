@@ -3,10 +3,6 @@
 import { useSyncExternalStore } from "react";
 import type { LeadStatus } from "@shared/constants/leads";
 
-// Leads tab data: a module cache filled from /api/leads and refreshed in the
-// background (same pattern as the other stores). Writes go straight to the
-// server and the reply replaces the cached row.
-
 export type LeadEvent = {
   id: string;
   kind: "created" | "status" | "repeat" | "owner" | "note" | "moved-to-ticket" | "field" | string;
@@ -74,7 +70,6 @@ async function refetch() {
     rows = data.leads.map((r) => ({ ...r, events: events.get(r.id) }));
     emit();
   } catch {
-    /* offline: keep what we have */
   }
 }
 
@@ -99,7 +94,6 @@ export const leadsStore = {
   },
   refetch,
 
-  /** Quick add: create a lead, or add a repeat contact to the open one. */
   async quickAdd(input: QuickAddInput): Promise<{ lead: Lead; result: "created" | "merged" }> {
     const res = await fetch("/api/leads", {
       method: "POST",
@@ -120,7 +114,7 @@ export const leadsStore = {
 
   async update(id: string, patch: LeadPatch) {
     const prev = rows.find((r) => r.id === id);
-    if (prev) replace({ ...prev, ...patch }); // optimistic
+    if (prev) replace({ ...prev, ...patch });
     const res = await fetch(`/api/leads/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -131,7 +125,7 @@ export const leadsStore = {
       throw new Error(await readError(res, "Could not save"));
     }
     replace(((await res.json()) as { lead: Lead }).lead);
-    void this.loadOne(id).catch(() => {}); // fresh history
+    void this.loadOne(id).catch(() => {});
   },
 
   async addNote(id: string, text: string) {
@@ -164,7 +158,6 @@ export function useLeads() {
   return useSyncExternalStore(leadsStore.subscribe, leadsStore.getSnapshot, () => rows);
 }
 
-// Which lead's panel is open.
 let openId: string | null = null;
 const openListeners = new Set<() => void>();
 export const leadPanelStore = {
@@ -179,14 +172,12 @@ export function useOpenLeadId() {
   );
 }
 
-/** L7 Reports: the three tables (weekly by source, studio visits, funnel). */
 export async function fetchLeadReports(): Promise<import("@shared/leads-reports").ReportTable[]> {
   const res = await fetch("/api/leads/reports", { cache: "no-store" });
   if (!res.ok) throw new Error(await readError(res, "Could not load reports"));
   return ((await res.json()) as { tables: import("@shared/leads-reports").ReportTable[] }).tables;
 }
 
-/** L6 API keys (Super Admin). The raw key comes back only from createLeadApiKey. */
 export type LeadApiKey = { id: string; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
 
 export async function fetchLeadApiKeys(): Promise<LeadApiKey[]> {

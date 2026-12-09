@@ -5,8 +5,6 @@ import { requireUser } from "@backend/server/require-user";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// POST — mark all messages in this customer's chat as read by the current user.
-// Body: (none needed — marks everything up to now)
 export async function POST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -21,7 +19,6 @@ export async function POST(
   });
 
   if (messages.length > 0) {
-    // Upsert receipts — skip if already exists (@@unique constraint).
     await Promise.all(
       messages.map((m) =>
         prisma.messageReadReceipt.upsert({
@@ -36,10 +33,6 @@ export async function POST(
   return NextResponse.json({ ok: true });
 }
 
-// GET ?messageId=xxx — fetch read receipts for a single message.
-// GET (no messageId) — per-user latest readAt across this whole thread, used
-// to render inline ✓✓ ticks without an N+1 fetch per message: a message is
-// "seen" once any other user's lastReadAt is >= that message's createdAt.
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }

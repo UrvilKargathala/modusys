@@ -51,7 +51,6 @@ export function CabinetTypeFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   item?: CabinetType;
   onSubmit: (values: NewCabinetTypeInput) => void;
 }) {

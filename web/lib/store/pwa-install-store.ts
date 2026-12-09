@@ -5,9 +5,6 @@ import { useEffect, useSyncExternalStore } from "react";
 const DISMISS_KEY = "modusys.pwaInstallDismissedAt";
 const DISMISS_DAYS = 30;
 
-// Chrome/Android fire this instead of showing their own install UI when the
-// page calls preventDefault() on it — capturing it lets us show our own
-// "Install Modusys" button and trigger the native prompt on click.
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -34,9 +31,6 @@ export function isIOSSafari() {
   if (typeof window === "undefined") return false;
   const ua = window.navigator.userAgent;
   const isIOS = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
-  // iOS Chrome/Firefox also render via WebKit and report "Safari" in the UA,
-  // but only actual Safari can install to the home screen — exclude the
-  // other browser tokens that also match /iPad|iPhone|iPod/.
   const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   return isIOS && !isOtherBrowser;
 }
@@ -49,11 +43,6 @@ let variant: PwaInstallVariant = null;
 let listenerAttached = false;
 const listeners = new Set<() => void>();
 
-// useSyncExternalStore requires getSnapshot to return a referentially
-// stable value when nothing has changed — a fresh object literal on every
-// call (even with identical field values) makes React think the store is
-// changing on every render, which throws "getServerSnapshot should be
-// cached" (or loops). Recompute this only inside emit(), never in getSnapshot.
 const SERVER_SNAPSHOT: Snapshot = { visible: false, variant: null, canPrompt: false };
 let snapshot: Snapshot = { visible, variant, canPrompt: false };
 
@@ -99,9 +88,6 @@ export const pwaInstallStore = {
     visible = false;
     emit();
   },
-  // Bypasses the 30-day dismiss cooldown — used by the "Install App" menu
-  // item so dismissing the banner once doesn't lock someone out of ever
-  // finding it again.
   show() {
     if (isStandalone() || !variant) return;
     visible = true;
@@ -123,8 +109,6 @@ export function usePwaInstall() {
     pwaInstallStore.getSnapshot,
     pwaInstallStore.getServerSnapshot
   );
-  // Ensures the listener attaches even for consumers that only ever call
-  // show()/install() without rendering the banner (e.g. the menu item).
   useEffect(() => {
     attachListener();
   }, []);

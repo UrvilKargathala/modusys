@@ -32,16 +32,8 @@ export const MessageInput = forwardRef<MessageInputHandle, {
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
-  // Picked images/PDFs held in state until the user hits Send (WhatsApp-style
-  // batch preview + optional caption) — this is what makes drag-and-drop and
-  // the paperclip picker "stage" a file instead of firing it off instantly.
   const [pendingImages, setPendingImages] = useState<{ file: File; url: string }[]>([]);
   const [pendingPdfs, setPendingPdfs] = useState<{ file: File; url: string }[]>([]);
-  // NOTE: previously had a `useEffect(..., [pendingImages])` cleanup that
-  // revoked blob URLs — but the cleanup fires BEFORE the next effect runs
-  // on every state change, so adding a 2nd image revoked the 1st's URL
-  // mid-render, breaking its preview. removePending() and Send are the only
-  // two places where a URL genuinely leaves state, so revoke happens there.
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -81,9 +73,6 @@ export const MessageInput = forwardRef<MessageInputHandle, {
   };
 
   const send = () => {
-    // Priority: if user has pending images/PDFs staged, send those (images
-    // as a group with the typed text as caption; PDFs one message each).
-    // Otherwise send a plain text message.
     if (pendingImages.length > 0 || pendingPdfs.length > 0) {
       if (pendingImages.length > 0) {
         customerMessagesStore.addImageGroupMessage(
@@ -94,9 +83,6 @@ export const MessageInput = forwardRef<MessageInputHandle, {
         );
       }
       pendingPdfs.forEach((p) => customerMessagesStore.addPdfMessage(customerId, CURRENT_USER_ID, p.file));
-      // The store creates its OWN blob URLs for the optimistic preview, so
-      // it's safe to revoke ours here without breaking the just-inserted
-      // optimistic message.
       pendingImages.forEach((p) => URL.revokeObjectURL(p.url));
       pendingPdfs.forEach((p) => URL.revokeObjectURL(p.url));
       setPendingImages([]);
@@ -123,9 +109,6 @@ export const MessageInput = forwardRef<MessageInputHandle, {
   const handleAttach = async (files: FileList | null) => {
     if (!files) return;
     if (files.length === 0) return;
-    // Stage images and PDFs for review (WhatsApp-style: pick/drop ≠ send).
-    // Anything else still sends immediately as a plain text mention of the
-    // filename — there's no preview UI for arbitrary file types yet.
     const images: File[] = [];
     const pdfs: File[] = [];
     for (const file of Array.from(files)) {
@@ -331,7 +314,7 @@ export const MessageInput = forwardRef<MessageInputHandle, {
             className="hidden"
             onChange={(e) => {
               handleAttach(e.target.files);
-              e.target.value = ""; // allow re-selecting the same file again
+              e.target.value = "";
             }}
           />
 

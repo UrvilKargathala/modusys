@@ -1,5 +1,3 @@
-// The session token lives only in the iOS Keychain / Android Keystore.
-// Never AsyncStorage, never logged.
 import * as Keychain from 'react-native-keychain';
 
 const SERVICE = 'com.modusys.app.session';

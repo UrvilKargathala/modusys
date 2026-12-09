@@ -5,8 +5,6 @@ import { GlassDropdownMenuTrigger } from "@/components/liquid-glass/glass-dropdo
 import { GlassPopupAnchor, GlassPopupContext } from "@/components/liquid-glass/glass-popup";
 import { cn } from "@/lib/utils";
 
-// A small row icon that opens a GlassDropdownMenu. At rest it looks like the other row icons (no glass);
-// the glass layer is only shown while the menu is open, so the menu still pours out of the icon.
 export function GlassIconMenuTrigger({ className, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   const popup = useContext(GlassPopupContext);
   return (

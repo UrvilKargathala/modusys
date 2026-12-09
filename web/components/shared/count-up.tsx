@@ -2,13 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-// Counts a formatted number up from 0 when it first shows ("₹2,73,07,923.00", "33", "14.0%").
-// Keeps the text around the number and its decimals; Indian digit grouping when the original has commas.
-// Plain text for anything without a number, and straight to the value for people who ask for less motion.
 const NUM = /-?[\d,]*\d(?:\.\d+)?/;
 
 export function CountUp({ value, durationMs = 900 }: { value: string; durationMs?: number }) {
-  // How far the count has got (0–1), per value; null = show the value as it is.
   const [step, setStep] = useState<{ value: string; p: number } | null>(null);
 
   useEffect(() => {

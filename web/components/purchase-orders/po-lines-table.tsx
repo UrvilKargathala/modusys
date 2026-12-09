@@ -23,13 +23,8 @@ import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { purchaseFurnitureStore, type NewPurchaseFurnitureInput } from "@/lib/store/purchase-furniture-store";
 import { lineAmount, panelSqft, sortOtherPanel, type PoGroup, type PurchaseOrderLine } from "@shared/purchase-order";
 
-// The PO's vendor, so "Add this combination" can tag the new price with it.
-// Vendor for a cabinet's rows: the cabinet's own vendor, else the PO's.
 export const PoVendorContext = createContext<(srNo: number) => string>(() => "");
-// The PO's own (top) vendor id: what a cabinet or row with no vendor of its own follows.
 export const PoDefaultVendorContext = createContext("");
-// Hardware row's vendor name, from the Vendor tab's brand → vendor setting.
-// Saved W/D/H formula notes (PO material.dimNotes) and how to set one. Without a provider the table keeps them locally.
 export const PoDimNotesContext = createContext<{ notes: Record<string, string>; set: (key: string, value: string) => void } | null>(null);
 export const PoBrandVendorContext = createContext<(brand: string) => string>(() => "");
 
@@ -84,7 +79,6 @@ const HW_COLS: Col[] = [
 
 const TEXT_KEYS = new Set(["description", "designType", "internalColour", "externalColour", "material", "articleNo", "brand", "category", "unit", "remarks"]);
 
-// A new empty row for a group, in the given cabinet.
 export function newBlankLine(group: PoGroup, srNo: number, designType: string, position: number): PurchaseOrderLine {
   const id = `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   return {
@@ -100,10 +94,6 @@ export function newBlankLine(group: PoGroup, srNo: number, designType: string, p
 
 type Vars = { W: number; D: number; H: number };
 
-// Number cell that also takes a formula in the cabinet's W / D / H ("w-10", "(D-20)/2"; upper or lower case).
-// It collapses to the result when you tab out or press Enter, like the quote's width/height fields. Plain numbers
-// are kept as typed; a formula that can't be read puts the old value back and says why.
-// Rate shown with 2 decimals (250.00); free typing while focused, saved on blur. Empty / 0 = no rate (red).
 function RateCell({ value, onCommit }: { value: number; onCommit: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
   return (
@@ -126,10 +116,8 @@ function RateCell({ value, onCommit }: { value: number; onCommit: (n: number) =>
   );
 }
 
-// `note` = the last formula or sum typed here (e.g. "W-10", "725-429"), shown on hover with its working ("W-10 = 645-10 = 635").
-// It is saved with the PO; it hides itself once the value no longer matches it (typed over, or the cabinet size changed).
 function DimCell({ value, vars, note, onNote, onCommit }: { value: number; vars?: Vars; note?: string; onNote: (s: string) => void; onCommit: (n: number) => void }) {
-  const [text, setText] = useState<string | null>(null); // null = not editing
+  const [text, setText] = useState<string | null>(null);
 
   const commit = () => {
     if (text === null) return;
@@ -137,7 +125,6 @@ function DimCell({ value, vars, note, onNote, onCommit }: { value: number; vars?
     setText(null);
     if (t === "") return (onCommit(0), onNote(""));
     if (/^\d*\.?\d+$/.test(t)) return (onCommit(Number(t)), onNote(""));
-    // Plain arithmetic ("725-429", "(800-18)/2") is worked out straight away, with no cabinet size needed.
     if (/^[\d\s+\-*/().]+$/.test(t)) {
       const r = Math.round(evaluateFormula(t, { W: 0, D: 0, H: 0 }) * 100) / 100;
       if (r > 0) return (onCommit(r), onNote(t.replace(/\s+/g, "")));
@@ -149,7 +136,6 @@ function DimCell({ value, vars, note, onNote, onCommit }: { value: number; vars?
     toastStore.show(`Couldn't read "${t}" — use numbers or W, D, H, like W-10, 725-429 or (D-20)/2.`, "error");
   };
 
-  // Hover: the last formula or sum and its working while it still gives the value (a sum needs no cabinet size), else how to type one.
   const noteVars = vars ?? { W: 0, D: 0, H: 0 };
   const noteValue = note && (vars || !/[WDH]/i.test(note)) ? evaluateFormula(note, noteVars) : NaN;
   const hint =
@@ -174,8 +160,6 @@ function DimCell({ value, vars, note, onNote, onCommit }: { value: number; vars?
   );
 }
 
-// srNo given = shown inside that cabinet's card: only its rows, and the Sr / Design columns
-// are dropped (the cabinet header already shows them).
 export function PoLinesTable({
   group,
   title,
@@ -198,53 +182,37 @@ export function PoLinesTable({
   title: string;
   lines: PurchaseOrderLine[];
   srNo?: number;
-  // The cabinet's W / D / H, for formulas typed in Width / Height (and hardware Qty).
   vars?: Vars;
-  // When the table spans all cabinets: each row's own cabinet W / D / H.
   varsFor?: (srNo: number) => Vars | undefined;
-  // Replaces the title (e.g. a cabinet's name and W / D / H / Qty).
   header?: ReactNode;
-  // A second line under the header (e.g. the cabinet's size and details).
   subHeader?: ReactNode;
-  // Replaces the whole heading band (arrow, title, total, Add Row) with the caller's own, e.g. a cabinet drawn as a table line.
   renderBand?: (ctx: { collapsed: boolean; toggle: () => void; total: number; totalSqft: number; add: () => void; canAdd: boolean }) => ReactNode;
-  // No heading band at all and always open: a cabinet's only table, shown as soon as the cabinet is opened.
   noBand?: boolean;
-  // Start closed; the user opens what they need.
   defaultCollapsed?: boolean;
-  // Other Panel (all cabinets): sort by Description or Thk; click a heading to sort, again to reverse, a third time to clear.
   sort?: { key: "description" | "depth"; dir: "asc" | "desc" };
   onSortChange?: (sort: { key: "description" | "depth"; dir: "asc" | "desc" } | undefined) => void;
-  // Show only these rows (e.g. Rate pending); hides Add Row.
   only?: (l: PurchaseOrderLine) => boolean;
-  // Values a new row starts with (e.g. a Direct PO takes the finishes from the Shutter Details card).
   newRowDefaults?: Partial<PurchaseOrderLine>;
   onChange: (lines: PurchaseOrderLine[]) => void;
 }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed && !noBand);
-  // Last W/D/H formula typed in each row's Width / Height. Key: group | cabinet | row no in that cabinet | column (row ids change on every save).
   const dim = useContext(PoDimNotesContext);
   const [localNotes, setLocalNotes] = useState<Record<string, string>>({});
   const notes = dim?.notes ?? localNotes;
   const setNote = dim?.set ?? ((k: string, v: string) => setLocalNotes((m) => ({ ...m, [k]: v })));
   const noteKey = (l: PurchaseOrderLine, col: string) =>
     `${l.group}|${l.srNo}|${lines.filter((x) => x.group === l.group && x.srNo === l.srNo).indexOf(l)}|${col}`;
-  // Removing a row asks first.
   const [toRemove, setToRemove] = useState<PurchaseOrderLine | null>(null);
-  // Shutter and Other Panel rows: replacing a value already there asks first; Cancel changes nothing.
   const { ask: askRow, dialog: rowDialog } = useConfirmChange("row");
   const gate = (label: string, current: string | undefined, next: string, run: () => void) => askRow(label, group !== "carcass" && !hardware && !!current && current !== next, run);
-  // A panel row with no price: add its combination to the Purchase Furniture Price List (only the rate to type).
   const vendorFor = useContext(PoVendorContext);
   const vendors = useVendors();
   const brandVendor = useContext(PoBrandVendorContext);
   const [pricePrefill, setPricePrefill] = useState<Partial<NewPurchaseFurnitureInput> | null>(null);
   const hardware = group === "hardware";
-  // A Proforma Invoice has one dealer for the whole invoice, so its tables (Carcass, Shutter, Other Panel and Hardware) have no Vendor column.
   const proforma = useContext(PoLibraryContext) === "proforma";
   const cols = (hardware ? HW_COLS : PANEL_COLS).filter((c) => (srNo === undefined || proforma || c.key !== "designType") && !(proforma && c.key === "vendor"));
   const sortable = group === "other-panel" && srNo === undefined && !!onSortChange;
-  // Send to PI (own factory): tick boxes, the All / Pending / Sent filter, and lines on a PI locked.
   const piSend = useContext(PiSendContext);
   const keyOf = (l: PurchaseOrderLine) => l.lineKey ?? l.id;
   const shownBySend = (l: PurchaseOrderLine) => !piSend || piSend.filter === "all" || (piSend.filter === "sent") === piSend.sent.has(keyOf(l));
@@ -253,8 +221,6 @@ export function PoLinesTable({
   const total = mine.reduce((s, l) => s + lineAmount(l), 0);
   const totalSqft = hardware ? 0 : mine.reduce((s, l) => s + l.sqft, 0);
 
-  // A panel rate typed on one row goes to every other panel row (Carcass, Shutter, Other Panel) with the same
-  // internal + external finish, thickness, material and vendor: that combination is one price.
   const comboKey = (x: PurchaseOrderLine) => [x.internalColour, x.externalColour, x.depth, x.material, x.vendorId || vendorFor(x.srNo)].join("|");
   const patch = (id: string, fields: Partial<PurchaseOrderLine>) => {
     const src = lines.find((l) => l.id === id);
@@ -270,17 +236,14 @@ export function PoLinesTable({
           return l;
         }
         const next = { ...l, ...fields };
-        // Panel area follows its own width/height/qty (same maths as the quote).
         return hardware ? next : { ...next, sqft: panelSqft(next.width, next.height, next.qty) };
       })
     );
     if (copied) toastStore.show(`Rate applied to ${copied} more row${copied === 1 ? "" : "s"} with the same finish, thickness, material and vendor`, "success");
   };
-  // Copy a row: same values, new id, placed right under the original (a Shutter or Other Panel row goes to the end of its table).
   const copyRow = (l: PurchaseOrderLine) => {
     const end = group === "shutter" || group === "other-panel" ? mineAll[mineAll.length - 1]?.id : undefined;
     const at = lines.findIndex((x) => x.id === (end ?? l.id));
-    // A copy is a new line: its own key, so it isn't taken as already sent to a Proforma Invoice.
     const cloneId = `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const clone = { ...l, id: cloneId, lineKey: cloneId };
     onChange([...lines.slice(0, at + 1), clone, ...lines.slice(at + 1)].map((x, i) => ({ ...x, position: i })));
@@ -297,7 +260,6 @@ export function PoLinesTable({
         renderBand({ collapsed, toggle: () => setCollapsed((c) => !c), total, totalSqft, add, canAdd: !only })
       ) : (
         <>
-      {/* A group heading (Carcass, Shutter, ...) is a tinted band with a coloured left edge, like the quote page. */}
       <div className={cn("flex items-center justify-between", !header && `rounded-md border-l-4 px-3 py-2 ${GROUP_BAND[group]}`)}>
         <button
           type="button"
@@ -315,7 +277,6 @@ export function PoLinesTable({
         </button>
         {header}
         <div className="flex items-center gap-3">
-          {/* A Proforma Invoice shows the total sq.ft before the amount. */}
           {proforma && !hardware && <span className="font-number text-sm text-grey-500">{totalSqft.toFixed(2)} sq.ft</span>}
           <span className="font-number text-sm text-grey-700">{formatInr(total)}</span>
           {!only && (
@@ -393,7 +354,6 @@ export function PoLinesTable({
                     </td>
                   )}
                   {cols.map((c) => (
-                    // A line on a Proforma Invoice can't be changed here (take it off that PI first).
                     <td key={c.key} data-col={c.key} className="px-1 py-1" inert={!!onPi || undefined}>
                       {c.key === "vendor" && !hardware ? (
                         <SelectField
@@ -402,7 +362,6 @@ export function PoLinesTable({
                           value={l.vendorId ?? ""}
                           onChange={(e) => gate("vendor", l.vendorId, e.target.value, () => patch(l.id, { vendorId: e.target.value }))}
                         >
-                          {/* Blank = follows the cabinet's vendor, else the PO's: shown by name, and changes with the top Vendor. */}
                           <option value="">{vendors.find((v) => v.id === vendorFor(l.srNo))?.name ?? "Select vendor"}</option>
                           {vendors.filter((v) => v.id !== vendorFor(l.srNo)).map((v) => (
                             <option key={v.id} value={v.id}>{v.name}</option>
@@ -525,7 +484,6 @@ export function PoLinesTable({
           </table>
         </div>
       )}
-      {/* The same Add Row under a long table (more than 8 rows), so a row can be added without scrolling back up. */}
       {!only && !collapsed && mine.length > 0 && (mine.length > 8 || !!renderBand) && (
         <div className="flex justify-end">
           <Button type="button" variant="outline" size="sm" onClick={add}>

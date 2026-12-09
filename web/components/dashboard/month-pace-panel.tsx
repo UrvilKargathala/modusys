@@ -5,8 +5,6 @@ import { DashboardPanel } from "@/components/dashboard/dashboard-panel";
 import { TickBar } from "@/components/charts/tick-bar";
 import { formatInr } from "@/lib/format";
 
-// This month's quoted value against all of last month: ticks filled up to the share, a dark marker where the
-// month is by today (so you can see if you are ahead or behind last month's pace), and a simple forecast.
 export function MonthPacePanel({ thisMonth, lastMonth }: { thisMonth: number; lastMonth: number }) {
   const now = new Date();
   const day = now.getDate();

@@ -13,7 +13,6 @@ async function readBody(req: Request): Promise<{ token: string; platform: string
   return { token, platform };
 }
 
-// POST /api/mobile/push-token { token, platform } → this phone gets the signed-in user's notifications as push (M6e).
 export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -23,7 +22,6 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true });
 }
 
-// DELETE /api/mobile/push-token { token } → sign-out: stop pushing to this phone.
 export async function DELETE(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

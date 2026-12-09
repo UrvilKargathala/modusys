@@ -6,10 +6,6 @@ import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 
-// Counts shown as small badges in the sidebar (and as the alert pill in the header):
-// - CRM: open tasks past their due date (the whole team's for Super Admin / Admin, otherwise my own)
-// - Draft Quotes: quotes still in Draft
-// - Purchase Orders: purchase orders still Pending (not proforma invoices)
 export type NavAttention = { overdueTasks: number; draftQuotes: number; pendingPos: number };
 
 export function useNavAttention(): NavAttention {
@@ -29,7 +25,6 @@ export function useNavAttention(): NavAttention {
   }, [user.id, user.role, tasks, quotes, orders]);
 }
 
-// The badge count for a sidebar link, if any.
 export function badgeFor(href: string, a: NavAttention): number {
   if (href === "/crm") return a.overdueTasks;
   if (href === "/quotes/draft") return a.draftQuotes;

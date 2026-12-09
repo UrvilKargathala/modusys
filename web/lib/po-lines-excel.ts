@@ -1,8 +1,5 @@
 import { lineAmount, panelSqft, type PoGroup, type PurchaseOrderLine } from "@shared/purchase-order";
 
-// Excel Import / Export for the tabs of a Direct Purchase Order: Cabinet (carcass), Shutter, Other Panel, Hardware and Rate Pending.
-// Export writes the tab's rows (with only headers when the tab is empty, so it doubles as the import template). Import ADDS the file's rows
-// after the rows already there; on Rate Pending it instead fills the Rate of the rows listed in the file (matched by Row ID).
 export type LinesKind = "carcass" | "shutter" | "other-panel" | "hardware" | "pending";
 
 type Col = { header: string; get: (l: PurchaseOrderLine) => string | number; set?: (l: PurchaseOrderLine, v: string) => void; width: number; num?: boolean };

@@ -6,8 +6,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Every 5 minutes (Coolify scheduled task): new info@ mails → Leads (L5).
-// POST + "Authorization: Bearer $CRON_SECRET". Fails closed without CRON_SECRET.
 function authorized(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;

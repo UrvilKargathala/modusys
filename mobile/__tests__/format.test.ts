@@ -56,7 +56,6 @@ test('attendance hours and days match the web', () => {
 });
 
 test('IST dates do not depend on the phone timezone', () => {
-  // 20:00 UTC on 15 Nov is already 01:30 on 16 Nov in India.
   const late = new Date(Date.UTC(2026, 10, 15, 20, 0));
   expect(istToday(late)).toBe('2026-11-16');
   expect(istMonth(0, late)).toEqual({ from: '2026-11-01', to: '2026-11-16', label: 'November 2026' });
@@ -65,11 +64,9 @@ test('IST dates do not depend on the phone timezone', () => {
 });
 
 test('the Home greeting follows the time in India', () => {
-  // 05:00 UTC = 10:30 IST, 08:00 UTC = 13:30 IST, 12:00 UTC = 17:30 IST.
   expect(istGreeting(new Date(Date.UTC(2026, 10, 17, 5, 0)))).toBe('Good morning');
   expect(istGreeting(new Date(Date.UTC(2026, 10, 17, 8, 0)))).toBe('Good afternoon');
   expect(istGreeting(new Date(Date.UTC(2026, 10, 17, 12, 0)))).toBe('Good evening');
-  // 20:00 UTC is 01:30 the next morning in India.
   expect(istGreeting(new Date(Date.UTC(2026, 10, 17, 20, 0)))).toBe('Good morning');
 });
 
@@ -124,7 +121,7 @@ test('tasks: overdue, tabs, order and due text follow the web rules', () => {
 });
 
 test('notifications: groups, time ago, task links and unknown types', () => {
-  const now = new Date(Date.UTC(2026, 10, 17, 9, 0)); // 14:30 IST
+  const now = new Date(Date.UTC(2026, 10, 17, 9, 0));
   expect(notificationGroup('2026-11-17T01:00:00Z', now)).toBe('Today');
   expect(notificationGroup('2026-11-16T10:00:00Z', now)).toBe('Yesterday');
   expect(notificationGroup('2026-11-10T10:00:00Z', now)).toBe('Earlier');
@@ -144,14 +141,11 @@ test('quote amounts are whole rupees', () => {
 });
 
 test('date picker months start on Monday and hold every day', () => {
-  // November 2026 starts on a Sunday: six blanks, then 1..30.
   const nov = monthGrid(2026, 10);
   expect(nov[0]).toEqual([null, null, null, null, null, null, 1]);
   expect(nov.flat().filter(Boolean)).toHaveLength(30);
   expect(nov.every((w) => w.length === 7)).toBe(true);
-  // February 2028 (leap year) has 29 days.
   expect(monthGrid(2028, 1).flat().filter(Boolean)).toHaveLength(29);
-  // Stepping past December / January wraps the year.
   expect(stepMonth({ y: 2026, m: 11 }, 1)).toEqual({ y: 2027, m: 0 });
   expect(stepMonth({ y: 2026, m: 0 }, -1)).toEqual({ y: 2025, m: 11 });
 });
@@ -159,7 +153,6 @@ test('date picker months start on Monday and hold every day', () => {
 test('CRM board: offer filter, grouping and order follow the website', () => {
   const c = (id: string, stage: string, offer: number | null, days: number, last: string) =>
     ({ id, stage, finalOfferLakh: offer, daysInStage: days, lastActivity: last }) as never;
-  // Filters: "from" treats no offer as 0, "to" lets a customer with no offer through only when there's no limit.
   expect(inOfferRange({ finalOfferLakh: null }, { min: '1', max: '' })).toBe(false);
   expect(inOfferRange({ finalOfferLakh: null }, { min: '', max: '5' })).toBe(false);
   expect(inOfferRange({ finalOfferLakh: 3 }, { min: '1', max: '5' })).toBe(true);
@@ -177,18 +170,16 @@ test('CRM tasks strip: counts and the task it points to follow the website', () 
   expect([s.total, s.overdue, s.dueSoon]).toEqual([5, 2, 1]);
   expect((s.spotlight as { id: string }).id).toBe('late3');
   expect(s.spotlightDaysLate).toBe(3);
-  // Nothing overdue: the next due soon, then a high / urgent one, then the first open one.
   expect((taskSummary([t('far', '2026-12-30'), t('soon', '2026-11-21')], '2026-11-20').spotlight as { id: string }).id).toBe('soon');
   expect((taskSummary([t('far', '2026-12-30'), t('hot', '', 'urgent')], '2026-11-20').spotlight as { id: string }).id).toBe('hot');
   expect(taskSummary([], '2026-11-20')).toMatchObject({ total: 0, spotlight: null });
 });
 
 test('leaves: working days and labels follow the website', () => {
-  // Fri 20/11/2026 to Tue 24/11/2026: Fri, Mon, Tue.
   expect(weekdaysBetween('2026-11-20', '2026-11-24')).toBe(3);
-  expect(weekdaysBetween('2026-11-21', '2026-11-22')).toBe(0); // a weekend
-  expect(weekdaysBetween('2026-11-24', '2026-11-20')).toBe(0); // backwards
-  expect(leaveDays('2026-11-23', '', false)).toBe(1); // no To date: one day
+  expect(weekdaysBetween('2026-11-21', '2026-11-22')).toBe(0);
+  expect(weekdaysBetween('2026-11-24', '2026-11-20')).toBe(0);
+  expect(leaveDays('2026-11-23', '', false)).toBe(1);
   expect(leaveDays('2026-11-23', '2026-11-27', true)).toBe(0.5);
   expect(leaveTypeLabel({ leaveType: 'OTHER', customLeaveType: 'Study leave' })).toBe('Study leave');
   expect(leaveTypeLabel({ leaveType: 'COMP_OFF', customLeaveType: null })).toBe('Comp Off');
@@ -197,8 +188,8 @@ test('leaves: working days and labels follow the website', () => {
 test('chat @mentions: the word being typed after @, as on the website', () => {
   expect(mentionQuery('Hi @Pri', 7)).toBe('Pri');
   expect(mentionQuery('Hi @', 4)).toBe('');
-  expect(mentionQuery('Hi @Priti done', 14)).toBeNull(); // a space ends it
-  expect(mentionQuery('mail a@b.com', 12)).toBeNull(); // not after a space
+  expect(mentionQuery('Hi @Priti done', 14)).toBeNull();
+  expect(mentionQuery('mail a@b.com', 12)).toBeNull();
   expect(mentionQuery('no mention', 10)).toBeNull();
 });
 
@@ -232,7 +223,6 @@ test('app version check: only a valid, newer minVersion blocks the app', () => {
   expect(needsUpdate('1.0.0', '1.0.0')).toBe(false);
   expect(needsUpdate('1.0.0', '1.0.1')).toBe(true);
   expect(needsUpdate('1.2.0', '1.1.9')).toBe(false);
-  // A broken or missing file never blocks staff.
   expect(needsUpdate('1.0.0', undefined)).toBe(false);
   expect(needsUpdate('1.0.0', 'latest')).toBe(false);
   expect(needsUpdate('1.0.0', '')).toBe(false);

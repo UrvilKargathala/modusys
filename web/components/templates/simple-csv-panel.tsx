@@ -20,21 +20,12 @@ const importModeHelp: Record<ImportMode, string> = {
   "update-only": "Only updates rows that already exist — skips anything not already in this table, nothing new gets created.",
 };
 
-// "Rate After Discount" is a trailing, read-only reference column — computed
-// from MRP/Discount, not a real field, so import ignores whatever's in it
-// (or its absence) rather than trying to parse it back.
 const HARDWARE_HEADER = ["Article No", "Category", "Brand", "Description", "Level Type", "Unit", "MRP", "Discount %", "Rate After Discount"];
 const HARDWARE_TEMPLATE_ROW = ["BLM-CLIP-110", "Hinges", "Blum", "Clip Top Soft-Close Hinge, 110°, full overlay", "Primary", "Pcs", "420", "15", "357.00"];
 
-// Variant ID is the last column so older 5-column files still import (a blank ID is generated from the row).
-// Description is last so older 6-column files still import (they keep the descriptions already on the rows).
 const FURNITURE_HEADER = ["Thickness", "Raw Material Type", "Internal Colour", "External Colour", "Rate", "Variant ID", "Description"];
 const FURNITURE_TEMPLATE_ROW = ["18mm", "BWP Ply", "White", "Matte Charcoal", "145", "18MM-BWP-WHITE-MATTE-CHARCOAL", ""];
 
-// Resolve a Material Library entry by name, creating it on the fly (same
-// escape hatch every "+ Add new" picker in this app already offers) so an
-// import never fails just because a Category/Brand/Unit name hasn't been
-// set up yet. Blank names return "" (used for optional fields like Level Type).
 function resolveOrCreateMaterialId(
   category: MaterialCategoryKey,
   name: string,
@@ -155,7 +146,6 @@ export function SimpleCsvPanel({ label, kind }: { label: string; kind: "furnitur
         errored++;
         continue;
       }
-      // A filled Variant ID must be valid; blank means "generate one from the row".
       const providedVariant = normalizeVariantId(variantCell ?? "");
       if (providedVariant && variantIdFormatError(providedVariant)) {
         errored++;
@@ -173,7 +163,6 @@ export function SimpleCsvPanel({ label, kind }: { label: string; kind: "furnitur
       const match = pricingListStore.findDuplicateFurniture(input);
       if (match) {
         if (mode === "insert-only") { skipped++; continue; }
-        // Keep the row's current ID unless the file supplies a different, free one.
         if (!providedVariant) input.variantId = match.variantId;
         else if (pricingListStore.isVariantIdTaken(providedVariant, match.id)) { errored++; continue; }
         pricingListStore.updateFurnitureItem(match.id, input);
@@ -195,9 +184,6 @@ export function SimpleCsvPanel({ label, kind }: { label: string; kind: "furnitur
       toastStore.show("That file has no rows", "error");
       return;
     }
-    // Header row is descriptive only — real columns are positional, matching
-    // the template this same panel exports, so a re-labeled header (e.g. a
-    // translated sheet) still imports fine.
     const dataRows = rows.slice(1);
     const result = kind === "hardware" ? importHardware(dataRows) : importFurniture(dataRows);
     const parts = [

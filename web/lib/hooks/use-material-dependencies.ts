@@ -25,10 +25,6 @@ function matchesMaterial(item: MaterialRefFields, itemId: string) {
   return materialFields.some((f) => item[f] === itemId);
 }
 
-// Scans every place a Material Library value can be referenced across the
-// app (Pricing List, Cabinet Type, Unit Type) so Material Spec's delete flow
-// can warn before removing something still in use, instead of silently
-// leaving other records pointing at a deleted id.
 export function useMaterialDependencies(category: MaterialCategoryKey, itemId: string): MaterialDependency[] {
   const furnitureItems = useFurniturePriceItems();
   const hardwareItems = useHardwarePriceItems();

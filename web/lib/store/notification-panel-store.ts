@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-// Lets other parts of the UI (the dashboard card's "View all") open the bell panel.
 let open = false;
 const listeners = new Set<() => void>();
 

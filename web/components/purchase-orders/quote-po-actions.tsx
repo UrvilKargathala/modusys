@@ -9,9 +9,6 @@ import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { getCurrentUser } from "@/lib/session";
 
-// Purchase-order actions for one saved quote (edit/view screen): create a PO
-// from it, and jump to the POs already made from it. The PO copies the quote
-// as last saved, so unsaved edits on the screen are not included.
 export function QuotePoActions({ quoteId }: { quoteId: string }) {
   const role = getCurrentUser().role;
   const quote = useQuotes().find((q) => q.id === quoteId) ?? null;

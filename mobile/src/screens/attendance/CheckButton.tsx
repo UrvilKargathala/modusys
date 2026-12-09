@@ -1,6 +1,3 @@
-// The big round Check in / Check out button (design v2, Prompt 3; references:
-// Clocky, Cotap): a 140pt circle inside two soft rings, the time under it, and
-// what tapping it does. After check-out it becomes a small "done" card.
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -15,7 +12,6 @@ const BUTTON = 140;
 const RING_1 = 180;
 const RING_2 = 220;
 
-/** The phone's clock as 09:42 AM, refreshed every 15 seconds. */
 function useClock(): string {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -86,7 +82,6 @@ export function CheckButton({ record, loading, onCheck }: {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  // Exact half-size radii (Android can square off a larger radius).
   ring: { alignItems: 'center', justifyContent: 'center' },
   ring2: { width: RING_2, height: RING_2, borderRadius: RING_2 / 2, backgroundColor: colors.primaryTint },
   ring1: { width: RING_1, height: RING_1, borderRadius: RING_1 / 2, backgroundColor: colors.primarySoft },

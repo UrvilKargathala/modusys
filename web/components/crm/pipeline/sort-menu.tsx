@@ -10,9 +10,6 @@ import {
 import { customerSortOptions, type CustomerSortOption } from "@shared/mock/pipeline";
 import { cn } from "@/lib/utils";
 
-// Icon-only trigger (tooltip carries the "Sort: X" label) instead of a
-// full-width text button — the old version took up an entire row per
-// column, which added up fast across a whole Kanban board.
 export function SortMenu({
   value,
   onChange,

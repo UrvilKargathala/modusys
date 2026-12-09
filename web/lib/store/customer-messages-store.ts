@@ -7,13 +7,11 @@ export type CustomerMessage = {
   id: string;
   customerId: string;
   kind: "chat" | "system" | "voice" | "image" | "pdf";
-  senderId: string | null; // null for system events
+  senderId: string | null;
   text?: string;
   mentionedUserIds?: string[];
   audioUrl?: string;
   durationSec?: number;
-  // Single-image fields still populated for backward compat; new sends also
-  // write imageUrls[] so the renderer can show a gallery when > 1.
   imageUrl?: string;
   imageName?: string;
   imageUrls?: string[];
@@ -31,11 +29,6 @@ export type CustomerMessage = {
   status: "sent" | "pending" | "error";
 };
 
-// Backed by the shared PostgreSQL database via /api/customers/[id]/messages
-// — previously this store persisted only to the sending browser's
-// localStorage, so a message never reached any other user. Kept per-customer
-// in memory here (not one global array) so switching customers doesn't
-// re-fetch a thread that's already loaded.
 const byCustomer = new Map<string, CustomerMessage[]>();
 const loadedCustomers = new Set<string>();
 const EMPTY: CustomerMessage[] = [];
@@ -52,7 +45,6 @@ async function fetchMessages(customerId: string) {
     byCustomer.set(customerId, (await res.json()) as CustomerMessage[]);
     emit();
   } catch {
-    // transient — keep whatever's cached, next poll retries
   }
 }
 
@@ -62,9 +54,6 @@ function ensureHydrated(customerId: string) {
   void fetchMessages(customerId);
 }
 
-// Client-direct upload to Garage via a presigned PUT — bypasses the serverless request-body cap
-// so real 20 MB PDFs/images work. The /presign endpoint checks auth + type/size and mints the
-// key server-side. Returns the storage key to save on the message row.
 function uploadFile(customerId: string, file: File | Blob): Promise<string> {
   return uploadToStorage(`/api/customers/${customerId}/messages/presign`, file);
 }
@@ -85,8 +74,6 @@ function markError(customerId: string, tempId: string) {
   emit();
 }
 
-// POSTs the message and swaps the optimistic row for the server's saved
-// version (correct id/timestamps) on success, or flags it as failed.
 async function postAndReplace(customerId: string, tempId: string, body: Record<string, unknown>) {
   try {
     const res = await fetch(`/api/customers/${customerId}/messages`, {
@@ -180,9 +167,6 @@ export const customerMessagesStore = {
       markError(customerId, tempId);
     }
   },
-  // WhatsApp-style batch: 1+ images sent as ONE message with a gallery, plus
-  // an optional caption. Uploads run in parallel; if any upload fails the
-  // whole message is flagged as errored (retry re-sends everything).
   async addImageGroupMessage(
     customerId: string,
     senderId: string,
@@ -310,9 +294,6 @@ export const customerMessagesStore = {
       void fetchMessages(customerId);
     }
   },
-  // Toggling an emoji you've already used removes it — same tap-to-toggle
-  // as the reaction picker itself; applied optimistically before the
-  // request lands, then reconciled against the server's grouped result.
   async toggleReaction(customerId: string, messageId: string, emoji: string, userId: string) {
     const prev = byCustomer.get(customerId) ?? [];
     byCustomer.set(
@@ -363,8 +344,6 @@ export const customerMessagesStore = {
       void fetchMessages(customerId);
     }
   },
-  // Forwards to one or more other customers' threads — does NOT touch the
-  // current thread, so no optimistic insert here.
   async forwardMessage(customerId: string, messageId: string, targetCustomerIds: string[]) {
     const res = await fetch(`/api/customers/${customerId}/messages/${messageId}/forward`, {
       method: "POST",
@@ -372,8 +351,6 @@ export const customerMessagesStore = {
       body: JSON.stringify({ targetCustomerIds }),
     });
     if (!res.ok) throw new Error("forward failed");
-    // Any target thread already loaded in memory should pick up the new
-    // message without waiting for its next 4s poll.
     for (const id of targetCustomerIds) if (loadedCustomers.has(id)) void fetchMessages(id);
   },
   async addSystemEvent(customerId: string, text: string) {
@@ -390,13 +367,8 @@ export const customerMessagesStore = {
   },
 };
 
-// Polls every 4s while a thread is open — the simplest way to surface other
-// users' messages without a websocket. Swap for a subscription if latency
-// ever matters enough to justify the added infra.
 const POLL_MS = 4000;
 
-// Per-user last-read timestamp for the thread — powers inline ✓✓ ticks
-// without fetching read receipts per message. Polled alongside messages.
 export type ReadSummaryEntry = { userId: string; lastReadAt: string | null };
 const readSummaryByCustomer = new Map<string, ReadSummaryEntry[]>();
 const EMPTY_SUMMARY: ReadSummaryEntry[] = [];
@@ -409,7 +381,6 @@ async function fetchReadSummary(customerId: string) {
     readSummaryByCustomer.set(customerId, data.summary ?? []);
     emit();
   } catch {
-    // transient
   }
 }
 

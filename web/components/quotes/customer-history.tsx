@@ -26,12 +26,8 @@ import { formatInr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Quote } from "@shared/mock/quote";
 
-// Customer History: pick a customer, then each of their quotes as a journey from Quote to Dispatched, every stage with its date (green
-// done, yellow under way, grey not reached) and, below, the stage's details (ROs, POs, PIs, Work Orders, factory steps, packing, transport).
-// Built from what is already saved; dates from before a feature kept them show "—".
 type Stage = { key: string; label: string; state: "done" | "current" | "todo"; date?: string };
 const dmy = (iso?: string) => (iso ? formatPoDate(iso.slice(0, 10)) : "");
-// "dd/mm/yyyy · remark" (a status note in the quote's Remark) → its date as ISO.
 const noteDate = (note: string) => {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(note);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : undefined;
@@ -39,7 +35,6 @@ const noteDate = (note: string) => {
 const minDate = (dates: (string | undefined)[]) => dates.filter((d): d is string => !!d).sort()[0];
 const maxDate = (dates: (string | undefined)[]) => dates.filter((d): d is string => !!d).sort().pop();
 
-// One Work Order's factory progress: pieces, how many through each step, its step dates and packing.
 function woFacts(pi: PurchaseOrder, wo: WorkOrder) {
   const view = workOrderView(pi, wo);
   const rows = componentRows(view, true);
@@ -75,14 +70,12 @@ export function CustomerHistory() {
   const ctx = useBuildCtx();
   const furniture = useFurniturePriceItems();
   const hardware = useHardwarePriceItems();
-  // By Customer: one customer's quotes. By Architect: an architect's customers, each opened to their quotes.
   const [mode, setMode] = useState<"customer" | "architect">("customer");
   const [customerId, setCustomerId] = useState("");
   const [quoteId, setQuoteId] = useState("");
   const [architectId, setArchitectId] = useState("");
   const [openCustomers, setOpenCustomers] = useState<Set<string>>(new Set());
 
-  // Only customers who have a quote.
   const withQuotes = useMemo(() => {
     const ids = new Set(quotes.map((q) => q.customerId).filter(Boolean));
     return customers.filter((c) => ids.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
@@ -97,9 +90,7 @@ export function CustomerHistory() {
     const c = customers.find((x) => x.id === id);
     return c ? [c.address, c.city, c.state, c.postcode].map((x) => (x ?? "").trim().replace(/[\s,]+$/, "")).filter(Boolean).join(", ") : "";
   };
-  // A list of one customer's quotes: each card names the architect only when it changes from the card above (the first one is in the header).
   const cards = (qs: Quote[], firstArch: string) => qs.map((q, i) => card(q, archOf(q) !== (i === 0 ? firstArch : archOf(qs[i - 1]))));
-  // A quote's architect: its own, else its customer's.
   const archOf = (q: Quote) => q.architectId || customers.find((c) => c.id === q.customerId)?.architectId || "";
   const withArchQuotes = useMemo(() => {
     const ids = new Set(quotes.map(archOf).filter(Boolean));
@@ -109,7 +100,6 @@ export function CustomerHistory() {
   const archQuotes = useMemo(() => (architectId ? quotes.filter((q) => archOf(q) === architectId).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- archOf reads quotes and customers
     [quotes, customers, architectId]);
-  // The architect's customers, each with their quotes (newest first).
   const archCustomers = useMemo(() => {
     const by = new Map<string, Quote[]>();
     for (const q of archQuotes) by.set(q.customerId ?? "", [...(by.get(q.customerId ?? "") ?? []), q]);
@@ -153,7 +143,6 @@ export function CustomerHistory() {
       dispatched: noteDate(note("dispatched")) ?? maxDate(pis.map(deliveredOn)),
     };
     const labels: [string, string][] = [["quote", "Quote"], ["ro", "Requirement Order"], ["po", "Purchase Order"], ["pi", "Proforma Invoice"], ["mfg", "Manufacturing"], ["packing", "Packing"], ["dispatched", "Dispatched"]];
-    // Green up to the last stage reached; the first one not finished after it (or under way) is yellow.
     const lastDone = labels.reduce((i, [k], j) => (done[k] ? j : i), 0);
     const stages: Stage[] = labels.map(([key, label], i) => ({
       key,
@@ -164,8 +153,6 @@ export function CustomerHistory() {
     return { note, ro, roProgress, pos, pis, wos, stages, pieces, through, toPack, packed };
   };
 
-  // One quote's journey card: who it is for, the stage bar and each stage's details.
-  // showArch: the quote's architect differs from the one above it (the customer's name and address are shown once, above the cards).
   const card = (q: Quote, showArch = false) => {
       const j = journey(q);
       const st = statusConfig[q.status as StatusKey] ?? statusConfig.draft;
@@ -180,7 +167,6 @@ export function CustomerHistory() {
             {q.revision > 0 && <span className="text-xs font-body text-grey-500">Revision <span className="font-number">{q.revision}</span></span>}
           </div>
 
-          {/* The stage bar. */}
           <ol className="flex flex-wrap items-stretch gap-1">
             {j.stages.map((s, i) => (
               <li key={s.key} className="flex items-center gap-1">
@@ -193,7 +179,6 @@ export function CustomerHistory() {
             ))}
           </ol>
 
-          {/* Each stage's details, opened on click. */}
           <div className="flex flex-col divide-y divide-grey-100 rounded-lg border border-grey-100 text-sm font-body text-grey-700">
             <Detail title="Quote">
               <Line>Made <b className="font-number">{dmy(q.date)}</b> · amount <b className="font-number">{formatInr(amount(q))}</b></Line>
@@ -270,12 +255,9 @@ export function CustomerHistory() {
       );
   };
 
-  // By Architect: where each of the architect's jobs is (its furthest stage reached).
   const reachedOf = (q: Quote) => [...journey(q).stages].reverse().find((s) => s.state === "done")?.label ?? "Quote";
   const pickCls = "h-9 min-w-64 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body";
 
-  // PDF: a copy of the report as it shows here (every stage's details open; By Architect every customer open) in a print window;
-  // choose "Save as PDF" there. The window's title is the file name.
   const reportRef = useRef<HTMLDivElement>(null);
   const canPdf = mode === "customer" ? !!customerId && shown.length > 0 : archCustomers.length > 0;
   const pdf = () => {
@@ -349,7 +331,6 @@ export function CustomerHistory() {
           <EmptyState icon={History} message="This customer has no quotes." />
         ) : (
           <>
-            {/* The customer once: name, address and the architect of the first quote shown. */}
             <div className="mx-2 flex flex-col gap-0.5 rounded-xl border border-grey-100 bg-white px-4 py-2 text-sm font-body text-grey-700 shadow-sm">
               <span className="font-heading text-base font-semibold text-grey-900">{customers.find((c) => c.id === customerId)?.name ?? "—"}</span>
               <span><span className="text-grey-500">Address:</span> {addressOf(customerId) || "—"}</span>
@@ -364,7 +345,6 @@ export function CustomerHistory() {
         <EmptyState icon={History} message="This architect has no quotes." />
       ) : (
         <>
-          {/* Summary: customers, quotes, total value and how many jobs have reached each stage. */}
           {(() => {
             const reached = new Map<string, number>();
             for (const q of archQuotes) reached.set(reachedOf(q), (reached.get(reachedOf(q)) ?? 0) + 1);
@@ -386,7 +366,6 @@ export function CustomerHistory() {
               </div>
             );
           })()}
-          {/* One row per customer, closed to start: name, address, quotes, value and where their latest quote is; open to see every quote's journey. */}
           {archCustomers.map(({ id, customer, quotes: qs }) => {
             const open = openCustomers.has(id);
             const latest = journey(qs[0]).stages;
@@ -405,7 +384,6 @@ export function CustomerHistory() {
                     <span className="text-xs font-body text-grey-500">{address || "—"}</span>
                   </span>
                   <span className="text-sm font-body text-grey-700"><b className="font-number">{qs.length}</b> {qs.length === 1 ? "quote" : "quotes"} · <b className="font-number">{formatInr(qs.reduce((n, q) => n + amount(q), 0))}</b></span>
-                  {/* Where the latest quote is: a small stage bar. */}
                   <span className="flex flex-wrap items-center gap-0.5" title={`Latest quote ${qs[0].quoteNumber}`}>
                     <span className="mr-1 font-number text-xs text-grey-500">{qs[0].quoteNumber}</span>
                     {latest.map((s) => (
@@ -426,10 +404,8 @@ export function CustomerHistory() {
   );
 }
 
-// Short stage names for the small stage bar.
 const SHORT: Record<string, string> = { quote: "Quote", ro: "RO", po: "PO", pi: "PI", mfg: "Mfg", packing: "Packing", dispatched: "Dispatched" };
 
-// A stage's details: a native open / close row.
 function Detail({ title, empty, children }: { title: string; empty?: boolean; children?: React.ReactNode }) {
   return (
     <details className="group px-3 py-1.5">

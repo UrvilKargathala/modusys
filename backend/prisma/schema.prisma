@@ -1,7 +1,3 @@
-// Prisma schema — PostgreSQL (Neon). Connection string read from env only.
-// Batch 1: Customer, Architect (+partners), User. Further entities (Quotes,
-// Templates, Tasks, etc.) land in later migrations.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,10 +6,6 @@ datasource db {
   provider = "postgresql"
 }
 
-// Merged from the client-side pipeline Customer + the separate profile
-// overrides overlay (that split was a client artifact, not a real data model).
-// `stage`/`assignee` stay String to match the exact keys/names the UI already
-// uses — no enum translation layer in every route. Soft-delete via deletedAt.
 model Customer {
   id              String    @id @default(cuid())
   name            String
@@ -35,7 +27,6 @@ model Customer {
   architectId     String?
   siteManagerId   String?
   stage           String    @default("upcoming-inquiry")
-  /// Stage keys ticked "done" (the Pipeline card's tick). A tick belongs to one stage, so moving back to it shows it again.
   completedStages String[]  @default([])
   finalOfferLakh  Float?
   assignee        String    @default("")
@@ -53,49 +44,37 @@ model Customer {
   @@index([deletedAt])
 }
 
-// Customer profile gallery (photos/videos/documents shared outside chat).
-// Previously client-only: files were blob: URLs from URL.createObjectURL,
-// which the browser invalidates on reload — so uploads "disappeared" for
-// anyone who refreshed, and bulk-downloads silently returned fewer files
-// than the gallery listed. Real Blob storage now, so the URL stays valid.
 model MediaAttachment {
   id           String   @id @default(cuid())
   customerId   String
   customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  type         String // image | video | document
+  type         String
   name         String
   url          String
-  pathname     String // blob key, needed to delete from Blob storage
+  pathname     String
   sizeBytes    Int
-  durationSec  Int? // videos only
+  durationSec  Int?
   uploadedById String?
   uploadedAt   DateTime @default(now())
 
   @@index([customerId, uploadedAt])
 }
 
-// CRM chat thread for a customer — was previously client-only (localStorage),
-// so messages never left the sending user's browser. Real table now, so
-// everyone viewing the same customer sees the same thread.
 model Message {
   id         String   @id @default(cuid())
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  kind     String  @default("chat") // chat | system | voice | image | pdf
-  senderId String? // null for system events
+  kind     String  @default("chat")
+  senderId String?
   text     String?
 
   mentionedUserIds String[] @default([])
 
   audioUrl    String?
-  // Garage/S3 object keys (Blob→Garage migration). Legacy *Url columns stay until day-14 decommission.
   audioKey    String?
   durationSec Int?
 
-  // Legacy single-image fields — pre-gallery messages still read from here.
-  // New sends populate imageUrls[]/imageNames[] instead (imageUrls[0] mirrors
-  // imageUrl for single-image sends so old clients don't break).
   imageUrl   String?
   imageName  String?
   imageUrls  String[] @default([])
@@ -107,24 +86,13 @@ model Message {
   pdfName String?
   pdfSize Int?
 
-  // When set, this message is a reply to another Message.id. The referenced
-  // message may have been deleted — UI treats a dangling ref as "reply to
-  // a removed message" rather than erroring.
   replyToMessageId  String?
   replyToImageIndex Int?
 
-  // WhatsApp-style per-user star (not a single shared flag — each user
-  // stars independently). Small list, no join table needed.
   starredBy String[] @default([])
 
-  // "Delete for me" hides the message for just these users while it stays
-  // visible to everyone else; "delete for everyone" is the existing hard
-  // DELETE. A message hidden for every participant is left in place rather
-  // than hard-deleted, since senderId/other users' state still reference it.
   deletedForUserIds String[] @default([])
 
-  // Set when this message was created via the "Forward" action, referencing
-  // the original message it was copied from (which may itself be deleted).
   forwardedFromId String?
 
   reactions MessageReaction[]
@@ -146,9 +114,6 @@ model MessageReadReceipt {
   @@index([messageId])
 }
 
-// One row per (message, user, emoji) — a user can react with several
-// different emoji to the same message, WhatsApp-style, but not the same
-// emoji twice (toggling removes it).
 model MessageReaction {
   id        String   @id @default(cuid())
   messageId String
@@ -161,10 +126,6 @@ model MessageReaction {
   @@index([messageId])
 }
 
-// Ephemeral per-(customer, user) chat state — typing indicator + last-seen.
-// Polled the same way messages already are (see POLL_MS in
-// customer-messages-store.ts) rather than a websocket, so it reuses the
-// existing request cadence instead of adding new infra.
 model ChatPresence {
   id         String   @id @default(cuid())
   customerId String
@@ -214,48 +175,24 @@ model ArchitectPartner {
   @@index([architectId])
 }
 
-// role stored as String matching the app's exact keys
-// ("super-admin" | "admin" | "staff" | "no-role") so route code compares
-// against them directly with no enum mapping. passwordHash is nullable —
-// real auth is a later phase; the app doesn't set passwords yet.
 model User {
   id                 String    @id @default(cuid())
   name               String
   email              String    @unique
   passwordHash       String?
-  // AES-256-GCM encrypted copy of the current password so a super-admin can
-  // view it on the Users page. Null for passwords set before this existed.
   passwordEncrypted  String?
   role               String    @default("no-role")
   status             String    @default("active")
   mustChangePassword Boolean   @default(false)
   passwordUpdatedAt  DateTime?
-  // Bumped whenever a password changes; embedded in the signed session token
-  // and checked against this column on every request, so rotating it
-  // invalidates every other cookie already issued for this user.
   sessionVersion     Int       @default(0)
   lastActive         DateTime  @default(now())
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  // Explicit link to the Employee record this login belongs to. Unique
-  // so an Employee is tied to at most one User account. Nullable because
-  // not every User has an Employee row yet (external contacts, admins who
-  // don't check in, etc.). Falls back to email-match when null.
   employeeId String?   @unique
   employee   Employee? @relation(fields: [employeeId], references: [id])
 }
-
-// ---------------------------------------------------------------------------
-// Batch 2: Templates + Quotes.
-// Nested trees the app treats as whole blobs (unit-type components/hardware,
-// cabinet-type components, quote units, template notes/terms) are stored as
-// Json columns rather than fully normalized child tables — the app never
-// queries inside them (pricing is computed client-side), so this is far less
-// code with the same behavior. Tradeoff: not queryable in SQL, and the
-// catalog stores persist via id-preserving bulk-upsert (last-write-wins at
-// the collection level, fine for admin-edited catalog data).
-// `deleted` mirrors the stores' own boolean soft-delete flag exactly.
 
 model MaterialItem {
   id          String   @id
@@ -268,16 +205,6 @@ model MaterialItem {
   @@index([category])
 }
 
-// Reference table for the Templates "Calculator" tab. bottomPanels/
-// backPanels are each a JSON array of { id, label, widthFormula,
-// heightFormula } — one spec can define several cut panels per side (e.g.
-// two different Bottom Panel cuts), each a formula (e.g. "W-10", "H-24")
-// referencing this spec's own Length/Width/Height via the same
-// evaluateFormula() used for Cabinet Type's widthFormula/heightFormula
-// (lib/quote-pricing.ts), not fixed numbers — most hardware catalogs define
-// panel cuts as an offset from the opening size rather than one number per
-// exact size. Kept as a JSON blob (not a child table) since the app never
-// queries inside it, same tradeoff as CabinetType.components.
 model PanelCalcSpec {
   id          String   @id
   brand       String
@@ -292,9 +219,6 @@ model PanelCalcSpec {
   @@index([brand, product])
 }
 
-// A log of Panel Calculator results — one row per Calculate click, snapshotting
-// the resolved panel dimensions at that width/length/height so the log stays
-// accurate even if the underlying PanelCalcSpec's formulas change later.
 model PanelCalcHistory {
   id        String   @id
   brand     String
@@ -306,8 +230,6 @@ model PanelCalcHistory {
   createdAt DateTime @default(now())
 }
 
-// Panel Calculator "Save": a snapshot of the Other Panel table, numbered 1, 2,
-// 3 … (never reused). Shared by everyone; only the latest 5 are kept.
 model PanelCalcTicket {
   id        String   @id
   no        Int      @unique
@@ -324,7 +246,6 @@ model FurniturePriceItem {
   externalColourId  String
   rate              Float
   variantId         String   @default("")
-  // Free text typed on the price row (Furniture Price List), shown beside External Colour.
   description       String   @default("")
   deleted           Boolean  @default(false)
   createdAt         DateTime @default(now())
@@ -368,13 +289,11 @@ model UnitType {
   externalFinishes Json     @default("[]")
   otherPanels      Json     @default("[]")
   hardware         Json     @default("[]")
-  // Ticked in Templates > Unit Type: its Comp. count shows, and its component rows appear in the purchase order PDF.
   countComponents  Boolean  @default(true)
   deleted          Boolean  @default(false)
   createdAt        DateTime @default(now())
 }
 
-// Singleton config row (id "singleton").
 model QuoteTemplateSettings {
   id           String   @id @default("singleton")
   layout       Json
@@ -403,11 +322,6 @@ model Quote {
   markupMultiplier              Float    @default(1)
   materialDescriptionId         String   @default("")
   shutterFinishId               String   @default("")
-  // Structured breakdown of the shutter finish spec — 4 sub-selects backed
-  // by existing MaterialItem categories (thickness / raw-material-description
-  // / internal-colour / external-colour). Independent of the scalar
-  // shutterFinishId above, which stays as the quick single-select "family"
-  // pick used by legacy renderers.
   shutterFinishThicknessId      String   @default("")
   shutterFinishRawMaterialId    String   @default("")
   shutterFinishInternalColourId String   @default("")
@@ -428,17 +342,11 @@ model Quote {
   @@index([status])
 }
 
-// Assigned work items — CRM Tasks tab + Dashboard Upcoming Tasks panel both
-// read from this. priority and status stay String per app convention (no
-// Prisma enums); values are "low"|"normal"|"high"|"urgent" and
-// "pending"|"completed". createdById/assigneeId are plain String (not FK
-// relations) so a deleted user doesn't cascade-nuke tasks; the app resolves
-// the User row live and falls back to "Unknown" when missing.
 model Task {
   id               String    @id @default(cuid())
   title            String
   description      String    @default("")
-  dueDate          String    @default("") // ISO yyyy-mm-dd string, "" when unset
+  dueDate          String    @default("")
   priority         String    @default("normal")
   status           String    @default("pending")
   assigneeId       String
@@ -453,14 +361,10 @@ model Task {
   @@index([status])
 }
 
-// Real-DB notification feed backing the bell dropdown + dashboard panel.
-// One row per recipient — a task assigned by super-admin to a staff user
-// writes one row, addressed to that staff user's id. The API scopes reads
-// to the auth cookie so nobody sees anyone else's notifications.
 model Notification {
   id            String   @id @default(cuid())
   userId        String
-  type          String // "assigned" | "completed" (future: "due-soon" | "mentioned")
+  type          String
   relatedTaskId String?
   message       String
   read          Boolean  @default(false)
@@ -469,39 +373,29 @@ model Notification {
   @@index([userId, read, createdAt])
 }
 
-// Phones that get push notifications (M6e, 24/11/2026). One row per phone install: the Firebase Cloud Messaging token
-// the phone sends after sign-in, removed at sign-out or when Firebase says the token is dead. A token moves to the new
-// user if someone else signs in on the same phone.
 model PushToken {
   id         String   @id @default(cuid())
   userId     String
   token      String   @unique
-  platform   String // "android" | "ios"
+  platform   String
   createdAt  DateTime @default(now())
   lastSeenAt DateTime @default(now())
 
   @@index([userId])
 }
 
-// Lightweight trail for account-takeover-capable actions (password changes,
-// invites, role changes). Actor/target names are denormalized at write time
-// rather than joined live, so the log still reads correctly after a user is
-// renamed or deleted.
 model SecurityAuditLog {
   id           String   @id @default(cuid())
   actorUserId  String
   actorName    String
   targetUserId String?
   targetName   String?
-  action       String // PASSWORD_CHANGED_SELF | PASSWORD_SET_BY_ADMIN | USER_INVITED | ROLE_CHANGED
+  action       String
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
 }
 
-// Full audit trail for Phase 1 security-sensitive and destructive actions.
-// Denormalized actor/target snapshots so the log stays readable after renames
-// or deletions. The details JSON holds field-level before/after for edits.
 model AuditLog {
   id          String   @id @default(cuid())
   action      String
@@ -522,14 +416,11 @@ model AuditLog {
   @@index([targetType, targetId, createdAt])
 }
 
-// One row per error (server or browser), written by lib/server/report-error.ts.
-// Grouped by fingerprint when read (Admin → Logs → Errors). Never holds request
-// bodies, cookies or query strings. Rows older than 90 days are deleted.
 model ErrorLog {
   id          String   @id @default(cuid())
   code        String
   fingerprint String
-  source      String // "server" | "browser"
+  source      String
   message     String
   stack       String?
   path        String?
@@ -548,9 +439,6 @@ model ErrorLog {
   @@index([code])
 }
 
-// ---------------------------------------------------------------------------
-// Attendance (UniFi Access integration)
-
 model Employee {
   id             String   @id @default(cuid())
   name           String
@@ -565,24 +453,16 @@ model Employee {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  // Working schedule and pay, set per employee by a super admin (nothing is assumed when blank:
-  // the payroll screens warn and leave salary empty). Times are IST wall clock "HH:MM".
   scheduleStart        String?
   scheduleEnd          String?
   requiredDailyMinutes Int?
-  // Unpaid break taken off each day's worked time (0 or blank = no break deducted).
   breakMinutes         Int?
-  // Arrivals up to this many minutes after the start are not late (blank = 0).
   lateGraceMinutes     Int?
-  // Weekly off days, 0 = Sunday ... 6 = Saturday.
   weeklyOffDays        Int[]    @default([])
-  // Company holidays (Holiday table) are days off for this employee.
   observesHolidays     Boolean  @default(true)
   hourlyRate           Decimal? @db.Decimal(10, 2)
-  // Monthly salary: when set, each month's hourly rate is this ÷ (that month's working days × required hours).
   monthlySalary        Decimal? @db.Decimal(12, 2)
   overtimeEnabled      Boolean  @default(false)
-  // Overtime pay = approved overtime hours x hourly rate x this (blank = 1).
   overtimeMultiplier   Decimal? @db.Decimal(4, 2)
 
   attendanceRecords AttendanceRecord[]
@@ -592,7 +472,6 @@ model Employee {
   linkedUser        User?
 }
 
-// A company holiday (one per date). Employees with observesHolidays are not scheduled on it.
 model Holiday {
   id        String   @id @default(cuid())
   date      DateTime @unique @db.Date
@@ -600,12 +479,11 @@ model Holiday {
   createdAt DateTime @default(now())
 }
 
-// A one-off addition or deduction to an employee's salary for one month ("YYYY-MM").
 model SalaryAdjustment {
   id         String   @id @default(cuid())
   employeeId String
   period     String
-  kind       String // "ADDITION" | "DEDUCTION"
+  kind       String
   amount     Decimal  @db.Decimal(12, 2)
   reason     String
   createdBy  String?
@@ -616,8 +494,6 @@ model SalaryAdjustment {
   @@index([employeeId, period])
 }
 
-// A finalized month of payroll: the totals and the hourly rate used are frozen here, so a later
-// rate or attendance change never rewrites it. Un-finalizing deletes the row.
 model PayrollPeriod {
   id          String   @id @default(cuid())
   employeeId  String
@@ -644,10 +520,6 @@ model AttendanceRecord {
   credentialType       String?
   source               String    @default("manual")
   notes                String?
-  // Remote (GPS) check-in/out fields — coexist with UniFi face-scan data on
-  // the same row. Face scan takes priority on checkIn: the webhook overwrites
-  // checkIn time + flips checkInSource to "unifi" but leaves the GPS lat/lng
-  // in place as additional context.
   checkInLat           Float?
   checkInLng           Float?
   checkOutLat          Float?
@@ -656,42 +528,22 @@ model AttendanceRecord {
   checkOutAddress      String?
   checkInNote          String?
   checkOutNote         String?
-  // source values: "unifi" (face scan) | "gps+photo" (remote check-in) |
-  // legacy "gps" / "manual" from earlier migrations still readable.
   checkInSource        String    @default("unifi")
   checkOutSource       String?
-  // Derived attendance stats — recomputed on every check-in/check-out write
-  // (see /api/attendance/check-in and /check-out) and by the UniFi webhook,
-  // then backfilled for old rows by scripts/backfill-attendance-stats.ts.
-  // No break deduction: workingMinutes = checkOut − checkIn (wall clock).
   workingMinutes       Int?
-  // "IN_PROGRESS" | "HALF_DAY" | "FULL_DAY" — half if <4h30m worked.
   dayStatus            String?
-  // Late = checkIn strictly AFTER 10:15 AM IST. Informational only, no
-  // salary/leave deduction is tied to this flag.
   isLate               Boolean   @default(false)
   lateByMinutes        Int?
-  // Early exit = checkOut before 6:30 PM IST.
   isEarlyExit          Boolean   @default(false)
   earlyExitByMinutes   Int?
-  // (Photo columns still present from earlier migration but no longer used —
-  // Photo Attendance now lives in its own PhotoAttendanceRecord table so the
-  // two systems don't share state or unique constraints. Safe to drop in a
-  // later cleanup migration.)
   checkInPhotoUrl      String?
   checkOutPhotoUrl     String?
-  // Garage/S3 keys (Blob→Garage migration). Legacy *PhotoUrl columns stay until day-14 decommission.
   checkInPhotoKey      String?
   checkOutPhotoKey     String?
   checkInPhotoConsent  Boolean   @default(false)
   checkOutPhotoConsent Boolean   @default(false)
-  // IANA timezone the record was captured in — Modusys is India, so this is
-  // "Asia/Kolkata" today. Stored per-row so future international expansion
-  // renders each row in the correct local time.
   timezone             String    @default("Asia/Kolkata")
-  // Overtime is paid unless an admin unticks it on the report (approved by default).
   overtimeApproved     Boolean   @default(true)
-  // Super-admin edits made on Payroll. Null = same as the real checkIn/checkOut; salary counts these when set.
   editCheckIn          DateTime?
   editCheckOut         DateTime?
   createdAt            DateTime  @default(now())
@@ -708,8 +560,6 @@ model LeaveRequest {
   id              String    @id @default(cuid())
   employeeId      String
   leaveType       String
-  // Free-text label shown in the UI when leaveType is "OTHER". Null for the
-  // built-in categories.
   customLeaveType String?
   fromDate        DateTime  @db.Date
   toDate          DateTime  @db.Date
@@ -740,34 +590,18 @@ model UnifiSyncLog {
   createdAt        DateTime @default(now())
 }
 
-// Super-admin-added pipeline stages. Baseline stages live in
-// lib/constants/pipelineStages.ts; rows in this table extend that list
-// with custom stages that appear as new Kanban columns and become
-// selectable in the customer stage picker. Baseline stages are NOT
-// mirrored here — the effective list is baseline + custom, ordered by
-// sortOrder within each half.
 model CustomPipelineStage {
   key       String   @id
   label     String
-  color     String // key from stageColorTokens (grey, info, purple, primary, cyan, teal, orange, indigo, secondary, pink, warning, success, error)
+  color     String
   sortOrder Int
   retired   Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-// UniFi face-scan / RFID door-tap audit log. Face scans are NO LONGER a
-// source of attendance — GPS+selfie via the app is the single source of
-// truth. These rows exist only as a security audit trail so an admin can
-// still answer "who came through the door at 10:14 AM?" without inferring
-// from the app's attendance table.
-//
-// Written by /api/webhooks/unifi-access on every access.door.unlock event.
-// Never joined against AttendanceRecord — reports/my-attendance ignore it.
 model DoorAccessLog {
   id             String   @id @default(cuid())
-  // Nullable because the webhook can receive events for actors we haven't
-  // mapped to an Employee yet — still worth keeping for security review.
   employeeId     String?
   unifiUserId    String
   unifiUserName  String?
@@ -781,10 +615,6 @@ model DoorAccessLog {
   @@index([timestamp])
 }
 
-// Photo Attendance — independent from AttendanceRecord (which handles
-// UniFi face scan + remote GPS). Same "one row per employee per IST day"
-// key, but its own table so both systems can coexist for the same day
-// without stepping on the shared @@unique constraint.
 model PhotoAttendanceRecord {
   id                   String    @id @default(cuid())
   employeeId           String
@@ -808,9 +638,6 @@ model PhotoAttendanceRecord {
   @@index([employeeId])
 }
 
-// A manufacturing/material vendor a Purchase Order is sent to. `state` drives
-// the PO's GST mode (vendor state vs the company's Gujarat). contacts is a
-// JSON array of { name, phone } — the PO sheet shows two contact rows.
 model Vendor {
   id          String    @id @default(cuid())
   name        String
@@ -821,9 +648,7 @@ model Vendor {
   code        String    @default("")
   contacts    Json      @default("[]")
   emails      Json      @default("[]")
-  // "vendor" (Purchase Orders) or "dealer" (Proforma Invoices); each has its own list.
   kind        String    @default("vendor")
-  // Dealer details (Proforma Invoices); empty for vendors.
   category    String    @default("")
   area        String    @default("")
   salesPerson String    @default("")
@@ -834,13 +659,6 @@ model Vendor {
   @@index([deletedAt])
 }
 
-// Purchase order sent to one vendor, usually created from a Quote (a quote can
-// have several POs — one per vendor). vendorId/quoteId/customerId are plain
-// String (not FK relations), like Task.linkedCustomerId, so deleting a
-// customer/quote never cascades into POs. Dates are ISO yyyy-mm-dd strings.
-// No status column yet (statuses not defined) and no stored totals — amount/
-// discount/GST/final are computed from lines. `material` snapshots the sheet's
-// Material Description block as text, frozen at create time.
 model PurchaseOrder {
   id           String    @id @default(cuid())
   poNumber     String
@@ -851,8 +669,7 @@ model PurchaseOrder {
   customerId   String?
   material     Json      @default("{}")
   discountPct  Float     @default(0)
-  gstMode      String    @default("intra") // "intra" (9%+9%) | "inter" (18% IGST)
-  // "pending" (default, set when created) | "completed" (set by the Mark as Completed button).
+  gstMode      String    @default("intra")
   status       String    @default("pending")
   roundOff     Float     @default(0)
   remarks      String    @default("")
@@ -869,13 +686,6 @@ model PurchaseOrder {
   @@index([deletedAt])
 }
 
-// One snapshot row of the PO cut-list. group is "carcass" | "shutter" |
-// "other-panel" | "hardware". srNo is the cabinet's running number in the
-// quote; position is the row order inside the PO. width/depth/height are mm,
-// already evaluated from the quote's formulas (shutters/panels keep their
-// thickness in depth). Hardware lines use articleNo/brand/category/unit as
-// text snapshots so a later catalog edit never rewrites an issued PO. rate is
-// typed manually, never taken from the quote's selling price.
 model PurchaseOrderLine {
   id             String        @id @default(cuid())
   poId           String
@@ -897,33 +707,21 @@ model PurchaseOrderLine {
   brand          String        @default("")
   category       String        @default("")
   unit           String        @default("")
-  // Hardware only: discount % off the rate (MRP), filled from the Hardware Price List.
   discountPct    Float         @default(0)
   rate           Float         @default(0)
   remarks        String        @default("")
-  // Panel rows: the vendor this row is bought from; "" = the cabinet's vendor, else the PO's. Hardware rows leave it empty.
   vendorId       String        @default("")
-  // A fixed id for the line that survives saves (the row id is new on every save). A Proforma Invoice line made from a PO line
-  // ("Send to PI") keeps the PO line's key, which is how the PO knows the line is on a PI. "" on rows saved before it existed.
   lineKey        String        @default("")
 
   @@index([poId])
 }
 
-// Purchase Furniture Price List — what The Furn pays vendors per sq.ft for a
-// sheet of a given thickness / raw material / internal / external finish.
-// Same shape as FurniturePriceItem (the selling price list) but kept separate
-// so purchase and selling rates never mix. internalColourId/externalColourId
-// point at Purchase Material Library entries (MaterialItem categories
-// "purchase-internal" / "purchase-external"), plain String ids like the
-// selling list. Soft-deleted with `deleted`; variantId unique among live rows.
 model PurchaseFurniturePriceItem {
   id                String   @id
   thicknessId       String
   rawMaterialTypeId String
   internalColourId  String
   externalColourId  String
-  // Vendor this purchase rate applies to; "" = any vendor.
   vendorId          String   @default("")
   rate              Float
   variantId         String   @default("")
@@ -931,9 +729,6 @@ model PurchaseFurniturePriceItem {
   createdAt         DateTime @default(now())
 }
 
-// Procurement's own editable copy of a quote, made when the quote moves to In Procurement. `data` is the full quote
-// (same shape as the Quote record, units and all) so it opens in the same editor; edits never touch the sold quote.
-// One copy per quote. The Pending PO made at In Purchase is built from this copy when it exists.
 model ProcurementQuote {
   id        String   @id
   quoteId   String   @unique
@@ -942,16 +737,10 @@ model ProcurementQuote {
   updatedAt DateTime @updatedAt
 }
 
-// ---------------------------------------------------------------------------
-// Accounts: the daily income & expense book (Super Admin only).
-// Balances are never stored: closing = openingBalance + income - expense + transfers in - transfers out,
-// worked out from posted entries. Heads and accounts with entries cannot be deleted (Restrict), only deactivated.
-
-// Income or expense category, e.g. Customer Advance, Staff Salary.
 model AccountHead {
   id        String         @id @default(cuid())
   name      String
-  type      String // income | expense
+  type      String
   isActive  Boolean        @default(true)
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
@@ -960,8 +749,6 @@ model AccountHead {
   @@unique([type, name])
 }
 
-// How money was paid: Cash, UPI, Cheque... Kept on the Account Heads page. Entries store the mode's name as text
-// (AccountEntry.paymentMode), so renaming a mode leaves old entries with the name they were saved with.
 model AccountPaymentMode {
   id        String   @id @default(cuid())
   name      String   @unique
@@ -971,11 +758,10 @@ model AccountPaymentMode {
   updatedAt DateTime @updatedAt
 }
 
-// Where money sits: Office Cash, Petty Cash, HDFC Current Account. openingBalance = balance before the first entry.
 model PaymentAccount {
   id             String         @id @default(cuid())
   name           String         @unique
-  kind           String // cash | bank | petty-cash | card | other
+  kind           String
   openingBalance Decimal        @default(0) @db.Decimal(14, 2)
   isActive       Boolean        @default(true)
   createdAt      DateTime       @default(now())
@@ -984,14 +770,11 @@ model PaymentAccount {
   transfersIn    AccountEntry[] @relation("EntryToAccount")
 }
 
-// One receipt, payment or transfer. entryNo shows as TXN-000125. A transfer moves money from accountId to toAccountId
-// and has no head. Posted entries are cancelled (status), never deleted. Party is a Customer / Vendor (or dealer) / Employee id
-// (plain String, like PurchaseOrder.vendorId) or just a typed name; partyName keeps the name as it was entered.
 model AccountEntry {
   id             String          @id @default(cuid())
   entryNo        Int             @unique @default(autoincrement())
   date           DateTime        @db.Date
-  type           String // income | expense | transfer
+  type           String
   headId         String?
   head           AccountHead?    @relation(fields: [headId], references: [id], onDelete: Restrict)
   accountId      String
@@ -1000,13 +783,13 @@ model AccountEntry {
   toAccount      PaymentAccount? @relation("EntryToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
   amount         Decimal         @db.Decimal(14, 2)
   paymentMode    String          @default("")
-  partyType      String          @default("") // customer | vendor | dealer | employee | "" (typed name)
+  partyType      String          @default("")
   partyId        String?
   partyName      String          @default("")
   remarks        String          @default("")
   attachmentKey  String?
   attachmentName String?
-  status         String          @default("posted") // posted | cancelled
+  status         String          @default("posted")
   cancelReason   String          @default("")
   cancelledAt    DateTime?
   cancelledById  String?
@@ -1022,49 +805,39 @@ model AccountEntry {
   @@index([partyType, partyId])
 }
 
-// ---------------------------------------------------------------------------
-// THE FURN website contact form → Tickets (25/11/2026). Each signed webhook
-// call leaves one receipt row here: it stops a retried submission from making a
-// second card (externalId is unique) and keeps the form exactly as received.
-// The lead itself is a normal Customer in stage "website-inquiry".
 model WebsiteInquiry {
   id              String   @id @default(cuid())
-  externalId      String   @unique // idempotency key sent by the website
-  phoneNormalized String // last 10 digits
-  rawPayload      Json // exact submission as received
+  externalId      String   @unique
+  phoneNormalized String
+  rawPayload      Json
   submittedAt     DateTime
-  customerId      String // the Customer card it created or was added to ("" since Leads)
-  leadId          String? // the Lead it created or merged into (from 7/12/2026)
-  outcome         String // "created" | "merged" | "pending"
+  customerId      String
+  leadId          String?
+  outcome         String
   createdAt       DateTime @default(now())
 
   @@index([phoneNormalized])
   @@index([customerId])
 }
 
-// ---------------------------------------------------------------------------
-// Leads (7/12/2026, docs/LEADS_PLAN.md). Every enquiry from any channel is a
-// Lead in the CRM "Leads" tab; at Advance paid it is moved to Tickets
-// (customerId). New tables only: ownerId / customerId / userId hold ids
-// without foreign keys so no existing table is touched.
 model Lead {
   id             String    @id @default(cuid())
-  source         String // website | email | phone-call | whatsapp | instagram | google-profile | walk-in | referral | other
+  source         String
   name           String    @default("")
-  phone          String    @default("") // +91XXXXXXXXXX, "" when unknown
-  phoneKey       String    @default("") // last 10 digits, duplicate check
-  email          String    @default("") // lower-case
+  phone          String    @default("")
+  phoneKey       String    @default("")
+  email          String    @default("")
   area           String    @default("")
   wants          String[]  @default([])
   message        String    @default("")
   receivedAt     DateTime  @default(now())
-  status         String    @default("new") // new | contacted | visit-booked | visited | quoted | advance-paid | lost
-  statusAt       DateTime  @default(now()) // when the current status was set
+  status         String    @default("new")
+  statusAt       DateTime  @default(now())
   ownerId        String?
   lostReason     String    @default("")
   repeatCount    Int       @default(0)
-  previousLeadId String? // the Lost lead this one re-opens
-  customerId     String? // the Tickets customer it became
+  previousLeadId String?
+  customerId     String?
   lastActivity   DateTime  @default(now())
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -1083,12 +856,12 @@ model LeadEvent {
   id         String   @id @default(cuid())
   leadId     String
   lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  kind       String // created | status | repeat | owner | note | moved-to-ticket | field
+  kind       String
   fromStatus String   @default("")
   toStatus   String   @default("")
-  source     String   @default("") // for created / repeat
+  source     String   @default("")
   text       String   @default("")
-  userId     String? // null = system / intake
+  userId     String?
   createdAt  DateTime @default(now())
 
   @@index([leadId, createdAt])
@@ -1098,7 +871,7 @@ model LeadEvent {
 model LeadApiKey {
   id          String    @id @default(cuid())
   name        String
-  keyHash     String    @unique // sha256 hex; the key itself is shown once
+  keyHash     String    @unique
   createdById String?
   lastUsedAt  DateTime?
   revokedAt   DateTime?
@@ -1107,10 +880,10 @@ model LeadApiKey {
 
 model LeadIntakeLog {
   id        String   @id @default(cuid())
-  route     String // website | api | email | quick-add
+  route     String
   keyId     String?
   status    Int
-  outcome   String   @default("") // created | merged | duplicate | rejected | error
+  outcome   String   @default("")
   leadId    String?
   createdAt DateTime @default(now())
 

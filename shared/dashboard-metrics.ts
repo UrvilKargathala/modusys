@@ -36,7 +36,6 @@ function quoteRevenue(q: Quote, furnitureItems: FurniturePriceItem[], hardwareIt
   ).finalOffer;
 }
 
-// Revenue of one quote, counting a customer's sub-quotes (03(A), 03(B), 03(C)) once: only the last one carries revenue.
 function revenueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[], hardwareItems: HardwarePriceItem[]) {
   const superseded = supersededSubQuoteIds(quotes);
   return (q: Quote) => (superseded.has(q.id) ? 0 : quoteRevenue(q, furnitureItems, hardwareItems));
@@ -54,7 +53,6 @@ export function getDashboardKpis(
   const activeQuotes = filtered.filter((q) => ACTIVE_STATUSES.includes(q.status as StatusKey)).length;
   const completedQuotes = filtered.filter((q) => q.status === "completed").length;
 
-  // Compare against the immediately preceding period of equal length.
   const fromMs = new Date(range.from).getTime();
   const toMs = new Date(range.to).getTime();
   const spanMs = Math.max(1, toMs - fromMs);
@@ -84,8 +82,6 @@ export function getStatusDistribution(quotes: Quote[], range: DateRange): Status
   }));
 }
 
-// --- New dashboard metrics ---
-
 export type ConversionKpis = {
   conversionRatePct: number;
   avgDealSize: number;
@@ -105,7 +101,6 @@ export function getConversionKpis(
   const completedCustomers = customers.filter((c) => c.stage === "site-completed").length;
   const conversionRatePct = (completedCustomers / totalCustomers) * 100;
 
-  // Only a customer's last sub-quote counts as a deal.
   const superseded = supersededSubQuoteIds(quotes);
   const completedQuotes = quotes.filter((q) => q.status === "completed" && inRange(q.date, range) && !superseded.has(q.id));
   const avgDealSize =
@@ -118,7 +113,6 @@ export function getConversionKpis(
   const approvalRatePct = filtered.length > 0 ? (approvedCount / filtered.length) * 100 : 0;
 
   const today = new Date().toISOString().slice(0, 10);
-  // A task without a due date is never overdue (an empty date would otherwise sort before today).
   const overdueTaskCount = tasks.filter((t) => !t.completed && !!t.dueDate && t.dueDate < today).length;
 
   return { conversionRatePct, avgDealSize, approvalRatePct, overdueTaskCount };
@@ -159,10 +153,6 @@ export function getTeamPerformance(
   const rev = revenueCounter(quotes, furnitureItems, hardwareItems);
   const filtered = quotes.filter((q) => inRange(q.date, range));
   const nameMap = new Map(users.map((u) => [u.id, u.name]));
-  // salesExecutiveId on older quotes may still hold a pre-fix value (a
-  // material-library reference id, not a real User.id) that will never
-  // resolve to a name — group those under one "Unassigned" bucket instead
-  // of listing each raw id as its own row.
   const UNASSIGNED = "unassigned";
   const byUser = new Map<string, { quotes: number; revenue: number }>();
   for (const q of filtered) {
@@ -278,8 +268,6 @@ export function getQuoteTrends(
     }
   }
 
-  // Walk every bucket in the range (even empty ones) so the chart's x-axis
-  // stays continuous instead of only showing days/months that had a quote.
   const points: TrendDatum[] = [];
   if (granularity === "day") {
     const cappedFrom = new Date(to);

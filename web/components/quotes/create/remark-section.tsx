@@ -3,11 +3,6 @@
 import { useEffect, useRef } from "react";
 import type { Quote } from "@shared/mock/quote";
 
-// Auto-saves 800ms after the user stops typing — no manual Save button.
-// Only saves when the remark differs from what the page opened with (or last
-// saved), so opening the page — including React Strict Mode's second effect
-// run in dev — never re-persists an unchanged quote or shows a toast.
-// Without onSave (Requirement Order) nothing is saved here: the remark waits for the page's Save Changes.
 export function RemarkSection({
   quote,
   onChange,

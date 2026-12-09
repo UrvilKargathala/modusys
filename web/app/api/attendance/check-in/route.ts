@@ -29,9 +29,6 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}));
-    // GPS is best-effort — the selfie alone proves the person is real, so a
-    // denied/failed location shouldn't block check-in. Coordinates are only
-    // rejected when present but garbage; absent means "no location".
     const hasCoords = body?.latitude != null && body?.longitude != null;
     const latitude = hasCoords ? Number(body.latitude) : null;
     const longitude = hasCoords ? Number(body.longitude) : null;
@@ -47,14 +44,12 @@ export async function POST(req: NextRequest) {
     if (!photoKey) {
       return NextResponse.json({ error: "Selfie is required." }, { status: 400 });
     }
-    // Keys are minted by /api/attendance/upload-photo under the caller's own folder — nothing else is accepted.
     if (!photoKey.startsWith(`attendance/${employee.id}/`) || !/\.(jpe?g|png)$/i.test(photoKey)) {
       return NextResponse.json({ error: "Invalid photo." }, { status: 400 });
     }
     if (!photoConsent) {
       return NextResponse.json({ error: "Photo consent is required." }, { status: 400 });
     }
-    // Confirm the selfie really landed in storage before recording the check-in (E3).
     if (!(await headObject(photoKey).catch(() => null))) {
       return NextResponse.json({ error: "Photo upload not found. Please retake and try again." }, { status: 400 });
     }

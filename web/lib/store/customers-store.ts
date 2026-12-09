@@ -3,23 +3,15 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { mockCustomers, type Customer } from "@shared/mock/pipeline";
 
-// Backed by the shared PostgreSQL database via /api/customers. The merged
-// Customer table holds both the pipeline fields and the profile fields
-// (email/phone/gst/city…) — POST/PATCH persist all of it directly. The one
-// architectId is a Customer column too (older ones may still sit only in the
-// client-only profileOverridesStore, read as a fallback).
-
 let all: Customer[] = mockCustomers;
 let hydrated = false;
-let hydratedOnce = false; // true after the first successful fetch replaced the mock list
+let hydratedOnce = false;
 const listeners = new Set<() => void>();
 
 function emit() {
   for (const listener of listeners) listener();
 }
 
-// A poll that started before a save finished would return the pre-save row and
-// visibly revert the optimistic edit; drop any fetch that overlapped a write.
 let pendingWrites = 0;
 let writeVersion = 0;
 
@@ -39,13 +31,11 @@ async function refetch() {
     if (!res.ok) return;
     const data = (await res.json()) as Customer[];
     if (pendingWrites > 0 || version !== writeVersion) return;
-    // Unchanged list: keep the same array so nothing re-renders.
     if (hydratedOnce && JSON.stringify(data) === JSON.stringify(all)) return;
     hydratedOnce = true;
     all = data;
     emit();
   } catch {
-    // keep in-memory on transient failure
   }
 }
 
@@ -111,8 +101,6 @@ export const customersStore = {
       if (!r.ok) throw new Error("stage update failed");
     });
   },
-  // Persist identity/profile edits to the shared DB (name is recomposed
-  // server-side from first/last). Optimistic + reconciling refetch.
   updateCustomer(id: string, fields: Partial<Customer>) {
     ensureHydrated();
     all = all.map((c) => (c.id === id ? { ...c, ...fields } : c));
@@ -140,9 +128,6 @@ export const customersStore = {
   },
 };
 
-// No timer: a 6s poll meant /api/customers was fetched forever (once per open tab, every 6s). Instead the list is
-// refreshed when you come back to the tab or window (an edit made elsewhere shows up then), at most once per
-// MIN_GAP_MS. One shared pair of listeners for all useCustomers() callers.
 const MIN_GAP_MS = 10_000;
 let lastFetch = Date.now();
 let watchers = 0;

@@ -41,11 +41,7 @@ export function FurniturePriceFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   item?: FurniturePriceItem;
-  // Add mode only — pre-fills the four material fields (e.g. deep-linked
-  // from Cabinet Type's "+ Add this combination" shortcut) without forcing
-  // full Edit mode.
   initialValues?: Partial<NewFurniturePriceInput>;
   onSubmit: (values: NewFurniturePriceInput) => void;
   onEditExisting: (existing: FurniturePriceItem) => void;
@@ -58,7 +54,6 @@ export function FurniturePriceFormDialog({
   const rawMaterialTypes = useMaterialItems("raw-material-type");
   const internalColours = useMaterialItems("internal-colour");
   const externalColours = useMaterialItems("external-colour");
-  // Internal / External Colour are picked from Finish Material (see useFinishColours).
   const { nameOfColour, finishIdOf, colourIdFor } = useFinishColours();
 
   useEffect(() => {
@@ -72,8 +67,6 @@ export function FurniturePriceFormDialog({
     setVariantTouched(false);
   }, [open, item, initialValues]);
 
-  // Add mode: until the user types their own, the ID follows the chosen materials
-  // (derived at render time, not stored, so it updates as they pick).
   const nameOf = (list: { id: string; name: string }[], id: string) => list.find((m) => m.id === id)?.name ?? "";
   const materialsPicked = !!(values.thicknessId && values.rawMaterialTypeId && values.internalColourId && values.externalColourId);
   const suggestion = materialsPicked

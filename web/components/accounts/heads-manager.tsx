@@ -30,8 +30,6 @@ const LIST: { kind: Kind; title: string; colour: string }[] = [
   { kind: "mode", title: "Payment modes", colour: "text-secondary" },
 ];
 
-// Income heads with payment modes under them in the left column, expense heads (the long list) on the right.
-// Income and expense heads, and payment modes: add, rename, deactivate. No delete, so reports on old entries keep them.
 export function HeadsManager() {
   const router = useRouter();
   const { heads, modes } = useMasters();

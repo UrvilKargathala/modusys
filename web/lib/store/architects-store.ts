@@ -3,11 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { mockArchitects, type Architect } from "@shared/mock/architects";
 
-// Backed by the shared PostgreSQL database via /api/architects. Reads hydrate
-// from the API; writes are optimistic then persisted, with a reconciling
-// refetch. createArchitect is async so callers get the real DB id (the quote
-// architect-picker selects the created record by id).
-
 let architects: Architect[] = mockArchitects;
 let visible: Architect[] = mockArchitects.filter((a) => !a.deleted);
 let hydrated = false;
@@ -29,7 +24,6 @@ async function refetch() {
     recompute();
     emit();
   } catch {
-    // keep in-memory on transient failure
   }
 }
 
@@ -89,7 +83,6 @@ export const architectsStore = {
     architects = architects.map((a) => (a.id === id ? { ...a, deleted: false } : a));
     recompute();
     emit();
-    // Re-create isn't exposed yet; refetch reconciles if the server disagrees.
     fetch(`/api/architects/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

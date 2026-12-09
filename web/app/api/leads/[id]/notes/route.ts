@@ -4,7 +4,6 @@ import { requireUser } from "@backend/server/require-user";
 
 export const dynamic = "force-dynamic";
 
-// Internal note on a lead (team only, never sent to the customer).
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

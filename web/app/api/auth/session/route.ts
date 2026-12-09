@@ -5,9 +5,6 @@ import { prisma } from "@backend/server/prisma";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Used on every page load to answer "who's signed in" — returns { user: null }
-// rather than 401 when there's no session, since "not signed in" is a normal
-// state for this endpoint, not an error.
 export async function GET() {
   const sessionUser = await getSessionUser();
   if (!sessionUser) return NextResponse.json({ user: null });

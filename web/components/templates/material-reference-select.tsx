@@ -9,10 +9,6 @@ import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-s
 import { getMaterialCategory, type MaterialCategoryKey } from "@shared/mock/material-spec";
 import { cn } from "@/lib/utils";
 
-// Searchable single-select sourced live from Material Library, with an
-// inline "+ Add new" escape hatch (opens the same Add modal Material Spec
-// itself uses) so building a Furniture Price List row is never blocked on
-// someone having already set up Material Library first.
 export function MaterialReferenceSelect({
   category,
   value,
@@ -32,20 +28,14 @@ export function MaterialReferenceSelect({
   value: string;
   onChange: (id: string) => void;
   nameOnly?: boolean;
-  // HoverFull: the box shows only the name; the full "name — description" appears on hover (the list still shows both).
   hoverFull?: boolean;
   bold?: boolean;
   triggerClassName?: string;
   disabled?: boolean;
-  // Wide: roomy list that wraps long names instead of cutting them off.
   wide?: boolean;
-  // Sorted: A→Z by name (numbers first) instead of Material Library order.
   sorted?: boolean;
-  // Shown in the box when nothing is picked yet (instead of the placeholder).
   fallbackText?: string;
-  // Replaces the box's contents (e.g. an "Add Brand" button look); the list opens right-aligned under it.
   trigger?: React.ReactNode;
-  // Only these entries are listed (a pick already made still shows in the box).
   filter?: (i: { name: string; description: string }) => boolean;
 }) {
   const meta = getMaterialCategory(category);
@@ -54,7 +44,6 @@ export function MaterialReferenceSelect({
   const [query, setQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
 
-  // Purchase Material Library entries keep Brand in `description` and Colour Code in `name`; show Brand first.
   const parts = (i: { name: string; description: string }) =>
     meta.brandAndCode ? { main: i.description, sub: i.name } : { main: i.name, sub: i.description };
   const selected = items.find((i) => i.id === value);

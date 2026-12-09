@@ -1,6 +1,3 @@
-// My Attendance (design v2, Prompt 3): the big round Check in / Check out
-// button, today's numbers, the month's counts and the day-by-day log (tap a day
-// for both selfies, places and notes). History covers this month and the two before.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -23,12 +20,8 @@ import { AttendanceReport } from './AttendanceReport';
 import { TeamAttendance } from './TeamAttendance';
 import { TodaySummaryCard } from './TodaySummaryCard';
 
-const OLDEST_MONTH = -2; // the history endpoint serves up to ~3 months at a time
+const OLDEST_MONTH = -2;
 
-/**
- * Attendance tab, like the website's Attendance pages: the super admin switches Self | Team | Reports; everyone else
- * switches Self | Reports, where the report shows only their own row (M6e).
- */
 export function AttendanceScreen() {
   const user = useUser();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -66,7 +59,6 @@ function MyAttendance({ header }: { header?: React.ReactNode }) {
   });
 
   const { refreshing, onRefresh: refresh } = usePullRefresh(() => Promise.all([today.refetch(), history.refetch()]));
-
 
   if (today.data && !today.data.employee) {
     return (
@@ -169,7 +161,6 @@ function Count({ label, value, tone }: { label: string; value: number; tone: { c
   );
 }
 
-/** Day number and weekday from the server's YYYY-MM-DD (IST) date, in a small block. */
 function DateBlock({ date, tint }: { date: string; tint: string }) {
   const day = date.slice(8, 10);
   const weekday = formatDay(date).slice(0, 3);
@@ -221,7 +212,6 @@ function LeaveRow({ leave, last }: { leave: Leave; last: boolean }) {
   );
 }
 
-/** Bottom sheet with both selfies, places and notes for one day. Tap outside or ✕ to close. */
 function DaySheet({ record, onClose }: { record: AttendanceRecord | null; onClose: () => void }) {
   return (
     <Sheet visible={!!record} onClose={onClose}>

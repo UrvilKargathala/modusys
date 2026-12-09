@@ -18,8 +18,6 @@ const clock12 = (s: string | null) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-// Employees: each person's ID, working schedule, weekly offs and hourly rate, edited by a super admin. The same records feed
-// attendance, the payroll dashboard and the reports, so an employee added here shows up there at once.
 export default async function EmployeesPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");

@@ -25,7 +25,6 @@ const schema = z.object({
   address: z.string(),
   city: z.string(),
   state: z.string(),
-  // Dealer details (shown for dealers only).
   category: z.string().optional(),
   area: z.string().optional(),
   salesPerson: z.string().optional(),
@@ -33,13 +32,11 @@ const schema = z.object({
     message: "Enter a valid 15-character GST number",
   }),
   contacts: z.array(z.object({ name: z.string(), phone: z.string() })),
-  // Field arrays need objects, so each email is { value }.
   emails: z.array(z.object({ value: z.string().trim().refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email") })),
 });
 
 type Values = z.infer<typeof schema>;
 
-// Two email boxes to start (Email 1, Email 2); "+ Add Email" adds more.
 const emailRows = (list: string[] = []) => [...list, "", ""].slice(0, Math.max(2, list.length)).map((value) => ({ value }));
 const empty = (): Values => ({ name: "", code: "", address: "", city: "", state: "", category: "", area: "", salesPerson: "", gst: "", contacts: [{ name: "", phone: "" }], emails: emailRows() });
 
@@ -52,9 +49,7 @@ export function VendorFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode.
   vendor?: Vendor;
-  // A Proforma Invoice dealer (same form, "Dealer" wording).
   dealer?: boolean;
   onSubmit: (values: VendorInput) => Promise<void> | void;
 }) {
@@ -203,7 +198,6 @@ export function VendorFormDialog({
   );
 }
 
-// A dropdown over a Proforma Library list (Dealer Category / Area / Sales Person); "+ Add new" opens the library's own Add form.
 function LibraryPick({ id, label, category, value, onPick }: { id: string; label: string; category: MaterialCategoryKey; value: string; onPick: (v: string) => void }) {
   const items = useMaterialItems(category);
   const [addOpen, setAddOpen] = useState(false);

@@ -9,8 +9,6 @@ export const dynamic = "force-dynamic";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-// GET /api/mobile/attendance/team?date=YYYY-MM-DD → the website's Attendance page for that day (super admin only), from
-// the same code (backend/server/team-attendance.ts), plus who hasn't checked in and who is on leave.
 export async function GET(req: Request) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

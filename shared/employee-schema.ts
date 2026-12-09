@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-// One employee's identity, schedule and pay as a super admin enters it (Employees page form and API).
-// Blank optional numbers stay null: the payroll screens then warn instead of assuming a value.
 const clock = z.string().trim().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Use HH:MM (24 h)");
 const optNum = (min: number, max: number) =>
   z.union([z.literal(""), z.null(), z.undefined(), z.coerce.number().min(min).max(max)]).transform((v) => (v === "" || v == null ? null : Number(v)));
@@ -22,7 +20,6 @@ export const employeeSchema = z
     weeklyOffDays: z.array(z.coerce.number().int().min(0).max(6)).max(7).default([]),
     observesHolidays: z.boolean().default(true),
     hourlyRate: optNum(0.01, 1_000_000),
-    // When set, the hourly rate is worked out each month from it (salary ÷ that month's working days × hours).
     monthlySalary: optNum(1, 100_000_000),
     overtimeEnabled: z.boolean().default(false),
     overtimeMultiplier: optNum(0.1, 10),
@@ -36,7 +33,6 @@ export const employeeSchema = z
 export type EmployeeInput = z.input<typeof employeeSchema>;
 export type EmployeeValues = z.output<typeof employeeSchema>;
 
-// The Prisma data for a validated form.
 export function employeeData(v: EmployeeValues) {
   const blank = (s: string) => (s.trim() ? s.trim() : null);
   return {
@@ -53,7 +49,6 @@ export function employeeData(v: EmployeeValues) {
     lateGraceMinutes: v.lateGraceMinutes,
     weeklyOffDays: [...new Set(v.weeklyOffDays)].sort(),
     observesHolidays: v.observesHolidays,
-    // A salary sets the rate month by month, so no fixed rate is kept beside it.
     hourlyRate: v.monthlySalary ? null : v.hourlyRate,
     monthlySalary: v.monthlySalary,
     overtimeEnabled: v.overtimeEnabled,
@@ -69,7 +64,6 @@ export const adjustmentSchema = z.object({
   reason: z.string().trim().min(1, "Give a reason").max(200),
 });
 
-// A company holiday from Start Date to End Date (one day: the same date twice), with its description. Saved as one row per day.
 export const holidaySchema = z
   .object({
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a start date"),

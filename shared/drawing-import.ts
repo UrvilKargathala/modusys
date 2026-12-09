@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { normalizeVariantId } from "./variant-id";
 
-// Drawing PDF → draft quote (docs/PDF_TO_QUOTE_PLAN.md).
-// Claude reads the drawing; this file holds what it is told (DRAWING_RULES), the shape it must answer in
-// (draftSchema) and the arithmetic done in code afterwards (finalizeDraft): LED total, cutlery tray,
-// name → id, flags. No server or SDK imports, so the review screen and the check file can use it too.
-
 export type Named = { id: string; name: string };
 export type VariantRow = { variantId: string; thickness: string; externalColour: string };
 export type ImportLists = {
@@ -19,12 +14,10 @@ export type ImportLists = {
   variants: VariantRow[];
 };
 
-// Added by code after the units, never read from the drawing.
 export const KITCHEN_ACCESSORIES = "Kitchen Accessories";
 export const LIGHT_UNIT = "Light Unit";
 
 const uniqueNames = (list: Named[]) => [...new Set(list.map((n) => n.name.trim()).filter(Boolean))];
-// z.enum needs at least one value; an empty list (a fresh install) falls back to free text.
 const oneOf = (list: Named[]) => {
   const names = uniqueNames(list);
   return names.length ? z.enum(names as [string, ...string[]]) : z.string();
@@ -107,14 +100,10 @@ Order: walk the room wall by wall (A, B, C, D). On each wall list the base and t
 
 flags: anything a person should check, such as a label that disagrees with the elevation, a size you had to work out, text you could not read, or a unit that could be two types (choose the closer one and name the other).`;
 
-
-// Cutlery trays come in 500–900: the drawer unit's width rounded down to 100 (815 → 800).
 export const cutleryTray = (unitWidth: number) => Math.min(900, Math.max(500, Math.floor(unitWidth / 100) * 100));
 
 const words = (s: string) => new Set(s.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean));
 
-// The exact Variant ID code wins; otherwise every price row whose thickness and external colour words all
-// appear in the text ("Technomatt-18mm-Birch" → the 18mm "Technomatt - Birch" rows).
 export function variantMatches(text: string, variants: VariantRow[]): VariantRow[] {
   const code = normalizeVariantId(text);
   const exact = variants.filter((v) => normalizeVariantId(v.variantId) === code);

@@ -21,8 +21,6 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json(serializePurchaseOrder(po, vendor?.name ?? ""));
 }
 
-// Header fields are patched individually; `lines`, when sent, replaces all
-// lines (the editor always sends the full list) inside one transaction.
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireRole(ROLES);
   if (auth.response) return auth.response;
@@ -47,7 +45,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (b.material !== undefined) data.material = cleanMaterial(b.material);
   if (b.deletedAt !== undefined) data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
 
-  // A PO can only be Delivered once it has a vendor and a PO number.
   if (data.status === "delivered") {
     const current = await prisma.purchaseOrder.findFirst({ where: { id, deletedAt: null } });
     const vendorId = (data.vendorId as string | undefined) ?? current?.vendorId ?? "";
@@ -66,7 +63,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(serializePurchaseOrder(po, vendor?.name ?? ""));
 }
 
-// Soft delete, like the rest of the app.
 export async function DELETE(_req: Request, { params }: Ctx) {
   const auth = await requireRole(ROLES);
   if (auth.response) return auth.response;

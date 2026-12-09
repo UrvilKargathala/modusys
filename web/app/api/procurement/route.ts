@@ -14,7 +14,6 @@ export async function GET() {
   return NextResponse.json(rows.map(serializeProcurement));
 }
 
-// Make the copy for a quote. A quote only ever has one: if it exists, it is returned unchanged (200).
 export async function POST(req: Request) {
   const auth = await requireRole(PROCUREMENT_ROLES);
   if (auth.response) return auth.response;

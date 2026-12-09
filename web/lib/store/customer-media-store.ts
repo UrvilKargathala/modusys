@@ -12,19 +12,12 @@ export type MediaAttachment = {
   name: string;
   url: string;
   sizeBytes: number;
-  durationSec?: number; // videos only
+  durationSec?: number;
   uploadedAt: string;
   status: "uploading" | "done" | "error";
-  progress?: number; // 0-100 while uploading
+  progress?: number;
 };
 
-// Backed by the shared PostgreSQL database + Vercel Blob storage via
-// /api/customers/[id]/media — previously files were blob: URLs
-// (URL.createObjectURL) kept only in this browser's memory/localStorage, so
-// the URL went dead on reload even though the gallery entry survived. That's
-// why a "37 photos" gallery only ever downloaded 13-17: whichever ones still
-// had a live blob reference in the current tab. Real upload now, so the URL
-// is permanent and every listed item is actually downloadable.
 const byCustomer = new Map<string, MediaAttachment[]>();
 const loadedCustomers = new Set<string>();
 const EMPTY: MediaAttachment[] = [];
@@ -41,7 +34,6 @@ async function fetchMedia(customerId: string) {
     byCustomer.set(customerId, (await res.json()) as MediaAttachment[]);
     emit();
   } catch {
-    // transient — keep whatever's cached
   }
 }
 
@@ -76,9 +68,6 @@ export const customerMediaStore = {
   },
   refetch: fetchMedia,
 
-  // Client-direct upload to Vercel Blob (bypasses the ~4.5MB serverless body
-  // cap), with real progress reporting instead of a simulated timer. Once
-  // the blob upload finishes, the DB row is created via POST .../media.
   async addFile(customerId: string, file: File) {
     const tempId = `pending-${Date.now()}-${Math.random()}`;
     const type = typeOf(file);
@@ -90,7 +79,7 @@ export const customerMediaStore = {
         customerId,
         type,
         name: file.name,
-        url: URL.createObjectURL(file), // local preview only, replaced by the real URL below
+        url: URL.createObjectURL(file),
         sizeBytes: file.size,
         uploadedAt: new Date().toISOString(),
         status: "uploading",

@@ -32,8 +32,6 @@ export function ArchitectPicker({ value, onChange }: { value: string; onChange: 
           )}
           <div className="flex shrink-0 items-center gap-1">
             {selected && (
-              // role=button span (not a real <button>) because this sits inside
-              // the PopoverTrigger button — nested <button> is invalid HTML.
               <span
                 role="button"
                 tabIndex={0}
@@ -111,9 +109,6 @@ export function ArchitectReadOnlyDetails({ architectId }: { architectId: string 
   const architect = architects.find((a) => a.id === architectId);
   if (!architect) return null;
 
-  // `numeric: true` bits render in font-number (Outfit) per the app-wide
-  // convention that any number-flavored value — here, the phone number —
-  // uses the number font, not body text.
   const cityLine = [architect.address, architect.city, architect.state, architect.postcode].filter(Boolean).join(", ");
   const bits = [
     architect.company && { text: architect.company, numeric: false },

@@ -6,12 +6,12 @@ import { istMidnight, istParts } from "@shared/attendance-config";
 export const dynamic = "force-dynamic";
 
 const STALE_HOURS = 4;
-const WORK_HOUR_START = 9;   // 9 AM IST
-const WORK_HOUR_END = 19;    // 7 PM IST
+const WORK_HOUR_START = 9;
+const WORK_HOUR_END = 19;
 
 function isDuringWorkingHoursIST(now = new Date()) {
   const { hour, weekday } = istParts(now);
-  if (weekday === 0 || weekday === 6) return false; // Sun / Sat
+  if (weekday === 0 || weekday === 6) return false;
   return hour >= WORK_HOUR_START && hour < WORK_HOUR_END;
 }
 
@@ -22,8 +22,6 @@ export async function GET() {
 
   const [lastUnifi, recordsToday] = await Promise.all([
     prisma.attendanceRecord.findFirst({
-      // A row with a UniFi-sourced check-in OR check-out counts as a webhook
-      // event landing successfully.
       where: { OR: [{ checkInSource: "unifi" }, { checkOutSource: "unifi" }] },
       orderBy: { updatedAt: "desc" },
       select: { updatedAt: true, checkIn: true, checkOut: true },

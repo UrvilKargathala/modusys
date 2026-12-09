@@ -2,11 +2,8 @@
 
 import { useRef, useState } from "react";
 import { Plus, RotateCcw } from "lucide-react";
-// Liquid Glass: the panel pours out of its trigger as glass (same parts as the shadcn Popover).
 import { GlassPop as Popover, GlassPopTrigger as PopoverTrigger, GlassPopContent as PopoverContent } from "@/components/shared/glass-popover";
 
-// A colour picker like a spreadsheet's fill colour: a swatch button opens a palette (Reset, shades, Standard, Custom +). Custom opens a
-// colour area with Hex / RGB and Cancel / OK. onChange fires when a swatch is clicked or Custom is confirmed with OK.
 const PALETTE = [
   ["#000000", "#434343", "#666666", "#999999", "#b7b7b7", "#cccccc", "#d9d9d9", "#efefef", "#f3f3f3", "#ffffff"],
   ["#980000", "#ff0000", "#ff9900", "#ffff00", "#00ff00", "#00ffff", "#4a86e8", "#0000ff", "#9900ff", "#ff00ff"],

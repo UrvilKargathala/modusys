@@ -5,16 +5,13 @@ import { prisma } from "@backend/server/prisma";
 import { formatTime, getWorkingHours } from "@backend/server/attendance-utils";
 import { istMidnight, istDateString } from "@shared/attendance-config";
 
-// Quote every cell (names can contain commas or quotes) and defuse values
-// Excel would run as a formula (=, +, -, @, tab, CR at the start).
 function csvCell(v: unknown): string {
   let s = String(v ?? "");
-  if (s !== "--:--" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`; // "--:--" = no time yet
+  if (s !== "--:--" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
 
 export async function GET(req: NextRequest) {
-  // Whole-team attendance: super admin only, same as the /attendance page.
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (me.role !== "super-admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -24,8 +21,6 @@ export async function GET(req: NextRequest) {
   const to = searchParams.get("to");
 
   const fromDate = istMidnight(from ?? new Date());
-  // toDate is inclusive: bump to the *next* IST midnight so records dated on
-  // `to` still match `lte`. Whole rows are @db.Date so 24h is one IST bucket.
   const toEndInclusive = istMidnight(to ?? new Date());
   toEndInclusive.setUTCDate(toEndInclusive.getUTCDate() + 1);
 

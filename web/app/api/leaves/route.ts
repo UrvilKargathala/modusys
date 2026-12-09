@@ -13,8 +13,6 @@ import { pushToUsers } from "@backend/server/push";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/leaves — regular staff see their own only; super-admin sees all.
-// Optional filters: status, employeeId, from, to.
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -52,7 +50,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ leaves });
 }
 
-// POST /api/leaves — apply for leave (self only).
 export async function POST(req: NextRequest) {
   const { user, employee } = await getCurrentEmployee();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -109,7 +106,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "The selected range has no working days" }, { status: 400 });
   }
 
-  // Reject overlap with any non-terminal (PENDING or APPROVED) leave.
   const overlap = await prisma.leaveRequest.findFirst({
     where: {
       employeeId: employee.id,
@@ -151,8 +147,6 @@ export async function POST(req: NextRequest) {
     req,
   });
 
-  // Every super-admin needs to see this to approve/reject it — unlike task
-  // notifications this has no single owner, so it fans out to all of them.
   const superAdmins = await prisma.user.findMany({
     where: { role: "super-admin" },
     select: { id: true },

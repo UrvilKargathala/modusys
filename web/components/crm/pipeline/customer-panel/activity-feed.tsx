@@ -18,15 +18,9 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
   const [dragActive, setDragActive] = useState(false);
   const dragCounter = useRef(0);
   const prevCount = useRef(messages.length);
-  // Reply target is composer-level state; each bubble's "Reply" action sets
-  // it, the composer reads it. Kept here (common ancestor) instead of a
-  // store so it resets automatically when the customer panel unmounts.
   const [replyTarget, setReplyTarget] = useState<{ message: CustomerMessage; imageIndex?: number } | null>(null);
   const messagesById = new Map(messages.map((m) => [m.id, m]));
 
-  // Every image across the whole conversation, chronological — clicking any
-  // image opens the lightbox here so Left/Right walks the entire chat's
-  // media (WhatsApp-style), not just the one message's own group.
   const allImages = useMemo(() => {
     const out: { key: string; url: string; name: string }[] = [];
     for (const m of messages) {
@@ -56,9 +50,6 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
     [messages, searchQuery]
   );
 
-  // Clamp instead of resetting via effect — matches.length shrinks/grows as
-  // the query changes, and clamping the *read* of matchIdx avoids a
-  // setState-in-effect render cascade for what's just a derived bound.
   const currentMatchIdx = matches.length > 0 ? Math.min(matchIdx, matches.length - 1) : 0;
 
   const goToMatch = (idx: number) => {
@@ -84,8 +75,6 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
     setSearchQuery("");
   };
 
-  // messagesById stays keyed off the FULL thread (not the filtered list) so
-  // a reply-to lookup still resolves when the original isn't starred.
   const [starredOnly, setStarredOnly] = useState(false);
   const visibleMessages = starredOnly ? messages.filter((m) => m.starred) : messages;
 

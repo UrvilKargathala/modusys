@@ -5,7 +5,6 @@ import { funnelPerMonth, visitsPerMonth, weeklyBySource } from "@shared/leads-re
 
 export const dynamic = "force-dynamic";
 
-// L7 Reports: three tables worked out from the lead history (IST).
 export async function GET() {
   const auth = await requireUser();
   if (auth.response) return auth.response;

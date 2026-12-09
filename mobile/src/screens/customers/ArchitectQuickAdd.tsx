@@ -1,5 +1,3 @@
-// Quick-add an architect from the customer form (M5b step 5): the website's required fields only (name and surname),
-// plus mobile and company. The full architect record (partners, site engineers, office...) stays on the website.
 import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -13,7 +11,6 @@ import { useUser } from '../../auth/AuthProvider';
 import { Button, Notice, Sheet, TextField, type TextFieldHandle } from '../../components/ui';
 import { space, type } from '../../theme/tokens';
 
-// As the website's Architect form: first and last name are required.
 const schema = z.object({
   prefix: z.string(),
   firstName: z.string().trim().min(1, 'First name is required'),
@@ -23,7 +20,6 @@ const schema = z.object({
 });
 type Form = z.infer<typeof schema>;
 
-/** `typed` is what was in the architect search box; it starts the name. `onAdded` gets the new architect. */
 export function ArchitectQuickAdd({ visible, typed, onClose, onAdded }: {
   visible: boolean;
   typed: string;
@@ -58,7 +54,6 @@ export function ArchitectQuickAdd({ visible, typed, onClose, onAdded }: {
 
   return (
     <Sheet visible={visible} onClose={close}>
-      {/* Scrolls when the keyboard is open, so Add architect can always be reached. */}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <Text style={type.heading} accessibilityRole="header">Add new architect</Text>
         <Text style={type.small}>Partners, site engineers and the office details can be added on the website.</Text>

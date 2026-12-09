@@ -7,7 +7,6 @@ import {
   type PipelineStageColor,
 } from "@shared/constants/pipelineStages";
 
-// Shape returned by /api/pipeline-stages
 export type CustomStageRow = {
   key: string;
   label: string;
@@ -78,9 +77,6 @@ export function useCustomPipelineStages(): CustomStageRow[] {
   );
 }
 
-// Effective stages = baseline followed by custom (non-retired), in the order
-// they were added. Consumers should call this instead of importing
-// pipelineStages directly.
 export function useEffectivePipelineStages(): PipelineStage[] {
   const rows = useCustomPipelineStages();
   return [

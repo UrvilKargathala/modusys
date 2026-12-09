@@ -1,6 +1,3 @@
-// CRM > Tickets (M5b step 5b): the website's pipeline on the phone. Pending-tasks strip, stage / filters / sort,
-// search, then the Board (one stage per screen width, swipe sideways) or the List (a section per stage).
-// Tap a card to open the customer; long-press it to move it to another stage (the website drags it instead).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTabBarScroll } from '../../navigation/tabBarScroll';
 import { FlatList, Linking, Pressable, RefreshControl, SectionList, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -26,7 +23,6 @@ import { useCrmTasks, useToday, useUserNames } from '../tasks/taskParts';
 type View_ = 'board' | 'list';
 const ALL = 'all';
 
-/** "₹12.5L", as on the website's cards. */
 const lakh = (v: number) => `₹${v.toFixed(1)}L`;
 
 function TaskStrip({ onOpenTasks }: { onOpenTasks: () => void }) {
@@ -61,8 +57,6 @@ function TaskStrip({ onOpenTasks }: { onOpenTasks: () => void }) {
   );
 }
 
-/** A card as on the website's board: stage colour bar, name in the stage colour, address, Final Offer; then the
- * website list's Last Activity and Assignee. */
 function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
   customer: Customer;
   stage: Stage;
@@ -86,7 +80,6 @@ function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
       <View style={[styles.cardBar, { backgroundColor: stage.color }]} />
       <View style={styles.cardHead}>
         <Text style={[type.body, styles.bold, styles.flex, { color: stage.color }]} numberOfLines={2}>{customer.name}</Text>
-        {/* The website card's tick: this stage is done (shared with the website). */}
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: done }}
@@ -113,7 +106,6 @@ function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
         <Text style={[type.small, styles.flex]} numberOfLines={1}>
           Last activity {formatDate(customer.lastActivity)}{customer.assignee ? ` · ${customer.assignee}` : ''}
         </Text>
-        {/* Calling is the most common thing to do from the board. */}
         {call ? (
           <Pressable
             accessibilityRole="button"
@@ -131,7 +123,6 @@ function TicketCard({ customer, stage, onOpen, onMove, onToggleDone }: {
   );
 }
 
-/** Toolbar button: icon and text, or icon only (the label is then read out, not shown). Highlighted while in use. */
 function ToolButton({ icon: Icon, label, active, iconOnly, onPress }: { icon: typeof List; label: string; active?: boolean; iconOnly?: boolean; onPress: () => void }) {
   return (
     <Glass style={[styles.tool, iconOnly ? styles.toolIcon : styles.flex, active && styles.toolOn]} interactive>
@@ -163,7 +154,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
   const [moving, setMoving] = useState<Customer | null>(null);
   const [folded, setFolded] = useState<Set<string>>(new Set());
 
-  // Search like the Customers list (name, mobile, code, city) plus the address, as the website's search does.
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (customers.data ?? []).filter(
@@ -171,10 +161,8 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
     );
   }, [customers.data, stageKey, query, offer]);
   const grouped = useMemo(() => byStage(shown, sort), [shown, sort]);
-  // The board / list stages: all active ones (as the website), or only the picked one.
   const columns = useMemo(() => {
     const active = stages.active.filter((s) => stageKey === ALL || s.key === stageKey);
-    // A customer in a retired stage still shows, under its old stage name, after the active ones.
     const extra = [...grouped.keys()].filter((k) => !stages.active.some((s) => s.key === k)).map((k) => stageOrFallback(stages.byKey, k));
     return [...active, ...extra];
   }, [stages, stageKey, grouped]);
@@ -185,7 +173,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
       Promise.all([queryClient.invalidateQueries({ queryKey: ['customers'] }), queryClient.invalidateQueries({ queryKey: ['customer', c.id] }), queryClient.invalidateQueries({ queryKey: ['messages', c.id] })]),
   });
 
-  // The stage tick shows at once; the list reloads from the server afterwards.
   const tick = useMutation({
     mutationFn: (c: Customer) => setStageDone(c, !(c.completedStages ?? []).includes(c.stage)),
     onMutate: (c) =>
@@ -205,8 +192,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
   const colWidth = width - space.screen * 2;
   const pageWidth = colWidth + space.md;
 
-  // The board shows one stage at a time, so a search whose matches are all in other stages would read
-  // "No customers in this stage". Jump to the first stage that has a match instead.
   const board = useRef<FlatList<Stage>>(null);
   const page = useRef(0);
   const searching = !!query.trim() || filtersOn;
@@ -219,7 +204,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
     page.current = first;
     board.current?.scrollToOffset({ offset: first * pageWidth, animated: true });
   }, [view, searching, grouped, columns, pageWidth]);
-  // Open the board on the first stage that has customers, not on an empty first column.
   const opened = useRef(false);
   useEffect(() => {
     if (opened.current || view !== 'board' || !customers.data) return;
@@ -227,7 +211,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
     const first = columns.findIndex((s) => (grouped.get(s.key)?.length ?? 0) > 0);
     if (first <= 0) return;
     page.current = first;
-    // After the first layout, so the list knows its width.
     requestAnimationFrame(() => board.current?.scrollToOffset({ offset: first * pageWidth, animated: false }));
   }, [view, customers.data, columns, grouped, pageWidth]);
   const refresh = <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.primary} colors={[colors.primary]} />;
@@ -275,7 +258,6 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
             onMomentumScrollEnd={(e) => { page.current = Math.round(e.nativeEvent.contentOffset.x / pageWidth); }}
             snapToInterval={pageWidth}
             decelerationRate="fast"
-            // One stage per swipe, however quick the swipe.
             disableIntervalMomentum
             contentContainerStyle={styles.board}
             renderItem={({ item: stage, index }) => {

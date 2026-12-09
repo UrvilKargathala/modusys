@@ -1,6 +1,3 @@
-// Task rules for the phone. Overdue is the web's rule (a due date before today,
-// web/components/dashboard/upcoming-tasks-panel.tsx), with "today" taken in India.
-// Priorities come from shared/constants/priority.ts.
 import { priorities, type TaskPriority } from '@shared/constants/priority';
 import type { Task } from '../api/tasks';
 import { colors } from '../theme/tokens';
@@ -12,13 +9,11 @@ export function isOverdue(t: Pick<Task, 'dueDate' | 'completed'>, today: string)
   return !t.completed && !!t.dueDate && t.dueDate.slice(0, 10) < today;
 }
 
-/** Today = due today or overdue; Upcoming = due later or no due date; Done = completed. */
 export function taskTab(t: Pick<Task, 'dueDate' | 'completed'>, today: string): TaskTab {
   if (t.completed) return 'done';
   return t.dueDate && t.dueDate.slice(0, 10) <= today ? 'today' : 'upcoming';
 }
 
-/** Open tasks by due date (no date last); done tasks most recently finished first. */
 export function sortTasks<T extends Pick<Task, 'dueDate' | 'completed' | 'completedAt' | 'createdAt'>>(tasks: T[]): T[] {
   return [...tasks].sort((a, b) => {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -29,7 +24,6 @@ export function sortTasks<T extends Pick<Task, 'dueDate' | 'completed' | 'comple
   });
 }
 
-/** "Due today", "Due tomorrow", "Due Fri, 20/11/2026", "Overdue · Mon, 16/11/2026", "No due date". */
 export function dueText(t: Pick<Task, 'dueDate' | 'completed'>, today: string, tomorrow: string): string {
   if (!t.dueDate) return 'No due date';
   const day = t.dueDate.slice(0, 10);

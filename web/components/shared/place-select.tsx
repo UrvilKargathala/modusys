@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { TextReferenceSelect } from "@/components/shared/text-reference-select";
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 
-// Indian states and union territories: the State list starts with these (a deleted one stays deleted).
 const STATES = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
   "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan",
@@ -13,8 +12,6 @@ const STATES = [
 ];
 let statesSeeded = false;
 
-// City / State box for the Customer, Architect, Vendor and Dealer forms: one shared saved list each (Material Library "city" / "state",
-// not shown in Material Spec). Typing a new name adds it; the bin removes it from the list (records that use it keep their text).
 export function PlaceSelect({ kind, value, onChange }: { kind: "city" | "state"; value: string; onChange: (name: string) => void }) {
   const items = useMaterialItems(kind);
   useEffect(() => {

@@ -4,9 +4,6 @@ import { useEffect, useSyncExternalStore } from "react";
 
 export type PresenceEntry = { userId: string; isTyping: boolean; online: boolean; lastSeenAt: string };
 
-// Per-customer presence of OTHER users (typing + online/last-seen), polled
-// the same 4s cadence as messages — see customer-messages-store.ts for why
-// polling instead of a websocket.
 const byCustomer = new Map<string, PresenceEntry[]>();
 const EMPTY: PresenceEntry[] = [];
 const listeners = new Set<() => void>();
@@ -22,7 +19,6 @@ async function fetchPresence(customerId: string) {
     byCustomer.set(customerId, (await res.json()) as PresenceEntry[]);
     emit();
   } catch {
-    // transient — next poll retries
   }
 }
 
@@ -37,9 +33,6 @@ export const chatPresenceStore = {
     return byCustomer.get(customerId) ?? EMPTY;
   },
   refetch: fetchPresence,
-  // Call on every keystroke — debounced to one "typing" ping, followed by an
-  // automatic "stopped typing" after 3s of silence so a closed tab doesn't
-  // leave a stale "typing…" indicator for other viewers.
   notifyTyping(customerId: string) {
     void fetch(`/api/customers/${customerId}/presence`, {
       method: "POST",
@@ -67,10 +60,6 @@ export function useChatPresence(customerId: string) {
   );
 
   useEffect(() => {
-    // Marks this viewer online (updatedAt bumps on every upsert regardless
-    // of whether isTyping changed) and refreshes on the same 10s cadence —
-    // longer than the typing debounce's 3s reset so the two pings don't
-    // race and flicker the indicator.
     const heartbeat = () =>
       void fetch(`/api/customers/${customerId}/presence`, {
         method: "POST",

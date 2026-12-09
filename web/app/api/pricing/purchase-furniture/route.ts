@@ -8,8 +8,6 @@ import { normalizeVariantId, variantIdFormatError } from "@shared/variant-id";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Purchase prices are what The Furn pays vendors, so (unlike the selling
-// list, which the quote builder edits inline) only admins read and write them.
 const ROLES = ["super-admin", "admin"];
 
 export async function GET() {
@@ -32,7 +30,6 @@ export async function GET() {
   );
 }
 
-// Bulk id-preserving replace (last-write-wins), same contract as /api/pricing/furniture.
 export async function PUT(req: Request) {
   const auth = await requireRole(ROLES);
   if (auth.response) return auth.response;
@@ -55,7 +52,6 @@ export async function PUT(req: Request) {
     createdAt: toDate(r.createdAt),
   }));
 
-  // Live rows: a filled Variant ID must be valid and unique.
   const seen = new Set<string>();
   for (const r of mapped) {
     if (r.deleted || !r.variantId) continue;

@@ -5,7 +5,6 @@ import { mobileSearch } from "@backend/server/mobile-search";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// The phone's search (?q=): the website's Ctrl/Cmd+K matches. Quotes only for admin and super admin.
 export async function GET(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

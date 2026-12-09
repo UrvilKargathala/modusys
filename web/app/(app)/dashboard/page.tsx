@@ -78,7 +78,6 @@ export default function DashboardPage() {
     () => getDashboardKpis(quotes, furnitureItems, hardwareItems, range),
     [quotes, furnitureItems, hardwareItems, range]
   );
-  // Hero numbers follow the calendar (today / this month), not the date range picked below.
   const { today, month, lastMonth } = useMemo(() => {
     const day = new Date().toLocaleDateString("en-CA");
     const now = new Date();
@@ -101,7 +100,6 @@ export default function DashboardPage() {
   );
   const dist = distribution.map((d) => ({ status: d.status as StatusKey, count: d.count }));
   const trendData = trends.map((t) => ({ label: t.label, volume: t.quotes, value: t.revenue }));
-  // One line of today's numbers under the greeting.
   const attention = useNavAttention();
   const summary = [
     `${formatInr(today.totalRevenue)} quoted today`,
@@ -112,7 +110,6 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Hero: greeting, headline numbers, pipeline split */}
       <DashboardHero
         name={currentUser.name}
         summary={summary}
@@ -129,7 +126,6 @@ export default function DashboardPage() {
         <DateRangeControl value={range} onChange={setRange} />
       </div>
 
-      {/* KPI Row */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard
           label="Total Revenue"
@@ -150,7 +146,6 @@ export default function DashboardPage() {
         <KpiCard label="Conversion Rate" value={`${convKpis.conversionRatePct.toFixed(1)}%`} icon={Target} accent="primary" tone="dark" />
       </div>
 
-      {/* Row 1: Quote Trends (wide) + Status breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="border-grey-100 bg-white shadow-sm lg:col-span-2">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -164,7 +159,6 @@ export default function DashboardPage() {
         <StatusBreakdownPanel distribution={dist} />
       </div>
 
-      {/* Row 2: Revenue by Month (wide) + Conversion */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <RevenueByMonthPanel range={range} />
@@ -172,7 +166,6 @@ export default function DashboardPage() {
         <ConversionPanel ratePct={convKpis.conversionRatePct} distribution={dist} />
       </div>
 
-      {/* Row 2b: Quote flow (the dark card) + this month vs last month */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <QuoteFlowPanel distribution={dist} />
@@ -180,20 +173,17 @@ export default function DashboardPage() {
         <MonthPacePanel thisMonth={month.totalRevenue} lastMonth={lastMonth.totalRevenue} />
       </div>
 
-      {/* Row 3: Quote progress + Pipeline + Top customers */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <QuoteProgressPanel distribution={dist} />
         <PipelineFunnelPanel />
         <TopCustomersPanel range={range} />
       </div>
 
-      {/* Row 3b: Customer acquisition + Team performance */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <CustomerAcquisitionPanel range={range} />
         {canSeeAll ? <TeamPerformancePanel range={range} /> : <StaleQuotesPanel />}
       </div>
 
-      {/* Row 4: Recent Quotes + Activity Feed + Tasks/Notifications */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <RecentQuotesPanel />
         <ActivityTimelinePanel />
@@ -212,7 +202,6 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Row 5: Stale Quotes + Notifications + Birthdays */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {canSeeAll && <StaleQuotesPanel />}
         <NotificationsPanel />

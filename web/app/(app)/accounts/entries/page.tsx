@@ -15,7 +15,6 @@ export const dynamic = "force-dynamic";
 
 type SP = { from?: string; to?: string; type?: string; head?: string; account?: string; q?: string; status?: string };
 
-// Every entry in a date range, filtered and searchable, with add / edit / cancel and Excel / Print.
 export default async function AccountEntriesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { from, to } = pickRange(sp, istDateString());
@@ -30,7 +29,6 @@ export default async function AccountEntriesPage({ searchParams }: { searchParam
   if (sp.account) and.push({ OR: [{ accountId: sp.account }, { toAccountId: sp.account }] });
   if (q) and.push({ OR: [{ partyName: { contains: q, mode: "insensitive" } }, { remarks: { contains: q, mode: "insensitive" } }] });
   const rows = await loadEntries({ AND: and });
-  // Totals of posted entries, for the PDF / Excel (the table shows its own).
   const t = totals(rows.filter((r) => r.status === "posted"));
 
   return (

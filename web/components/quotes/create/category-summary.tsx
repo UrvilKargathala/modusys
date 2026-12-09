@@ -13,8 +13,6 @@ import { formatInr } from "@/lib/format";
 import type { Quote } from "@shared/mock/quote";
 import type { FurnitureLineItem } from "@shared/mock/unit-type";
 
-// Grand totals per line-item kind across every unit/cabinet in the quote.
-// Amounts scale by the unit's Qty factor (once: auto-populated lines already hold it).
 function computeTotals(
   quote: Quote,
   furnitureItems: ReturnType<typeof useFurniturePriceItems>,

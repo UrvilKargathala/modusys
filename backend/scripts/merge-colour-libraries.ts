@@ -3,15 +3,6 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
 
-// One-shot: merges the External Colour list into the Internal Colour list (now the single "Colour" list) for the Purchase Material
-// Library and the Proforma Library. External entries already in the Colour list (same brand + code) are reused, the rest are copied
-// over; Purchase Furniture Price rows are re-pointed to the surviving entry; the old External entries are soft-deleted (not dropped).
-// Safe to re-run (a second run finds no live External entries).
-//
-// Usage (dry run by default):
-//   npx tsx backend/scripts/merge-colour-libraries.ts
-//   npx tsx backend/scripts/merge-colour-libraries.ts --apply
-
 const apply = process.argv.includes("--apply");
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 

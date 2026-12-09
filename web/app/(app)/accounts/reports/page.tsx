@@ -83,8 +83,6 @@ const summarySheet = (first: string, rows: Summary[]): (string | number)[][] => 
   ];
 };
 
-// The guide's six reports, each over a From–To period. Totals and groups use posted entries only; cancelled ones show
-// only in the Daily list. Picking a payment account turns any report into that account's ledger for the period.
 export default async function AccountReportsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const today = istDateString();
@@ -93,7 +91,6 @@ export default async function AccountReportsPage({ searchParams }: { searchParam
   const type = sp.type === "income" || sp.type === "expense" ? sp.type : "";
   const q = (sp.q ?? "").trim();
 
-  // The period: Daily starts on today, the others on this month so far.
   const { from, to } = pickRange(report === "daily" ? { from: sp.from ?? today, to: sp.to ?? today } : sp, today);
   const account = accounts.find((a) => a.id === sp.account);
   const period = from === to ? ddmmyyyy(from) : `${ddmmyyyy(from)} – ${ddmmyyyy(to)}`;
@@ -131,7 +128,6 @@ export default async function AccountReportsPage({ searchParams }: { searchParam
   }
   const balances = report === "cash-bank" ? (await loadBalances(accounts, from, to)).filter((b) => !account || b.id === account.id) : [];
 
-  // The ledger counts every posted entry of the account; the report's own filters only choose which lines are listed.
   const ledger = account
     ? ledgerLines(
         account.id,

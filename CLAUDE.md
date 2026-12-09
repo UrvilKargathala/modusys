@@ -194,6 +194,9 @@ One repo, four folders. It is still one website, one server and one Coolify app.
 - Keep commits scoped to one phase/feature at a time with clear messages.
 - Prefer editing/extending shared components over duplicating markup across pages.
 - Ask before adding a new dependency not listed in Section 2.
+- No code comments (no `//`, `/* */` or JSX `{/* */}`), in every folder. Explain changes in the chat, the commit message or `docs/`. Only tool directives such as `eslint-disable-next-line` may stay.
+- Before changing a file, read its notes in `docs/CODE_NOTES.md` (search for the file path): they hold the rules and reasons that used to be comments. When a change alters one of those rules, update or remove its note in the same commit, and add a note for any new rule a future reader would need.
+- Third-party licence notices live in `THIRD_PARTY_NOTICES.md` files (e.g. `web/components/liquid-glass/`). Never delete them, and move them along with the code they cover.
 
 ## 6. Release workflow (production runs from `garage-migration`)
 

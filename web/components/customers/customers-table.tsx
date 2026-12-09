@@ -276,7 +276,6 @@ export function CustomersTable() {
           profile={editProfile}
           override={editOverride}
           onSubmit={(values) => {
-            // All of these are real Customer columns — persist directly.
             customersStore.updateCustomer(editTarget.id, {
               prefix: values.prefix,
               firstName: values.firstName,
@@ -294,7 +293,6 @@ export function CustomersTable() {
               birthdayYear: values.birthdayYear,
               architectId: values.architectId,
             });
-            // Edit metadata (who/when) still stays client-only — no DB column for it.
             profileOverridesStore.setFields(editTarget.id, {
               updatedAt: new Date().toISOString(),
               updatedById: CURRENT_USER_ID,

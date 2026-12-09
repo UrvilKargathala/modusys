@@ -12,7 +12,6 @@ const VISIBLE = 4;
 export function NotificationsPanel() {
   const { rows, markAllRead } = useNotificationRows();
   const unreadCount = rows.filter((r) => r.unread).length;
-  // Unread first (newest first within each group), so nothing new is buried under old read items.
   const shown = [...rows.filter((r) => r.unread), ...rows.filter((r) => !r.unread)].slice(0, VISIBLE);
 
   return (

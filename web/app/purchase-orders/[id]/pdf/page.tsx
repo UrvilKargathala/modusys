@@ -14,20 +14,16 @@ import { usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
 import { applyPdfColours } from "@/lib/palette";
 import { workOrderView, workOrdersOf } from "@/lib/pi-progress";
 
-// Print route for one PO: A4 landscape, white + black. "Print / Save as PDF"
-// uses the browser's own print engine (same approach as the quote's Print flow).
 export default function PurchaseOrderPdfPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const q = useSearchParams().get("part");
   const excel = useSearchParams().get("format") === "excel";
-  // Production Work Order: its own part so its title and content can change on their own; for now it renders exactly the proforma's "cabinets" sheet.
   const workOrder = q === "work-order";
   const part: PoExportPart = workOrder ? "cabinets" : q === "components" || q === "hardware" || q === "cabinets" || q === "cutlist" || q === "ledger" || q === "packing-pending" || q === "packing-completed" || q === "packing-transport" ? q : "full";
   const transportIndex = Number(useSearchParams().get("tr")) || 0;
   const orders = usePurchaseOrders();
   const vendors = useAllVendors();
   const settings = usePurchaseTemplateSettings();
-  // ?wo= prints one Work Order of a Proforma Invoice: only its lines and its own cut list edits.
   const woId = useSearchParams().get("wo");
   const stored = orders.find((o) => o.id === id);
   const wo = stored && woId !== null ? workOrdersOf(stored).find((w) => w.id === woId) : undefined;
@@ -36,14 +32,10 @@ export default function PurchaseOrderPdfPage({ params }: { params: Promise<{ id:
   const customer = useCustomers().find((c) => c.id === po?.customerId);
   const quoteNumber = useQuotes().find((q) => q.id === po?.quoteId)?.quoteNumber;
 
-  // The "Components visible" tick is gone (Purchase Orders and Proforma Invoices), so every cabinet prints its components, even one
-  // that had it unticked before.
   const noComponentCabinets = new Set<number>();
 
-  // The PDF letterhead colour saved in Templates > Colour Palette.
   useEffect(() => { applyPdfColours(); }, []);
 
-  // The browser uses document.title as the default PDF file name.
   useEffect(() => {
     if (po) document.title = workOrder ? `${docBase(po)}-production-work-order` : part === "cutlist" ? `Cut List - ${docBase(po)}` : `${docBase(po)}${part === "full" ? "" : `-${part === "components" || part === "hardware" ? `material-slip-${part}` : part}`}`;
   }, [po, part, workOrder]);

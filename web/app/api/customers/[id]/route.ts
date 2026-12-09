@@ -18,9 +18,6 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json(serializeCustomer(c));
 }
 
-// requireUser (not requireRole) — this also handles Kanban stage drag/drop,
-// which any signed-in user can do, not just admins (matches the Pipeline
-// board having no role gate on moving a card).
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -30,13 +27,11 @@ export async function PATCH(req: Request, { params }: Ctx) {
   for (const k of ["name","prefix","firstName","lastName","customerCode","mobile","email","gst","address","city","state","postcode","birthdayMonth","birthdayDay","birthdayYear","stage","assignee","daysInStage","finalOfferLakh"] as const) {
     if (b[k] !== undefined) data[k] = b[k];
   }
-  // The stage "done" ticks (anyone signed in, like moving a card). A list of stage keys; ticking doesn't count as activity.
   if (Array.isArray(b.completedStages)) {
     data.completedStages = [...new Set(b.completedStages.filter((x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length < 100))];
   }
   if (b.architectId !== undefined) data.architectId = b.architectId || null;
   if (b.siteManagerId !== undefined) data.siteManagerId = b.siteManagerId || null;
-  // Keep the display `name` in sync when first/last change.
   if (b.firstName !== undefined || b.lastName !== undefined) {
     const first = (b.firstName ?? "").trim();
     const last = (b.lastName ?? "").trim();
@@ -56,7 +51,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   return NextResponse.json(serializeCustomer(c));
 }
 
-// Soft delete — matches the app's customer soft-delete + Undo pattern.
 export async function DELETE(req: Request, { params }: Ctx) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

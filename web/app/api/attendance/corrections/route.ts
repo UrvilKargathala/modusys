@@ -20,8 +20,6 @@ const clock12 = (t: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-// POST { date, checkIn, checkOut, note }: an employee asks the super admins to fix a day's times (forgot to check out,
-// wrong check-in). It arrives in their notifications and opens that day on the attendance calendar, where they set the times.
 export async function POST(req: Request) {
   const { user, employee } = await getCurrentEmployee();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -38,7 +36,6 @@ export async function POST(req: Request) {
     const rows = admins.map((a) => ({
       userId: a.id,
       type: "attendance-correction",
-      // The calendar day to open when the notification is clicked.
       relatedTaskId: `/attendance/calendar?view=day&date=${date}&employee=${employee.id}`,
       message: `${employee.name} asked to fix ${date.split("-").reverse().join("/")}: ${times}. "${note}"`,
     }));

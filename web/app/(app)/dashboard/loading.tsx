@@ -11,16 +11,13 @@ function SkeletonCard({ className = "", children }: { className?: string; childr
 export default function DashboardLoading() {
   return (
     <div className="flex flex-col gap-6">
-      {/* Welcome Banner */}
       <Skeleton className="h-[120px] rounded-xl" />
 
-      {/* Overview heading + date range */}
       <div className="flex items-center justify-between">
         <Skeleton className="h-7 w-28" />
         <Skeleton className="h-10 w-64 rounded-full" />
       </div>
 
-      {/* KPI Row */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonCard key={i}>
@@ -35,7 +32,6 @@ export default function DashboardLoading() {
         ))}
       </div>
 
-      {/* Row 1: Pipeline + Donut */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <SkeletonCard className="lg:col-span-2">
           <Skeleton className="mb-4 h-5 w-32" />
@@ -52,7 +48,6 @@ export default function DashboardLoading() {
         </SkeletonCard>
       </div>
 
-      {/* Row 2: Trend chart + Top Customers */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <SkeletonCard className="lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
@@ -73,7 +68,6 @@ export default function DashboardLoading() {
         </SkeletonCard>
       </div>
 
-      {/* Row 3: 3 charts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <SkeletonCard key={i}>
@@ -83,7 +77,6 @@ export default function DashboardLoading() {
         ))}
       </div>
 
-      {/* Row 4: Recent Quotes + Timeline + Tasks */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <SkeletonCard key={i}>
@@ -101,7 +94,6 @@ export default function DashboardLoading() {
         ))}
       </div>
 
-      {/* Row 5: Stale + Notifications + Birthdays */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <SkeletonCard key={i}>

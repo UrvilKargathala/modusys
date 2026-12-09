@@ -14,12 +14,9 @@ import { ProformaPackingList } from "@/components/purchase-orders/proforma-packi
 import { ProformaStatusProvider } from "@/components/purchase-orders/proforma-status-change";
 import { NewPoDialog } from "@/components/purchase-orders/new-po-dialog";
 
-// Proforma Invoices: for now a copy of Direct Purchase Orders (same table, editor and PDFs), kept in their own list. Their dealers are in
-// Masters > Dealer Master.
 function View() {
   const router = useRouter();
   const pathname = usePathname();
-  // Work Order (/production) and Material Procurement are Production Planning; Manufacturing and Packing & Dispatch are the factory's.
   const tab = pathname.endsWith("/packing") ? "packing" : pathname.endsWith("/production") ? "production" : pathname.endsWith("/manufacturing") ? "manufacturing" : "invoices";
   const [newOpen, setNewOpen] = useState(false);
   const invoices = usePurchaseOrders().filter((o) => !!o.material.proforma);
@@ -36,7 +33,6 @@ function View() {
     <ProformaStatusProvider>
     <div className="-mx-2 flex flex-col gap-2 lg:-mx-4">
       <div className="px-2">
-        {/* The Work Order list (its own sidebar item) is headed Production Work Order. */}
         <h1 className="font-heading text-2xl font-semibold text-grey-900">{tab === "production" ? "Production Work Order" : tab === "manufacturing" ? "Manufacturing" : tab === "packing" ? "Packing & Dispatch" : "Proforma Invoices"}</h1>
         <p className="text-sm font-body text-grey-500">{tab === "production" ? "The work orders sent from proforma invoices (Send to Work Order)." : tab === "manufacturing" ? "The production work orders sent to Manufacturing, with how many pieces are through every factory step." : tab === "packing" ? "The production work orders sent to Packing, with how many pieces are packed." : "Proforma invoices made directly, without a quote."}</p>
       </div>
@@ -51,7 +47,6 @@ function View() {
         <TabsContent value="invoices" className="pt-0">
           <PurchaseOrdersTable direct proforma onNew={() => setNewOpen(true)} />
         </TabsContent>
-        {/* No Work Order, Manufacturing or Packing & Dispatch tabs: each has its own sidebar item, whose page still opens its list here. */}
         <TabsContent value="production" className="pt-0">
           <ProformaPackingList mode="production" />
         </TabsContent>

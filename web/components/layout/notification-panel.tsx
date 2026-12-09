@@ -99,9 +99,6 @@ function Group({ label, rows, onOpen }: { label: string; rows: NotificationRow[]
   );
 }
 
-// The app has two bells: the sidebar's (desktop, lg and up) and the top bar's (phones/tablets). They share one
-// "open" switch, so only the bell that is on screen may open or close the panel; otherwise the hidden one's
-// popover takes the click as "outside" and shuts the panel straight away.
 const DESKTOP = "(min-width: 1024px)";
 function useIsDesktop() {
   return useSyncExternalStore(
@@ -122,7 +119,6 @@ export function NotificationPanel({
 }: {
   rows: NotificationRow[];
   onMarkAllRead: () => void;
-  // In the sidebar the panel opens to the right of the bell.
   inSidebar?: boolean;
 }) {
   const isDesktop = useIsDesktop();

@@ -58,7 +58,6 @@ const toForm = (e?: EmployeeFormRow): EmployeeInput => ({
 const SELECT = "h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-1.5 font-number text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// Hour / minute / AM-PM picker that reads and writes "HH:MM" (24-hour), so the time always shows as 10:00 AM whatever the browser locale.
 export function TimeField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   const [h24, m] = value ? value.split(":").map(Number) : [NaN, 0];
   const hour = Number.isNaN(h24) ? "" : String(((h24 + 11) % 12) + 1);
@@ -81,8 +80,6 @@ export function TimeField({ id, value, onChange }: { id: string; value: string; 
   );
 }
 
-// Add or edit one employee: identity, working schedule (start, end, required hours, break, grace, weekly offs, holidays)
-// and pay (hourly rate, overtime). Nothing is pre-filled for a new employee: a super admin enters every value.
 export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -95,14 +92,11 @@ export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow })
   }, [open, employee, reset]);
   const offs = watch("weeklyOffDays") ?? [];
   const otOn = watch("overtimeEnabled");
-  // With a monthly salary the hourly rate follows each month's working days (Sundays / weekly offs and holidays left out),
-  // so full attendance pays the salary. Shown here for the current month; holidays bring the day count down further.
   const dayHours = Number(watch("requiredDailyHours")) || 0;
   const salary = Number(watch("monthlySalary")) || 0;
   const thisMonth = istDateString().slice(0, 7);
   const monthDays = eachDate(monthRange(thisMonth).from, monthRange(thisMonth).to).filter((d) => !offs.includes(new Date(`${d}T00:00:00Z`).getUTCDay())).length;
   const monthRate = salary && dayHours && monthDays ? salary / (monthDays * dayHours) : null;
-  // Required hours follow end − start − break whenever one of those changes; the field stays editable for anything else.
   const recalcRequired = () => {
     const [s, e, b] = [getValues("scheduleStart"), getValues("scheduleEnd"), Number(getValues("breakMinutes")) || 0];
     if (!s || !e) return;
@@ -212,7 +206,6 @@ export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow })
                     </p>
                   )}
                 </div>
-                {/* Different keys: React mounts a fresh box when switching between the salary-made rate and a typed rate. */}
                 {salary > 0 ? (
                   <div key="rate-from-salary" className="flex flex-col gap-1.5">
                     <Label>Hourly rate (₹)</Label>

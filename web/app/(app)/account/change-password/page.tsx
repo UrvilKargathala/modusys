@@ -65,8 +65,6 @@ export default function ChangePasswordPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-        {/* The account's email for the browser's password manager: with it and the new-password fields below, Chrome and
-            Safari replace the saved password instead of keeping the old one and filling it in at the next sign-in. */}
         <input type="text" name="username" autoComplete="username" value={currentUser.email} readOnly hidden />
         <IconInput
           icon={Lock}

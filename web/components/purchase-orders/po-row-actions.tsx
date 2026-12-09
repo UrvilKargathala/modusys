@@ -14,26 +14,16 @@ import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-ord
 import { toastStore } from "@/lib/store/toast-store";
 import { nextCopyNumber, type PurchaseOrder } from "@shared/purchase-order";
 
-// The row action icons shared by the PO lists and the Packing tab: View, (Packing), Download menu, Copy, Delete.
-// viewHref: where the eye icon goes (default: the PO / invoice editor). packingSlips: a proforma's Download menu lists the three Packing Slip PDFs
-// only on the Packing tab. workOrder: the Production tab adds a Production Work Order PDF after Proforma Invoice With Components.
-// wo: a row of the Work Order list stands for one Work Order of the PI: its downloads are of that Work Order, there is no Copy, and Delete
-// removes only that Work Order (its lines go back to Pending on the PI).
-// extra: more buttons shown first (e.g. the Manufacturing list's History).
 export function PoRowActions({ po, proforma, base, showPacking = false, viewHref, packingSlips = false, workOrder = false, wo, extra }: { po: PurchaseOrder; proforma: boolean; base: string; showPacking?: boolean; viewHref?: string; packingSlips?: boolean; workOrder?: boolean; wo?: { id: string; no: string; onDelete: () => Promise<void>; title?: string; description?: string; done?: string }; extra?: React.ReactNode }) {
   const woQuery = wo ? `wo=${encodeURIComponent(wo.id)}` : "";
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // Purchase Order → Proforma Invoice (one chain): opens the PO's invoice when it has one, otherwise makes it.
   const [piOpen, setPiOpen] = useState(false);
   const pi = usePurchaseOrders().find((o) => !!o.material.proforma && o.material.fromPoId === po.id);
-  // Only a company with its own factory goes on from the PO to a Proforma Invoice.
   const ownFactory = useOwnFactory();
-  // Copy = a new Pending PO with the same vendor, material and rows; its number is the next one after the original's (editable before saving).
   const copyPo = async () => {
     const { id: _id, createdAt: _c, vendorName: _v, status: _s, lines, ...rest } = po;
     try {
-      // A copied invoice is not the one that follows the PO, so it drops the link.
       const created = await purchaseOrdersStore.create({ ...rest, material: { ...rest.material, fromPoId: undefined }, poNumber: nextCopyNumber(po.poNumber, purchaseOrdersStore.getSnapshot().map((o) => o.poNumber)), lines: lines.map(({ id: _l, ...l }) => l) });
       toastStore.show("Purchase order copied", "success");
       router.push(`${base}/${created.id}?copy=1`);

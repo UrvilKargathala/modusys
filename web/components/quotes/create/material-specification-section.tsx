@@ -22,7 +22,6 @@ function Field({ label, required, children }: { label: string; required?: boolea
   );
 }
 
-
 const PICK = "h-8 py-0";
 
 export function MaterialSpecificationSection({
@@ -33,11 +32,7 @@ export function MaterialSpecificationSection({
 }: {
   quote: Quote;
   onChange: (patch: Partial<Quote>) => void;
-  // Only Edit mode has existing data worth confirming before overwriting —
-  // a brand-new quote has nothing to lose, so Create mode applies changes
-  // immediately with no popup.
   confirmChanges?: boolean;
-  // Shown inside a tab: no frame, no collapse header (the tab name is the title).
   bare?: boolean;
 }) {
   const [collapsedState, setCollapsed] = useState(true);
@@ -45,8 +40,6 @@ export function MaterialSpecificationSection({
   const [pending, setPending] = useState<{ label: string; patch: Partial<Quote> } | null>(null);
   const furnitureItems = useFurniturePriceItems();
 
-  // The quote doesn't store a Variant ID — it's whichever live price row matches
-  // the four shutter finish materials, so it stays correct if any of them is edited.
   const shutterComplete = !!(quote.shutterFinishThicknessId && quote.shutterFinishRawMaterialId && quote.shutterFinishInternalColourId && quote.shutterFinishExternalColourId);
   const matchedVariant = shutterComplete
     ? furnitureItems.find(
@@ -70,7 +63,6 @@ export function MaterialSpecificationSection({
     [confirmChanges, onChange]
   );
 
-  // Internal / External Colour are picked from Finish Material, like the Furniture Price List (see useFinishColours).
   const { nameOfColour, finishIdOf, colourIdFor } = useFinishColours();
   const colourPick = (list: "internal-colour" | "external-colour", field: "shutterFinishInternalColourId" | "shutterFinishExternalColourId", label: string) => ({
     category: "finish-material" as const,
@@ -79,14 +71,12 @@ export function MaterialSpecificationSection({
     onChange: (id: string) => confirmChange(label, { [field]: colourIdFor(list, id) }),
   });
 
-  // Read-only: the matched Variant ID's Description from the Furniture Price List.
   const variantDescription = (
     <p className={cn("flex min-h-8 items-center text-sm font-body", matchedVariant?.description ? "text-grey-700" : "text-grey-400")}>
       {matchedVariant?.description || (matchedVariant ? "No description on this Variant ID in the Furniture Price List" : "Follows the Variant ID")}
     </p>
   );
 
-  // Shutter Finish (the external colour) is no longer picked directly; it follows the Variant ID.
   const applyVariant = (item: FurniturePriceItem) =>
     confirmChange("Variant ID", {
       shutterFinishId: item.externalColourId,
@@ -128,9 +118,6 @@ export function MaterialSpecificationSection({
           />
         </Field>
 
-        {/* Structured shutter finish breakdown — sits in both grid columns so
-            the 4 sub-selects can lay out 2×2 on wide screens without cramping
-            the surrounding single-column fields. */}
         <div className="lg:col-span-2 po-brand flex flex-col gap-3 rounded-lg border border-primary/30 bg-white p-4">
           <div className="text-sm font-body font-semibold text-grey-900">Shutter Finish Details</div>
           <Field label="Variant ID" required>
@@ -265,7 +252,6 @@ export function MaterialSpecificationSection({
               </tr>
         </SpecTable>
       )}
-
 
       <ConfirmDialog
         open={pending !== null}

@@ -1,4 +1,3 @@
-// Leads helpers for the phone: statuses, sources and wants come from shared/constants/leads.ts (the website's list).
 import { leadStatuses, type LeadStatus } from '@shared/constants/leads';
 import type { Lead } from '../api/leads';
 import { colourOf } from './stages';
@@ -7,7 +6,6 @@ export function leadColour(status: string): { color: string; bg: string } {
   return colourOf(leadStatuses.find((s) => s.key === status)?.color ?? 'grey');
 }
 
-/** At New for more than 24 hours (the website's "New 24h+" flag). */
 export function isStaleLead(lead: Pick<Lead, 'status' | 'statusAt'>, now = Date.now()): boolean {
   return lead.status === 'new' && now - new Date(lead.statusAt).getTime() > 24 * 3600_000;
 }
@@ -30,7 +28,6 @@ export function groupLeads(leads: Lead[]): { status: LeadStatus; label: string; 
     .filter((g) => g.data.length > 0);
 }
 
-/** "2026-12-07T19:40" in IST, for the Received at field. */
 export function istNowInput(now = new Date()): string {
   return new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 16);
 }

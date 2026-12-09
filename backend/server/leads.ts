@@ -13,9 +13,6 @@ import {
 } from "@shared/constants/leads";
 import type { ReportEvent } from "@shared/leads-reports";
 
-// Every lead is created through intakeLead() — website, email, Quick add and
-// /api/leads alike — so the duplicate rules (spec §3) live in one place.
-
 export type LeadInput = {
   source: LeadSource;
   name?: string;
@@ -25,7 +22,6 @@ export type LeadInput = {
   wants?: string[];
   message?: string;
   receivedAt?: Date;
-  /** Quick add "Add to this lead": merge into this lead whatever its number. */
   mergeIntoId?: string;
 };
 
@@ -33,7 +29,6 @@ export type IntakeResult = { leadId: string; result: "created" | "merged" };
 
 let ownerCache: { id: string | null; at: number } | null = null;
 
-/** Default owner (spec: Urvil) from LEADS_DEFAULT_OWNER_EMAIL; null when unset or not an active user. */
 export async function defaultLeadOwnerId(): Promise<string | null> {
   if (ownerCache && Date.now() - ownerCache.at < 5 * 60_000) return ownerCache.id;
   const email = process.env.LEADS_DEFAULT_OWNER_EMAIL?.trim().toLowerCase();
@@ -59,7 +54,6 @@ export async function intakeLead(input: LeadInput, opts: { userId?: string | nul
 
   return prisma.$transaction(
     async (tx) => {
-      // Open lead with this number (or, without a number, this email).
       let open: Lead | null = null;
       if (input.mergeIntoId) {
         open = await tx.lead.findFirst({ where: { id: input.mergeIntoId, deletedAt: null } });
@@ -70,7 +64,6 @@ export async function intakeLead(input: LeadInput, opts: { userId?: string | nul
       }
 
       if (open) {
-        // Repeat contact: history line, fill blanks only, Returned badge.
         const fill: Prisma.LeadUpdateInput = {};
         if (!open.name && name) fill.name = name;
         if (!open.email && email) fill.email = email;
@@ -132,12 +125,10 @@ export async function intakeLead(input: LeadInput, opts: { userId?: string | nul
       });
       return { leadId: lead.id, result: "created" as const };
     },
-    // Serializable so two submissions with the same number can't both create a lead.
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 }
 
-/** Retry wrapper: a serialization conflict (two at once) is retried and then merges. */
 export async function intakeLeadWithRetry(input: LeadInput, opts: { userId?: string | null } = {}): Promise<IntakeResult> {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -163,7 +154,6 @@ export type LeadPatch = {
   receivedAt?: Date;
 };
 
-/** Field / status / owner change with a history line for each. */
 export async function updateLead(id: string, patch: LeadPatch, user: { id: string }) {
   const cur = await prisma.lead.findFirst({ where: { id, deletedAt: null } });
   if (!cur) return null;
@@ -224,7 +214,6 @@ export async function updateLead(id: string, patch: LeadPatch, user: { id: strin
 
 export class LeadInputError extends Error {}
 
-/** Advance paid → a normal Tickets customer (first stage), linked both ways via Lead.customerId. */
 export async function moveLeadToTicket(id: string, user: { id: string; role: string; name: string }) {
   const lead = await prisma.lead.findFirst({ where: { id, deletedAt: null } });
   if (!lead) return { error: "Not found", status: 404 } as const;
@@ -284,11 +273,9 @@ export async function logIntake(entry: { route: string; keyId?: string | null; s
   try {
     await prisma.leadIntakeLog.create({ data: { route: entry.route, keyId: entry.keyId ?? null, status: entry.status, outcome: entry.outcome, leadId: entry.leadId ?? null } });
   } catch {
-    /* logging must never break intake */
   }
 }
 
-/** L7 Reports: the created / repeat / status history of every live lead, with the lead's source. */
 export async function leadReportEvents(): Promise<ReportEvent[]> {
   const rows = await prisma.leadEvent.findMany({
     where: { kind: { in: ["created", "repeat", "status"] }, lead: { deletedAt: null } },

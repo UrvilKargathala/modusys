@@ -28,8 +28,6 @@ export function FurniturePriceTable() {
   const canDelete = currentUser.role === "super-admin";
 
   const items = useFurniturePriceItems();
-  // Read names live from the store (not the static seed array) so renames
-  // in Material Spec show up here immediately instead of requiring a reload.
   const thicknesses = useMaterialItems("thickness");
   const rawMaterialTypes = useMaterialItems("raw-material-type");
   const internalColours = useMaterialItems("internal-colour");
@@ -44,8 +42,6 @@ export function FurniturePriceTable() {
   const [deleteTarget, setDeleteTarget] = useState<FurniturePriceItem | null>(null);
   const quotes = useQuotes();
   const unitTypes = useUnitTypes();
-  // Where a price is used: a line item uses it when thickness, raw material and both finishes match. Shows the quote or unit type
-  // and which sections (Carcass / Shutter / Other Panel) hold such a line.
   const deleteUsedIn: PriceUsageRef[] = (() => {
     if (!deleteTarget) return [];
     const hit = (l: FurnitureLineItem) =>

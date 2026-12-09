@@ -85,7 +85,6 @@ function AlertDialogFooter({
   return (
     <div
       data-slot="alert-dialog-footer"
-      // Arrow keys move between the buttons (Cancel / Confirm); Enter presses the focused one.
       onKeyDown={(e) => {
         onKeyDown?.(e)
         const keys: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }

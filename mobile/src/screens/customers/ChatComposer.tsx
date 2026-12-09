@@ -1,6 +1,3 @@
-// The customer chat's message box, as on the website: 📎 attach (camera, gallery photos, PDF; staged in a preview row
-// until Send), @ to mention a team member (the server gives them a follow-up task and a notification), and 🎤 to
-// record a voice note. Photos go as one message with the typed text as the caption; each PDF as its own message.
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -20,10 +17,8 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCancelReply }: {
   customerId: string;
   myId: string;
-  /** Team members who can be mentioned. */
   users: OrgUser[];
   onSent: () => void;
-  /** Replying to this message (long-press > Reply): shown above the box, sent with the text or photos. */
   replyTo?: { id: string; who: string; snippet: string } | null;
   onCancelReply?: () => void;
 }) {
@@ -39,7 +34,6 @@ export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCance
   const [seconds, setSeconds] = useState(0);
   const pending = useRef<Source | null>(null);
 
-  // Never leave the microphone on when the screen closes mid-recording.
   useEffect(() => () => {
     stopVoice().catch(() => undefined);
   }, []);
@@ -54,7 +48,6 @@ export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCance
     setMentioned((m) => (m.some((x) => x.id === u.id) ? m : [...m, { id: u.id, name: u.name }]));
   };
 
-  // iOS can't open a picker while the sheet is still sliding away, so it opens from onDismiss there.
   const choose = (from: Source) => {
     setMenu(false);
     if (Platform.OS === 'ios') pending.current = from;
@@ -93,13 +86,11 @@ export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCance
     setBusy(true);
     setError(null);
     const body = text.trim();
-    // Only people still named in the text count as mentioned.
     const ids = mentioned.filter((m) => body.includes(`@${m.name}`)).map((m) => m.id);
     try {
       const reply = replyTo?.id;
       if (photos.length) await sendImages(customerId, photos, body, reply);
       for (const p of pdfs) await sendPdf(customerId, p);
-      // Without photos the text goes as its own message (a PDF has no caption).
       if (!photos.length && body) await sendNote(customerId, body, ids, reply);
       onCancelReply?.();
       setText('');

@@ -5,8 +5,6 @@ import { logAudit } from "@backend/server/audit";
 
 export const dynamic = "force-dynamic";
 
-// POST { userId, employeeId } — link. { userId, employeeId: null } — unlink.
-// employeeId is @unique on User so Prisma enforces one-employee-per-user.
 export async function POST(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -23,8 +21,6 @@ export async function POST(req: Request) {
   if (employeeId) {
     const emp = await prisma.employee.findUnique({ where: { id: employeeId }, select: { id: true, name: true } });
     if (!emp) return NextResponse.json({ error: "Employee not found" }, { status: 404 });
-    // Someone else already claims this employee? Reject — @unique would throw
-    // otherwise; explicit error is friendlier.
     const collision = await prisma.user.findFirst({ where: { employeeId, NOT: { id: userId } }, select: { name: true } });
     if (collision) {
       return NextResponse.json({ error: `Already linked to ${collision.name}` }, { status: 409 });

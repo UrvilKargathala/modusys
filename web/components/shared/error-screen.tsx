@@ -5,9 +5,6 @@ import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { newClientErrorCode, reportClientError } from "@/lib/report-client-error";
 
-// Shown by app/error.tsx and app/global-error.tsx. Server errors arrive with a
-// digest and are already saved by instrumentation.ts; browser errors are
-// reported from here. Either way the user sees a code to pass on.
 export function ErrorScreen({ error, onRetry }: { error: Error & { digest?: string }; onRetry: () => void }) {
   const [code] = useState(() => error.digest ?? newClientErrorCode());
   useEffect(() => {

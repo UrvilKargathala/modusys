@@ -30,8 +30,6 @@ export async function GET() {
   })));
 }
 
-// A log, not a business record — no audit trail, just requireUser like the
-// spec store. Bulk id-preserving replace (last-write-wins). Body: entry[].
 export async function PUT(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

@@ -9,8 +9,6 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type { FinishOption } from "@shared/mock/quote";
 
-// Option letter derives from row position: 0→A, 1→B, ..., 25→Z. Simple mod
-// wrap if there's ever a 27th row.
 const letterAt = (idx: number) => String.fromCharCode(65 + (idx % 26));
 
 function newOption(): FinishOption {
@@ -23,9 +21,6 @@ function newOption(): FinishOption {
   };
 }
 
-// Controlled inputs that reformat their value on every keystroke fight the
-// caret and block typing. Keep the raw string while focused; format to
-// en-IN 2-decimal only on blur.
 function PriceInput({ value, onChange, locked = false }: { value: number; onChange: (v: number) => void; locked?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const formatted = value ? value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
@@ -57,7 +52,6 @@ export function FinishOptionsTable({
   onChange,
 }: {
   options: FinishOption[];
-  // What is selected in Material Specification right now, and the Final Offer Amount: the starting point of a new option.
   current?: { externalColourId: string; tandemDrawerTypeId: string; productTypeId: string; price: number };
   onChange: (next: FinishOption[]) => void;
 }) {
@@ -84,7 +78,6 @@ export function FinishOptionsTable({
           type="button"
           size="sm"
           onClick={() => {
-            // The new option takes the current selection and price, and its price is locked; a live option is locked too.
             const base = options.map((o) => (o.priceMode === "live" ? { ...o, priceMode: "locked" as const } : o));
             const fromSpec = !!current && !!current.externalColourId && !!current.tandemDrawerTypeId && current.price > 0;
             onChange([

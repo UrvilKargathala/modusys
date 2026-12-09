@@ -12,7 +12,6 @@ import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from "@back
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Self-service password change for the signed-in user.
 export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -68,8 +67,6 @@ export async function POST(req: Request) {
     req,
   });
 
-  // Rotate the session token so any other device holding the old token
-  // stops being able to act as this user.
   const token = createSessionToken(updated.id, updated.sessionVersion);
   const sessionUser = {
     id: updated.id,
@@ -80,7 +77,6 @@ export async function POST(req: Request) {
     mustChangePassword: updated.mustChangePassword,
   };
 
-  // Mobile: the old Bearer token is now dead, so hand back the new one.
   if (body?.client === "mobile") {
     return NextResponse.json({ user: sessionUser, token });
   }

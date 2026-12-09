@@ -5,7 +5,6 @@ import { revokeLeadApiKey } from "@backend/server/lead-api-keys";
 
 export const dynamic = "force-dynamic";
 
-// L6: revoke a key (it stops working at once; the row stays for the log).
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

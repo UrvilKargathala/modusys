@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 
 const periodOk = (p: unknown): p is string => typeof p === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(p);
 
-// POST { employeeId, period }: freeze one employee's month (totals + the rate used). Only a finished month with a rate and schedule.
 export async function POST(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -30,8 +29,6 @@ export async function POST(req: Request) {
   try {
     await prisma.payrollPeriod.create({ data: { employeeId: b.employeeId, period: b.period, hourlyRate: summary.hourlyRate!, summary: summary as never, finalizedBy: me.name || me.email } });
   } catch (e) {
-    // Two finalize clicks at the same instant both pass the check above; the
-    // unique (employeeId, period) key stops the second one. Same answer as the check.
     if ((e as { code?: string }).code === "P2002") return NextResponse.json({ error: "This month is already finalized" }, { status: 409 });
     throw e;
   }
@@ -39,7 +36,6 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true });
 }
 
-// DELETE ?employeeId=&period=: reopen a finalized month (it is then calculated live again).
 export async function DELETE(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

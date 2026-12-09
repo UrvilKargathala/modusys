@@ -5,23 +5,6 @@ import { prisma } from "./prisma";
 import { intakeLeadWithRetry, logIntake } from "./leads";
 import { emailSkipReason, emailToLead, htmlToText, type MailHeaders } from "@shared/leads-email";
 
-// L5 (docs/LEADS_PLAN.md): read info@thefurn.co and turn new enquiries into
-// leads (Source = Email). Read-only: a Google service account with
-// domain-wide delegation and only the gmail.readonly scope, so Modusys cannot
-// send, label, mark read or delete anything.
-//
-// Settings (runtime env):
-//   LEADS_GMAIL_KEY_JSON   the service-account key JSON (or its base64), or
-//   LEADS_GMAIL_KEY_FILE   a path to that file (local dev)
-//   LEADS_GMAIL_MAILBOX    default info@thefurn.co
-//   LEADS_EMAIL_SINCE      ISO date/time: mails before this are never taken
-//                          (go-live). Without it nothing is read.
-//   LEADS_EMAIL_BLOCK      optional, comma-separated addresses or @domains
-//
-// "Already taken" = a LeadIntakeLog row with route "email" and keyId
-// "gmail:<message id>" (every mail looked at gets one, skipped ones too), so
-// no database change is needed and nothing is taken twice.
-
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const OWN_DOMAINS = ["thefurn.co"];
@@ -81,7 +64,7 @@ function bodyText(p: Part): string {
   const plain: string[] = [];
   const html: string[] = [];
   const walk = (x: Part) => {
-    if (x.filename) return; // attachments
+    if (x.filename) return;
     if (x.mimeType === "text/plain") plain.push(decode(x.body?.data));
     else if (x.mimeType === "text/html") html.push(decode(x.body?.data));
     x.parts?.forEach(walk);
@@ -94,7 +77,6 @@ export type EmailPollResult = { looked: number; created: number; merged: number;
 
 let running = false;
 
-/** One poll: newest unseen inbox mails since LEADS_EMAIL_SINCE, oldest first. */
 export async function pollEmailLeads(): Promise<EmailPollResult> {
   const out: EmailPollResult = { looked: 0, created: 0, merged: 0, skipped: {}, errors: 0 };
   const { mailbox, since, blockList } = emailIntakeSettings();
@@ -118,7 +100,7 @@ export async function pollEmailLeads(): Promise<EmailPollResult> {
     const seen = new Set(
       (await prisma.leadIntakeLog.findMany({ where: { route: "email", keyId: { in: ids.map((i) => `gmail:${i}`) } }, select: { keyId: true } })).map((r) => r.keyId),
     );
-    const todo = ids.filter((i) => !seen.has(`gmail:${i}`)).reverse().slice(0, MAX_PER_RUN); // list is newest first
+    const todo = ids.filter((i) => !seen.has(`gmail:${i}`)).reverse().slice(0, MAX_PER_RUN);
 
     for (const id of todo) {
       out.looked++;
@@ -148,7 +130,6 @@ export async function pollEmailLeads(): Promise<EmailPollResult> {
       } catch (e) {
         out.errors++;
         console.error(`[Modusys] leads-email: ${id} failed:`, e instanceof Error ? e.message : e);
-        // Not logged as seen: retried next run.
       }
     }
     return out;

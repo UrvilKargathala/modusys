@@ -5,7 +5,6 @@ import { logAudit } from "@backend/server/audit";
 
 export const dynamic = "force-dynamic";
 
-// Edit or retire a custom stage. Only fields the admin UI exposes.
 export async function PATCH(req: Request, ctx: { params: Promise<{ key: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -33,8 +32,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ key: string }
   return NextResponse.json({ ok: true, stage: updated });
 }
 
-// Delete a custom stage. Refuses if any customer is currently in it —
-// admins have to move them out first, or use PATCH { retired: true }.
 export async function DELETE(req: Request, ctx: { params: Promise<{ key: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

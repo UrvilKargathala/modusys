@@ -6,15 +6,12 @@ import { toDate } from "./accounts-data";
 
 export const ACCOUNTS_ROLES = ["super-admin"];
 
-// Validates an entry from the form against the masters and returns the Prisma data, or the first error to show.
-// On an edit, `current` lets an entry keep a head or account that has since been deactivated.
 export async function entryData(body: unknown, current?: { headId: string | null; accountId: string; toAccountId: string | null; paymentMode: string }) {
   const parsed = entrySchema.safeParse(body);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the entry" };
   const v = parsed.data;
   if (v.date > istDateString()) return { error: "The date cannot be in the future" };
   const transfer = v.type === "transfer";
-  // An edit may keep the mode it was saved with, even if that mode has since been renamed or deactivated.
   if (v.paymentMode && v.paymentMode !== current?.paymentMode) {
     const mode = await prisma.accountPaymentMode.findUnique({ where: { name: v.paymentMode } });
     if (!mode) return { error: "Unknown payment mode" };
@@ -32,7 +29,6 @@ export async function entryData(body: unknown, current?: { headId: string | null
     if (!acc.isActive && id !== current?.accountId && id !== current?.toAccountId) return { error: `${acc.name} is inactive` };
   }
 
-  // A picked party takes its name from its own record; otherwise the typed name is kept as is.
   let partyName = v.partyName;
   if (v.partyType) {
     const found =
@@ -57,16 +53,13 @@ export async function entryData(body: unknown, current?: { headId: string | null
       partyId: v.partyType ? v.partyId : null,
       partyName,
       remarks: v.remarks,
-      // Left out when no new file was chosen, so an edit keeps the old one.
       ...(v.attachmentKey ? { attachmentKey: v.attachmentKey, attachmentName: v.attachmentName || "Attachment" } : {}),
     },
   };
 }
 
-// Unique-name clash from Prisma, as a message for the form.
 export const isDuplicate = (e: unknown) => (e as { code?: string })?.code === "P2002";
 
-// Payment account fields from the form (all of them on create, only those sent on edit), or an error.
 export function accountFields(b: Record<string, unknown>, partial: boolean) {
   const data: { name?: string; kind?: string; openingBalance?: string; isActive?: boolean } = {};
   if (!partial || b.name !== undefined) {
@@ -79,7 +72,6 @@ export function accountFields(b: Record<string, unknown>, partial: boolean) {
   }
   if (!partial || b.openingBalance !== undefined) {
     const t = String(b.openingBalance ?? "").trim() || "0";
-    // An overdrawn bank account can open below zero.
     if (!/^-?\d{1,12}(\.\d{1,2})?$/.test(t)) return { error: "Enter the opening balance in rupees (up to 2 decimals)" };
     data.openingBalance = t;
   }

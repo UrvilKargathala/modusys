@@ -134,8 +134,6 @@ export function MyAttendanceWidget() {
     }
   }
 
-  // Fired the instant Step 1 mounts, in parallel with the camera — GPS is
-  // best-effort and never blocks the selfie/check-in (see edge cases 3 & 4).
   function startLocation() {
     setGpsStatus("pending");
     if (!("geolocation" in navigator)) {
@@ -147,8 +145,6 @@ export function MyAttendanceWidget() {
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCoords(c);
         setGpsStatus("resolved");
-        // Best-effort — badge just falls back to raw coordinates if this
-        // fails or is slow, never blocks anything.
         fetch(`/api/attendance/reverse-geocode?lat=${c.lat}&lng=${c.lng}`)
           .then((res) => (res.ok ? res.json() : null))
           .then((json) => json?.label && setLocationLabel(json.label))
@@ -172,8 +168,6 @@ export function MyAttendanceWidget() {
   }
 
   async function submit() {
-    // Coords are optional — GPS may still be "pending"/"denied"/"error" at
-    // submit time, and the selfie alone is enough to check in (edge case 3).
     if (!flow || !photoBlob) return;
     setBusy(true);
     setError(null);
@@ -189,8 +183,6 @@ export function MyAttendanceWidget() {
           latitude: coords?.lat,
           longitude: coords?.lng,
           photoKey,
-          // Taking and submitting the selfie is the consent action — no
-          // separate checkbox in the simplified 2-step flow.
           photoConsent: true,
           note: note || undefined,
           timezone,
@@ -202,8 +194,6 @@ export function MyAttendanceWidget() {
         return;
       }
       toastStore.show(flow === "in" ? "Checked in" : "Checked out", "success");
-      // Brief success animation before swapping to the real status card —
-      // load() is deferred so the two don't flash on top of each other.
       setStep("success");
       setTimeout(() => {
         closeFlow();
@@ -241,7 +231,6 @@ export function MyAttendanceWidget() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Today's status card */}
       <Card className="p-5">
         {!today && (
           <p className="text-sm font-body text-grey-500">You have not checked in today.</p>
@@ -306,7 +295,6 @@ export function MyAttendanceWidget() {
         )}
       </Card>
 
-      {/* Trigger buttons */}
       {!done && flow === null && (
         canCheckOut ? (
           <Button
@@ -329,7 +317,6 @@ export function MyAttendanceWidget() {
         )
       )}
 
-      {/* Simplified 2-step flow */}
       {flow !== null && (
         <Card className="flex flex-col gap-4 p-5">
           {step === "capture" && (
@@ -371,7 +358,6 @@ export function MyAttendanceWidget() {
         </Card>
       )}
 
-      {/* Today's timeline (existing pattern) */}
       {today && flow === null && (
         <Card className="flex flex-col gap-3 p-5">
           <h2 className="font-heading text-sm font-semibold text-grey-900">Today's timeline</h2>
@@ -403,11 +389,6 @@ export function MyAttendanceWidget() {
   );
 }
 
-// --- Steps ---
-
-// GPS badge shown over the photo in both steps — pending/resolved/denied all
-// read live off the same gpsStatus/coords state, so it updates in place if
-// GPS resolves after the selfie was already taken (edge case: slow fix).
 function GpsBadge({
   status,
   coords,
@@ -576,8 +557,6 @@ function SuccessStep({ flow }: { flow: Flow }) {
     </div>
   );
 }
-
-// --- Timeline & Thumbs (reused patterns) ---
 
 function Thumb({ recordId, side, label }: { recordId: string; side: "checkIn" | "checkOut"; label?: string }) {
   const [big, setBig] = useState(false);

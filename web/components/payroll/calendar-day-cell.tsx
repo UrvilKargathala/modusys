@@ -9,22 +9,22 @@ import { cn } from "@/lib/utils";
 
 export type DayCellData = {
   date: string;
-  title: string; // "Thu 01/10/2026"
+  title: string;
   isToday: boolean;
-  muted: boolean; // weekly off / holiday without work
-  label: string | null; // status, null for days still to come
+  muted: boolean;
+  label: string | null;
   cls: string;
   holiday: string | null;
-  shiftTime: string | null; // fixed timing for a working day, e.g. "9:30–6:00"
-  shiftHours: string | null; // fixed hours, e.g. "8h 00m"
-  diff: number | null; // worked − fixed minutes, once checked out on a working day
+  shiftTime: string | null;
+  shiftHours: string | null;
+  diff: number | null;
   workedMinutes: number | null;
   shiftMinutes: number | null;
-  checkIn: string | null; // "9:28 am"
+  checkIn: string | null;
   checkOut: string | null;
   checkInPlace: string | null;
   checkOutPlace: string | null;
-  worked: string | null; // "8h 07m"
+  worked: string | null;
   payable: string | null;
   late: number;
   early: number;
@@ -36,14 +36,11 @@ export type DayCellData = {
   edit: { employeeId: string; name: string; checkIn: string; checkOut: string; label: string } | null;
 };
 
-// One month-calendar day, kept small (130 × 110): status, times and hours at a glance; click for the full day in a popup.
-// Hours as a clock for the small box: 08:00, 08:07, 00:07 (the popup keeps the long form).
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export function CalendarDayCell({ d }: { d: DayCellData }) {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
-  // Worked 5+ minutes over the fixed hours (olive), 10+ under (orange) or 30+ under (red): the day box takes that colour.
   const over = d.diff != null && d.diff >= 5;
   const veryShort = d.diff != null && d.diff <= -30;
   const short = d.diff != null && d.diff <= -10;
@@ -58,7 +55,6 @@ export function CalendarDayCell({ d }: { d: DayCellData }) {
             <span className={cn("flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 font-number text-[10px] font-semibold", d.isToday ? "bg-primary text-white" : "text-grey-900")}>{Number(d.date.slice(8))}</span>
           </span>
           {d.holiday && <span className="truncate text-[10px] text-teal">{d.holiday}</span>}
-          {/* Fixed timing on its own tint, so it never reads as the actual times below it. */}
           {d.shiftTime && <span className={cn("truncate font-number text-[10px] font-medium", over || short ? "text-grey-800" : "text-shift")} title="Fixed timing">{d.shiftTime}</span>}
           {d.checkIn && (
             <span className="flex items-center gap-1 font-number text-[10px] text-grey-900">
@@ -69,7 +65,6 @@ export function CalendarDayCell({ d }: { d: DayCellData }) {
             </span>
           )}
           {(d.checkIn || d.shiftHours) && (
-            // Fixed – worked = difference, e.g. 08:00 – 08:07 = +00:07 (green over, red under).
             <span className={cn("mt-auto flex items-center gap-0.5 overflow-hidden whitespace-nowrap font-number text-[10px]", over || short ? "text-grey-700" : "text-grey-400")}>
               {d.shiftMinutes != null && <><span className={cn("shrink-0 font-medium", over || short ? "text-grey-800" : "text-shift")} title={`Fixed hours ${d.shiftHours}`}>{hhmm(d.shiftMinutes)}</span><span>–</span></>}
               <span className="shrink-0 font-medium text-grey-900" title={d.worked ? `Worked ${d.worked}` : undefined}>

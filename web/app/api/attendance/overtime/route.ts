@@ -5,7 +5,6 @@ import { logAudit } from "@backend/server/audit";
 
 export const dynamic = "force-dynamic";
 
-// PATCH { recordId, approved }: approve or withdraw one day's overtime. Locked once that month is finalized.
 export async function PATCH(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

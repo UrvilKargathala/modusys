@@ -9,8 +9,6 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-// Mounted once, globally (AppShell), so clicking a task row or a notification
-// on any page opens the same detail panel — same pattern as customer-panel-store.
 export const taskPanelStore = {
   subscribe(listener: () => void) {
     listeners.add(listener);

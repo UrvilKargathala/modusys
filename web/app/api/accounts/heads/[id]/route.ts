@@ -9,7 +9,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// Rename, deactivate or reactivate. There is no delete: a head with entries must keep existing for the reports.
 export async function PATCH(req: Request, { params }: Ctx) {
   const auth = await requireRole(ACCOUNTS_ROLES);
   if (auth.response) return auth.response;

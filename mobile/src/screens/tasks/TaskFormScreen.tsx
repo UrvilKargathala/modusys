@@ -1,6 +1,3 @@
-// Create Task (M5b step 6) and Edit Task (M6b): the website's task form on the phone. Title, description, due date,
-// priority, assignee (only a super admin can give a task to someone else, as on the website) and a linked customer.
-// Editing is for the super admin only (the server refuses others); the task comes from the CRM's task list.
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { Text } from '../../components/Text';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,7 +17,6 @@ import { type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TaskForm'>;
 
-// As the website: a title is required, everything else is optional; priority starts at Normal.
 const schema = z.object({
   title: z.string().trim().min(1, 'Title is required'),
   description: z.string(),
@@ -37,7 +33,6 @@ export function TaskFormScreen({ route, navigation }: Props) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const taskId = route.params?.taskId;
-  // The task being edited, from any task list already loaded (All Tasks or yours).
   const editing = taskId
     ? queryClient.getQueriesData<Task[]>({ queryKey: ['tasks'] }).flatMap(([, list]) => list ?? []).find((t) => t.id === taskId)
     : undefined;
@@ -64,9 +59,7 @@ export function TaskFormScreen({ route, navigation }: Props) {
     () => [{ key: '', label: 'None' }, ...(customers.data ?? []).map((c) => ({ key: c.id, label: c.name, hint: [c.customerCode, c.city].filter(Boolean).join(' · ') || undefined }))],
     [customers.data],
   );
-  // Active team members; you first.
   const userOptions = useMemo<Option[]>(() => {
-    // An edited task keeps its assignee in the list even if they are no longer active.
     const active = (users.data ?? []).filter((u) => (u.status !== 'inactive' || u.id === editing?.assigneeId) && u.id !== me.id);
     return [{ key: me.id, label: `${me.name} (you)` }, ...active.map((u) => ({ key: u.id, label: u.name }))];
   }, [users.data, me.id, me.name, editing?.assigneeId]);
@@ -79,7 +72,6 @@ export function TaskFormScreen({ route, navigation }: Props) {
         dueDate: v.dueDate,
         priority: v.priority as TaskPriority,
         linkedCustomerId: v.customerId,
-        // Everyone but a super admin makes their own tasks; the server checks it too.
         assigneeId: canAssignOthers ? v.assigneeId : me.id,
       };
       return editing ? updateTask(editing.id, input) : createTask(input);

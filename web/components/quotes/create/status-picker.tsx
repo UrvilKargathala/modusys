@@ -9,29 +9,20 @@ import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { nextStatuses, statusConfig, statusPickerClass, type StatusKey, type StatusNote } from "@shared/status";
 import { cn } from "@/lib/utils";
 
-// Native <select><option> can't reliably show a background color across
-// browsers, so unlike other pickers in this app the trigger AND the options
-// need real DOM elements — same Popover + button-list pattern as
-// CustomerPicker/MaterialReferenceSelect, just with each row showing its
-// statusConfig badge colors instead of plain text.
 export function StatusPicker({
   value,
   onChange,
   className,
 }: {
   value: StatusKey;
-  // Every status change comes with the date and remark typed in the popup.
   onChange: (status: StatusKey, note?: StatusNote) => void;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  // Changing the status asks for a date (default today) and a remark (required).
   const [noteFor, setNoteFor] = useState<StatusKey | null>(null);
   const [noteDate, setNoteDate] = useState("");
   const [reason, setReason] = useState("");
   const cfg = statusConfig[value] ?? statusConfig.draft;
-  // Only Draft, Confirmed and Cancelled are picked here (the flow's back / next rules still apply). Requirement Order has its own button
-  // on a Confirmed quote; the later steps (In Purchase … Dispatched) follow the orders by themselves.
   const ownFactory = useOwnFactory();
   const statusOptions: StatusKey[] = ["draft", "approved", "cancelled"];
   const allowed = new Set<StatusKey>([value, ...nextStatuses(value, ownFactory)]);
@@ -40,7 +31,6 @@ export function StatusPicker({
     setNoteDate(new Date().toLocaleDateString("en-CA"));
     setNoteFor(s);
   };
-  // Requirement Order makes the quote's Requirement Order (quotesStore.saveQuote); In Purchase follows once a PO is made from it.
   const makesRo = (s: StatusKey | null) => s === "in-procurement";
 
   return (
@@ -68,12 +58,10 @@ export function StatusPicker({
                 title={allowed.has(s) ? undefined : "Statuses go one step at a time"}
                 onClick={() => {
                   setOpen(false);
-                  // Every change, forward or back, asks for the date and a remark.
                   if (s !== value) askFor(s);
                 }}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm font-body font-medium transition-colors",
-                  // Steps not reachable yet: plain grey (readable), not a faded colour.
                   allowed.has(s) ? [statusPickerClass[s], "hover:brightness-95"] : "cursor-not-allowed bg-light-600 text-grey-500"
                 )}
               >
@@ -85,7 +73,6 @@ export function StatusPicker({
         </div>
       </PopoverContent>
     </Popover>
-    {/* A Confirmed quote becomes a Requirement Order here (same date + remark popup); that makes its Requirement Order. */}
     {value === "approved" && (
       <button
         type="button"

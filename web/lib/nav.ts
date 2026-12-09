@@ -34,19 +34,13 @@ import {
   PieChart,
 } from "lucide-react";
 
-// `roles` is an explicit whitelist. Undefined = visible to everyone.
-// Keep in sync with the server-side redirects on each page — the nav filter
-// is UX, the page guard is security.
 export type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
   roles?: string[];
-  // Desktop top bar: items with the same group share one dropdown (shown where the first one sits).
   group?: string;
-  // Other paths that also light this item up (Direct Purchase Orders now live inside Purchase Orders).
   alsoActive?: string[];
-  // Only for a company with its own factory (Templates > We have our own factory).
   factory?: boolean;
 };
 
@@ -60,7 +54,6 @@ export function canSeeNav(item: NavItem, role: string, ownFactory = true): boole
 export const navigationItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: SUPER },
   { label: "CRM", href: "/crm", icon: Users },
-  // The order flow, one group per stage: Quotes (Sales), Purchase, Production Planning, Manufacturing & Dispatch.
   { label: "All Quotes", href: "/quotes", icon: FileText, roles: ADMIN_UP, group: "Quotes" },
   { label: "Draft Quotes", href: "/quotes/draft", icon: FilePen, roles: ADMIN_UP, group: "Quotes" },
   { label: "Confirmed Quotes", href: "/quotes/confirmed", icon: CircleCheck, roles: ADMIN_UP, group: "Quotes" },
@@ -74,10 +67,8 @@ export const navigationItems: NavItem[] = [
   { label: "Packing & Dispatch", href: "/proforma-invoices/packing", icon: Truck, roles: ADMIN_UP, group: "Manufacturing & Dispatch", factory: true },
   { label: "Customer Master", href: "/customers", icon: Contact, group: "Masters" },
   { label: "Architect Master", href: "/architects", icon: Building2, group: "Masters" },
-  // The Vendors / Dealers tabs of Purchase Orders and Proforma Invoices, as their own pages too.
   { label: "Vendor Master", href: "/vendors", icon: Store, roles: ADMIN_UP, group: "Masters" },
   { label: "Dealer Master", href: "/dealers", icon: Store, roles: ADMIN_UP, group: "Masters", factory: true },
-  // Daily income & expense book (super admin only; the /accounts layout guards the pages).
   { label: "Dashboard", href: "/accounts", icon: Landmark, roles: SUPER, group: "Accounts" },
   { label: "Entries", href: "/accounts/entries", icon: BookOpen, roles: SUPER, group: "Accounts" },
   { label: "Reports", href: "/accounts/reports", icon: PieChart, roles: SUPER, group: "Accounts" },
@@ -86,9 +77,6 @@ export const navigationItems: NavItem[] = [
   { label: "Templates", href: "/templates", icon: LayoutTemplate, roles: ADMIN_UP },
 ];
 
-// Rendered as an "Attendance" dropdown in the top nav (same pattern as
-// administrationItems). Personal items are visible to everyone; admin-log
-// pages stay super-admin only.
 export const attendanceItems: NavItem[] = [
   { label: "Dashboard", href: "/attendance/calendar", icon: CalendarDays, roles: SUPER },
   { label: "My Attendance", href: "/my-attendance", icon: MapPin },
@@ -98,7 +86,6 @@ export const attendanceItems: NavItem[] = [
   { label: "Reports", href: "/attendance/reports", icon: BarChart3 },
 ];
 
-// Rendered as a "Payroll" group: salary per employee, and the schedules and rates it is worked out from.
 export const payrollItems: NavItem[] = [
   { label: "Salary", href: "/attendance/payroll", icon: IndianRupee, roles: SUPER },
   { label: "Employees", href: "/attendance/employees", icon: IdCard, roles: SUPER },
@@ -111,21 +98,14 @@ export const administrationItems: NavItem[] = [
   { label: "Logs", href: "/admin/logs", icon: ScrollText, roles: SUPER },
 ];
 
-// Shown in the mobile bottom tab bar — a focused subset of the most-used
-// destinations. Everything else (including all of administrationItems) is
-// reachable via the bar's trailing "More" sheet, so nothing is unreachable
-// on mobile — it was previously (Purchase Orders/Customers/Architects/
-// Templates/Credits had no mobile entry point at all).
 export const mobileTabItems: NavItem[] = [
-  navigationItems[0], // Dashboard
-  navigationItems[1], // CRM
-  { ...navigationItems[2], label: "Quotes" }, // All Quotes
+  navigationItems[0],
+  navigationItems[1],
+  { ...navigationItems[2], label: "Quotes" },
 ];
 
 export const mobileMoreItems: NavItem[] = [...navigationItems.slice(3), ...attendanceItems, ...payrollItems];
 
-// True when the path is the item's page, one of its sub-pages, or one of its alsoActive paths, unless another nav item is a closer
-// match (on /attendance/reports only Reports lights up, not Attendance too).
 const under = (pathname: string, h: string) => pathname === h || pathname.startsWith(`${h}/`);
 export function navActive(pathname: string, item: Pick<NavItem, "href" | "alsoActive">): boolean {
   if (![item.href, ...(item.alsoActive ?? [])].some((h) => under(pathname, h))) return false;

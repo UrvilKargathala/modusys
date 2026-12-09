@@ -3,10 +3,6 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { PrismaClient } from "@prisma/client";
 import { DRAWING_RULES, draftSchema, type Draft, type ImportLists } from "@shared/drawing-import";
 
-// Server side of the drawing import (docs/PDF_TO_QUOTE_PLAN.md): the lists the model may pick from, and the
-// one Claude call. Reads ANTHROPIC_API_KEY, so only import it from API routes and scripts. No "server-only"
-// import because scripts/drawing-import-test.ts runs it outside Next.js.
-
 export const DRAWING_MODEL = "claude-opus-5-5";
 
 export async function loadImportLists(db: PrismaClient): Promise<ImportLists> {
@@ -36,15 +32,12 @@ export async function loadImportLists(db: PrismaClient): Promise<ImportLists> {
   };
 }
 
-// One call per drawing, 1–5 min. Streams so a long answer can't hit the HTTP timeout; the answer is forced
-// into draftSchema (unit types, spaces and spec options are enums from the DB), then checked again with Zod.
 export async function readDrawing(pdf: Buffer, lists: ImportLists, client = new Anthropic()) {
   const started = Date.now();
   const schema = draftSchema(lists);
   const stream = client.beta.messages.stream({
     model: DRAWING_MODEL,
     max_tokens: 32000,
-    // If the safety check declines, the API retries on a fallback model inside the same call.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "high", format: betaZodOutputFormat(schema) },

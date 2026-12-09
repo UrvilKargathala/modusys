@@ -36,7 +36,6 @@ export default function UsersPage() {
         </GlassButton>
       </div>
 
-      {/* Summary cards double as the status filter */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
           <button

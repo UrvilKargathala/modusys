@@ -31,7 +31,6 @@ const mapHref = (lat?: number | null, lng?: number | null) => (lat != null && ln
 const money = (n: number | null) => (n == null ? "—" : formatInr(n));
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-// What a day looks like in the strip and the table: one place for the colours and words.
 type Look = { key: string; label: string; chip: string; dot: string };
 function lookOf(d: PayrollDay, required: number | null): Look {
   if (d.status === "ABSENT") return { key: "absent", label: "Absent", chip: "bg-error-transparent text-error", dot: "bg-error-transparent text-error ring-1 ring-error/40" };
@@ -49,8 +48,6 @@ function lookOf(d: PayrollDay, required: number | null): Look {
 }
 const LEGEND: [string, string][] = [["Present", "bg-success"], ["Late", "bg-orange"], ["Half day", "bg-error"], ["Absent", "bg-error-transparent ring-1 ring-error/40"], ["Leave", "bg-purple"], ["Holiday", "bg-pink"], ["Weekly off", "bg-grey-200"]];
 
-// One person's attendance and pay for the Reports date range: their details and headline numbers, a day-by-day strip,
-// and the full history. Statuses, hours, late / early and pay all come from the payroll engine, so they match Payroll.
 export default async function EmployeeAttendancePage({
   params,
   searchParams,
@@ -64,7 +61,6 @@ export default async function EmployeeAttendancePage({
   const sp = await searchParams;
   const admin = user.role === "super-admin";
 
-  // Super admin: anyone attendance or payroll covers. Everyone else: only themselves.
   if (admin) {
     if (!(await getManagedEmployeeIds()).includes(employeeId) && !(await getPayrollEmployees(employeeId)).length) notFound();
   } else if ((await getCurrentEmployee()).employee?.id !== employeeId) {
@@ -79,7 +75,6 @@ export default async function EmployeeAttendancePage({
   const { fromDate, toDate } = reportRange(sp);
   const from = ymd(fromDate);
   const to = ymd(toDate);
-  // A report covering exactly one calendar month gets that month's adjustments, finalize control and CSV.
   const period = from.slice(0, 7);
   const wholeMonth = monthRange(period).from === from && monthRange(period).to === to ? period : null;
 
@@ -99,7 +94,6 @@ export default async function EmployeeAttendancePage({
   const finalized = wholeMonth ? pay.finalizedMonths.includes(wholeMonth) : false;
   const locked = (d: string) => pay.finalizedMonths.includes(d.slice(0, 7));
   const monthEnded = wholeMonth ? to < today : false;
-  // History: newest first, without plain weekly offs and days still to come.
   const history = pay.days.filter((d) => d.status !== "BEFORE_START" && d.status !== "UPCOMING" && !(d.status === "OFF" && d.offReason === "WEEKLY_OFF")).reverse();
 
   const worked = pay.days.filter((d) => d.checkIn);
@@ -144,7 +138,6 @@ export default async function EmployeeAttendancePage({
       )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {/* Employee details, with the month's pay along the bottom. */}
         <Card className="flex flex-col gap-4 p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-heading text-lg font-medium text-grey-900"><span className="h-2.5 w-2.5 rounded-full bg-primary" /> Employee Details</h2>
@@ -218,7 +211,6 @@ export default async function EmployeeAttendancePage({
           {admin && !wholeMonth && <p className="-mt-1 text-[11px] text-grey-400">Pick one whole calendar month to add adjustments, finalize or download it.</p>}
         </Card>
 
-        {/* Four headline numbers. */}
         <div className="grid grid-cols-2 gap-4">
           {[
             ["Total Attendance", String(s.presentDays), `of ${s.scheduledDays} days`, `${s.absentDays} absent · ${s.leaveDays} leave`],
@@ -237,7 +229,6 @@ export default async function EmployeeAttendancePage({
         </div>
       </div>
 
-      {/* Day-by-day strip: one circle per day, click to jump to that day in the history. */}
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading text-lg font-medium text-grey-900">Attendance</h2>
@@ -296,7 +287,6 @@ export default async function EmployeeAttendancePage({
                     <span className="font-number text-grey-900">{longDate(d.date)}</span>
                   </td>
                 );
-                // Approved leave: one row with who approved it and why, instead of empty time columns.
                 if (d.status === "LEAVE") {
                   const l = leaveOn(d.date);
                   const by = reviewers.find((u) => u.id === l?.reviewedBy)?.name;

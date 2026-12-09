@@ -16,7 +16,6 @@ export function AuthShowcasePanel() {
         </p>
       </div>
 
-      {/* Decorative dashboard preview — purely illustrative, not live data */}
       <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <span className="font-heading text-sm font-semibold text-grey-900">

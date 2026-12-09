@@ -50,7 +50,6 @@ function formatLastActive(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-// "Today", "Yesterday", "5 days ago"; past a month the plain date reads better.
 function lastActiveInfo(iso: string): { label: string; stale: boolean } {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
   if (days <= 0) return { label: "Today", stale: false };
@@ -81,8 +80,6 @@ export function UsersTable({
   const [statusTarget, setStatusTarget] = useState<OrgUser | null>(null);
   const canDeleteUser = getCurrentUser().role === "super-admin";
 
-  // Names that appear more than once — flagged inline so an admin notices a
-  // possible duplicate account without opening every row.
   const duplicateNames = useMemo(() => {
     const counts = new Map<string, number>();
     for (const u of users) counts.set(u.name, (counts.get(u.name) ?? 0) + 1);

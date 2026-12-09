@@ -1,12 +1,5 @@
 import { BrandSymbol } from "@/components/shared/brand-logo";
 
-// Shown by the service worker (public/sw.js) when a page can't load: no
-// internet, the server is down (502/503/504, Cloudflare 52x) or it doesn't
-// answer in 15 s. Precached, so it must not depend on any Next.js chunk:
-// everything that moves (wording, "Try again", the "back online" check and
-// the waiting game) is plain HTML + public/offline-game.js (precached too).
-// It is handed to React as raw HTML so hydration never redraws it and the
-// script's changes stay put.
 const BODY = `
 <div class="flex flex-col items-center gap-1.5">
   <h1 id="offline-title" class="font-heading text-xl font-semibold text-grey-900">You&apos;re offline</h1>

@@ -8,11 +8,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
 
-// A minimal searchable picker (Popover + filtered list) — no combobox
-// component exists in this project yet, and this is a small enough need
-// that pulling one in isn't worth it. Sources users live from users-store
-// (backed by /api/users) so a freshly invited/created user is pickable
-// without a hard refresh.
 export function UserPicker({ value, onChange }: { value: string; onChange: (userId: string) => void }) {
   const users = useOrgUsers();
   const [open, setOpen] = useState(false);

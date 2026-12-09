@@ -10,11 +10,7 @@ export type QuoteTemplateSettings = {
     installationFreightText: string;
     quoteValidityText: string;
     chequePayableTo: string;
-    // Company setting (kept in this row, no own table): false = the company has no factory of its own and sources every order from
-    // vendors, so the Production Planning and Manufacturing stages are hidden. Unset = own factory.
     ownFactory?: boolean;
-    // Purchase Template only: new names given to the fixed PO statuses (pending, confirmed, in-production, delivered, Packing) in the
-    // Purchase Orders status menu, and the statuses deleted from the lists there.
     poStatusLabels?: Record<string, string>;
     poHiddenStatuses?: string[];
   };

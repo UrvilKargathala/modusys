@@ -21,7 +21,6 @@ async function send(url: string, init: RequestInit, ok: string) {
   return true;
 }
 
-// Finalize (freeze) or reopen one employee's month.
 export function FinalizeButton({ employeeId, period, finalized, disabled }: { employeeId: string; period: string; finalized: boolean; disabled?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -41,7 +40,6 @@ export function FinalizeButton({ employeeId, period, finalized, disabled }: { em
   );
 }
 
-// Approve or withdraw one day's overtime.
 export function OvertimeToggle({ recordId, approved, locked }: { recordId: string; approved: boolean; locked: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -61,7 +59,6 @@ export function OvertimeToggle({ recordId, approved, locked }: { recordId: strin
 
 export type AdjustmentRow = { id: string; kind: string; amount: number; reason: string; createdBy: string | null };
 
-// The month's additions and deductions for one employee, with a small add form. Locked while the month is finalized.
 export function AdjustmentsPanel({ employeeId, period, rows, locked }: { employeeId: string; period: string; rows: AdjustmentRow[]; locked: boolean }) {
   const router = useRouter();
   const [kind, setKind] = useState<"ADDITION" | "DEDUCTION">("DEDUCTION");
@@ -117,7 +114,6 @@ export function AdjustmentsPanel({ employeeId, period, rows, locked }: { employe
   );
 }
 
-// Company holidays: list with remove, and an add form (Start Date, End Date and Description, all required).
 export function HolidaysPanel({ rows }: { rows: { id: string; date: string; name: string }[] }) {
   const router = useRouter();
   const [startDate, setStartDate] = useState("");
@@ -147,7 +143,6 @@ export function HolidaysPanel({ rows }: { rows: { id: string; date: string; name
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs text-grey-600">
           <span>Start Date <span className="text-error">*</span></span>
-          {/* A one-day holiday needs only the start date: the end date follows it until changed. */}
           <Input type="date" required value={startDate} onChange={(e) => { const v = e.target.value; setStartDate(v); if (!endDate || endDate < v) setEndDate(v); }} className="h-9 w-44" aria-label="Holiday start date" />
         </label>
         <label className="flex flex-col gap-1 text-xs text-grey-600">

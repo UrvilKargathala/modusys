@@ -6,14 +6,6 @@ const mentionPattern = /(@[A-Za-z]+(?:\s[A-Za-z]+)?)/g;
 
 const knownNames = new Set(mockUsers.map((u) => u.name));
 
-// Renders line breaks, auto-detected links, and highlighted @mentions —
-// a plain-text scan rather than a rich-text editor, since messages are
-// stored as plain strings (mentions are just "@Name" substrings matched
-// against the known user list at render time).
-//
-// `inverted` is true for the sender's own bubble (solid primary
-// background) — mentions there must NOT use text-primary, or purple text
-// disappears on a purple background.
 export function MessageText({ text, inverted }: { text: string; inverted?: boolean }) {
   return (
     <>

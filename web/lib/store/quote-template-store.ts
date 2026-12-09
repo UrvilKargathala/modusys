@@ -14,9 +14,6 @@ function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
 }
 
 function createTemplateStore(url: string) {
-  // Settings rows backed by the shared DB via /api/quote-template: the quote template, and (?kind=purchase) the purchase template.
-  // Every mutation funnels through persist(), a debounced PUT of the whole
-  // settings object.
   let settings: QuoteTemplateSettings = mockQuoteTemplateSettings;
   let hydrated = false;
   let loading: Promise<unknown> = Promise.resolve();
@@ -34,8 +31,6 @@ function createTemplateStore(url: string) {
   function ensureHydrated() {
     if (hydrated || typeof window === "undefined") return;
     hydrated = true;
-    // GET answers null until settings are first saved, so "loaded" means the
-    // request succeeded, not that it returned data.
     loading = fetch(url, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return;
@@ -61,7 +56,6 @@ function createTemplateStore(url: string) {
     getServerSnapshot() {
       return mockQuoteTemplateSettings;
     },
-    // The saved settings, once loaded (for code that runs outside React, like the job status moves).
     async ready() {
       ensureHydrated();
       await loading;
@@ -168,7 +162,6 @@ function createTemplateStore(url: string) {
 
 export const quoteTemplateStore = createTemplateStore("/api/quote-template");
 export const purchaseTemplateStore = createTemplateStore("/api/quote-template?kind=purchase");
-// Keep the renamed / deleted PO statuses in step with the Purchase Template settings (before the lists re-render).
 purchaseTemplateStore.subscribe(() => setPoStatusSettings(purchaseTemplateStore.getSnapshot().layout));
 export type TemplateStore = typeof quoteTemplateStore;
 
@@ -180,7 +173,6 @@ export function usePurchaseTemplateSettings() {
   return useSyncExternalStore(purchaseTemplateStore.subscribe, purchaseTemplateStore.getSnapshot, purchaseTemplateStore.getServerSnapshot);
 }
 
-// Company setting: does this company run its own factory? (Templates page switch.)
 export function useOwnFactory() {
   return useQuoteTemplateSettings().layout.ownFactory !== false;
 }

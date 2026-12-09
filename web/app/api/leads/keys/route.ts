@@ -6,7 +6,6 @@ import { createLeadApiKey, listLeadApiKeys } from "@backend/server/lead-api-keys
 
 export const dynamic = "force-dynamic";
 
-// L6: API keys for POST /api/leads. Super Admin only.
 export async function GET() {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;
@@ -22,6 +21,5 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   const { key, row } = await createLeadApiKey(parsed.data.name, auth.user.id);
   void logAudit({ action: "LEAD_API_KEY_CREATED", actor: auth.user, target: { type: "INTEGRATION", id: row.id, label: row.name }, req });
-  // The only time the key itself leaves the server.
   return NextResponse.json({ key, row }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

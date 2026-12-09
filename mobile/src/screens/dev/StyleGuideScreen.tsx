@@ -1,6 +1,3 @@
-// Development builds only (More > Style guide): every shared component in the
-// design v2 style, so a change to tokens or ui.tsx can be checked on a phone.
-// The web has the same idea at /dev/components.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';

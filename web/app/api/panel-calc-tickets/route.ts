@@ -7,7 +7,6 @@ import { requireUser } from "@backend/server/require-user";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Panel Calculator tickets: the Other Panel table saved as ticket 1, 2, 3 … (never reused). Only the latest KEEP stay.
 const KEEP = 5;
 
 function toJson(r: { id: string; no: number; rows: unknown; createdBy: string; createdAt: Date }) {
@@ -21,7 +20,6 @@ export async function GET() {
   return NextResponse.json(rows.map(toJson));
 }
 
-// Body: { rows: FurnitureLineItem[] }. The server picks the number and drops tickets older than the latest KEEP.
 export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -29,7 +27,6 @@ export async function POST(req: Request) {
   const rows = Array.isArray(body?.rows) ? body.rows : [];
   if (rows.length === 0) return NextResponse.json({ error: "The table is empty." }, { status: 400 });
 
-  // ponytail: two saves at the same instant can pick the same number; the unique index refuses the second, which can retry.
   const ticket = await prisma.$transaction(async (tx) => {
     const last = await tx.panelCalcTicket.findFirst({ orderBy: { no: "desc" }, select: { no: true } });
     const created = await tx.panelCalcTicket.create({

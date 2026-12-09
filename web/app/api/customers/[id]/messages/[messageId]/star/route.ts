@@ -8,8 +8,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; messageId: string }> };
 
-// Toggle star for the current user — starredBy is per-user, like WhatsApp,
-// not a single shared flag.
 export async function POST(_req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

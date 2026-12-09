@@ -12,14 +12,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
-// GET /api/attendance/reports?from=YYYY-MM-DD&to=YYYY-MM-DD&employeeId=&department=&format=csv
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const isSuper = user.role === "super-admin";
-  // Non-super-admins get pinned to their own Employee. Any employeeId/
-  // department query is ignored — this is the same rule the /attendance/
-  // reports page enforces on the read side.
   let selfEmployeeId: string | undefined;
   if (!isSuper) {
     const { employee } = await getCurrentEmployee();
@@ -72,7 +68,6 @@ export async function GET(req: NextRequest) {
     }),
   ]);
 
-  // Bucket by employee for aggregation.
   type Row = {
     employeeId: string;
     name: string;
@@ -107,9 +102,6 @@ export async function GET(req: NextRequest) {
     const row = byId.get(r.employeeId);
     if (!row) continue;
     row.daysPresent++;
-    // Prefer the stored derived value; recompute for rows that predate the
-    // schema (backfill script fills these, but old un-backfilled rows fall
-    // through to the live formula so the report never crashes).
     row.totalMinutes += r.workingMinutes ?? workingMinutes(r.checkIn, r.checkOut);
     if (r.dayStatus === "FULL_DAY") row.fullDays++;
     else if (r.dayStatus === "HALF_DAY") row.halfDays++;
@@ -119,7 +111,6 @@ export async function GET(req: NextRequest) {
   for (const l of leaves) {
     const row = byId.get(l.employeeId);
     if (!row) continue;
-    // Only count leave days that fall inside the report window.
     const start = l.fromDate > fromDate ? l.fromDate : fromDate;
     const end = l.toDate < toDate ? l.toDate : toDate;
     const inRange = l.isHalfDay ? 0.5 : weekdaysBetween(start, end);

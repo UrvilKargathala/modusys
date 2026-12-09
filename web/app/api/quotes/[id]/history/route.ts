@@ -7,8 +7,6 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// A quote's History (All Quotes > History): its created / edited / status changed audit entries, newest first, with the
-// Remarks and list of changes saved with each edit.
 export async function GET(_req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

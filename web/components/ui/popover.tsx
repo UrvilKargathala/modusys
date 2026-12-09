@@ -14,7 +14,6 @@ function PopoverTrigger({ onKeyDown, ...props }: PopoverPrimitive.Trigger.Props)
   return (
     <PopoverPrimitive.Trigger
       data-slot="popover-trigger"
-      // Ctrl/Cmd + Down arrow opens the list from the keyboard (a closed dropdown that has focus).
       onKeyDown={(e) => {
         onKeyDown?.(e)
         if (e.key === "ArrowDown" && (e.ctrlKey || e.metaKey) && e.currentTarget.getAttribute("aria-expanded") !== "true") {

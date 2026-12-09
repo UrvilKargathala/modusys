@@ -1,9 +1,3 @@
-// Customer detail (M4, design v2 Prompt 6): header with Call / WhatsApp /
-// Directions / Email, then Overview · Notes · Photos. Overview shows the same
-// fields as the web's customer panel; Notes is the customer's chat from the
-// web with a composer pinned above the keyboard; Photos is the customer's gallery.
-// Admins (the roles that see Quotes on the web) also get the customer's quotes on Overview (M5),
-// read-only: a quote opens on the web.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -39,7 +33,6 @@ import { useStages } from './useStages';
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerDetail'>;
 type Tab = 'overview' | 'notes' | 'photos';
 
-/** A round action under the customer card: opens a link (call, WhatsApp...) or runs `onPress` (Add task). */
 function Action({ icon: Icon, label, url, onPress }: { icon: LucideIcon; label: string; url?: string | null; onPress?: () => void }) {
   const off = !url && !onPress;
   return (
@@ -68,8 +61,6 @@ function Overview({ customer }: { customer: Customer }) {
   });
   const users = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: !!customer.siteManagerId, staleTime: 5 * 60_000 });
   const architect = architects.data?.find((a) => a.id === customer.architectId);
-  // An architect added since the list was saved (on another phone or on the website): fetch the list again once,
-  // instead of showing "Not associated" for up to 5 minutes.
   const missingArchitect = !!customer.architectId && architects.isSuccess && !architect;
   const refetchArchitects = architects.refetch;
   const refetchedFor = useRef<string | null>(null);
@@ -117,7 +108,6 @@ function Overview({ customer }: { customer: Customer }) {
   );
 }
 
-/** Super admin only, as the website: asks once, then hides the customer for everyone (the server keeps the row). */
 function DeleteCustomer({ customer, onDeleted }: { customer: Customer; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false);
   const remove = useMutation({ mutationFn: () => deleteCustomer(customer.id), onSuccess: onDeleted });
@@ -139,7 +129,6 @@ function DeleteCustomer({ customer, onDeleted }: { customer: Customer; onDeleted
   );
 }
 
-// The customer's quotes with their Final Offer Price, for admins only (staff don't see Quotes, same as the web nav).
 function CustomerQuotes({ customerId }: { customerId: string }) {
   const user = useUser();
   const allowed = canSee('QuoteFigures', user.role);
@@ -184,15 +173,12 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
   const customer = useQuery({
     queryKey: ['customer', id],
     queryFn: () => getCustomer(id),
-    // Show the row from the list straight away while the fresh copy loads.
     initialData: () => queryClient.getQueryData<Customer[]>(['customers'])?.find((c) => c.id === id),
     initialDataUpdatedAt: () => queryClient.getQueryState(['customers'])?.dataUpdatedAt,
   });
   const c = customer.data;
   const address = c ? fullAddress(c) : '';
 
-  // Notes: the chat thread, refreshed every 15 s while the tab is open; opening it marks it read.
-  // Photos: the customer's gallery, loaded when the tab opens.
   const photosOpen = tab === 'photos';
   const media = useQuery({ queryKey: ['media', id], queryFn: () => listMedia(id), enabled: photosOpen });
 
@@ -209,7 +195,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
   }, [notesOpen, id]);
   const nameOf = (userId: string | null) => users.data?.find((u) => u.id === userId)?.name ?? 'Team member';
 
-  // Long-press a message: react, reply, copy, star, delete (MessageActions). Reactions and stars show at once.
   const [acting, setActing] = useState<Message | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -228,7 +213,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
     onError: (e) => setChatError(e instanceof Error ? e.message : "Couldn't do that. Try again."),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['messages', id] }),
   });
-  // Edit / Forward / Info open their own sheet (MessageSheets.tsx).
   const [editing, setEditing] = useState<Message | null>(null);
   const [forwarding, setForwarding] = useState<Message | null>(null);
   const [inspecting, setInspecting] = useState<Message | null>(null);
@@ -252,7 +236,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
     else act.mutate({ m, a });
   };
 
-  // Search in the chat and Starred only, as the website's chat header.
   const [chatQuery, setChatQuery] = useState('');
   const [chatView, setChatView] = useState<'all' | 'starred'>('all');
   const shownMessages = useMemo(() => {
@@ -263,7 +246,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
   }, [messages.data, chatQuery, chatView]);
   const filtering = chatView === 'starred' || !!chatQuery.trim();
 
-  // Change stage: anyone signed in, as on the website's Pipeline board. The Notes get "Stage changed to …" too.
   const stage = useMutation({
     mutationFn: (key: string) => changeStage(id, key, stageOrFallback(stages.byKey, key).label),
     onSuccess: (updated) => {
@@ -275,7 +257,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
     },
   });
 
-  // Stage done: the website card's tick for the current stage.
   const stageDone = !!c && (c.completedStages ?? []).includes(c.stage);
   const tick = useMutation({
     mutationFn: (done: boolean) => setStageDone(c!, done),
@@ -289,15 +270,11 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
     Promise.all([customer.refetch(), notesOpen ? messages.refetch() : null, photosOpen ? media.refetch() : null]),
   );
 
-  // Keep the newest note in view: jump to the bottom when the notes load or one is added.
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const noteCount = messages.data?.length ?? 0;
   useEffect(() => {
     if (notesOpen && noteCount) requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
   }, [notesOpen, noteCount]);
-  // Opening the keyboard in the chat shrinks the page; on a small phone (iPhone SE) the customer card then fills all
-  // of it. Scroll to the newest messages so you see what you're replying to (M7 test pass, 24/11/2026).
-  // The keyboard event comes before the page has shrunk, so the jump happens on the ScrollView's next layout.
   const keyboardJump = useRef(false);
   useEffect(() => {
     if (!notesOpen) return;
@@ -314,7 +291,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
     };
   }, [notesOpen]);
 
-  // The keyboard lifts the composer by however far this screen starts below the top of the window (the header).
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [topOffset, setTopOffset] = useState(0);
 
@@ -326,8 +302,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
         style={styles.fill}
         onLayout={() => rootRef.current?.measureInWindow((_x, y) => setTopOffset(y))}
       >
-        {/* Padding on both platforms: with edge-to-edge on (android/gradle.properties), Android's
-            adjustResize no longer shrinks the window, so the keyboard would cover the composer. */}
         <KeyboardAvoidingView style={styles.fill} behavior="padding" keyboardVerticalOffset={topOffset}>
           <ScrollView
             ref={scrollRef}
@@ -364,13 +338,11 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
                       disabled={stage.isPending}
                       style={({ pressed }) => [styles.stageButton, (pressed || stage.isPending) && styles.dim]}
                     >
-                      {/* The badge keeps itself to the top left; this wrapper lets the chevron centre beside it. */}
                       <View>
                         <StageBadge stage={stageOrFallback(stages.byKey, stage.isPending && stage.variables ? stage.variables : c.stage)} />
                       </View>
                       <ChevronDown size={16} color={colors.textSecondary} strokeWidth={1.5} />
                     </Pressable>
-                    {/* The website card's tick: this stage is done (shared with the website). */}
                     <Pressable
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: stageDone }}
@@ -393,7 +365,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
                       onPick={(key) => { if (key !== c.stage) stage.mutate(key); }}
                     />
                   </View>
-                  {/* Edit: the same form as Add customer, filled in. */}
                   <EditButton onPress={() => navigation.navigate('CustomerForm', { id })} />
                 </>
               ) : (
@@ -502,7 +473,6 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
           <MessageActions
             canEdit={!!acting && acting.senderId === user.id && acting.kind === 'chat' && !!acting.text}
             message={acting}
-            // The sender or a super admin, as the website (the server checks too).
             canDeleteForEveryone={!!acting && (acting.senderId === user.id || user.role === 'super-admin')}
             onClose={() => setActing(null)}
             onAction={onAction}

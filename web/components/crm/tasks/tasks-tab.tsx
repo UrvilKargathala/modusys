@@ -15,9 +15,6 @@ import { cn } from "@/lib/utils";
 
 export function TasksTab() {
   const currentUser = useCurrentUser();
-  // Only super-admin gets the org-wide task view; admin and staff both
-  // only see their own tasks. The API enforces this too — this flag is
-  // just the UI mirror.
   const canSeeAll = currentUser.role === "super-admin";
   const scopeOptions: { label: string; value: TaskScope }[] = [
     ...(canSeeAll ? [{ label: "All Tasks", value: "all" as TaskScope }] : []),
@@ -28,7 +25,7 @@ export function TasksTab() {
   const allTasks = useTasks();
   const users = useOrgUsers();
   const [scope, setScope] = useState<TaskScope>(canSeeAll ? "all" : "mine");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("all"); // "all" | userId — admin-only
+  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
   const [formOpen, setFormOpen] = useState(false);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
 

@@ -19,9 +19,6 @@ type GroupRow = {
   resolved: boolean;
 };
 
-// GET                    → errors grouped by fingerprint (?q= code/message/page/user, ?status=open|resolved|all)
-// GET ?fingerprint=X     → the latest 50 occurrences of one error, with stacks
-// PATCH {fingerprint, resolved} → mark an error resolved or open again
 export async function GET(req: Request) {
   const auth = await requireRole(["super-admin"]);
   if (auth.response) return auth.response;

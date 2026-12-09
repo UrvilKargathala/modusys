@@ -17,27 +17,19 @@ import { evaluateFormula } from "@/lib/quote-pricing";
 import { panelSqft, type PurchaseOrderLine } from "@shared/purchase-order";
 import type { FurnitureLineItem } from "@shared/mock/unit-type";
 
-// Purchase Order: "Import from Calculator" adds the rows of Purchase > Calculator's Other Panel table (kept in this browser,
-// or a saved ticket) as
-// Other Panel lines, made like the lines a Requirement Order gives a PO: panel name, cut width × height, thickness, qty, sq.ft and
-// raw material. Rates come from the purchase price list as for any new line. The Calculator's table is left as it is.
 export function PoImportFromCalculator({
   cabinets,
   defaults,
   nextPosition,
   onImport,
 }: {
-  // The PO's cabinets, to put the lines under one (or none: 0). space / code / unitName / type: the "+ Add cabinet" list's Space,
-  // Code, Unit Name and Cabinet Type columns (unit no, name and space also head the cabinet's column).
   cabinets: { no: number; label: string; space?: string; code?: string; unitName?: string; type?: string }[];
-  // Direct PO: the Cabinet Details card's material / finishes, as for rows added by hand.
   defaults?: Partial<PurchaseOrderLine>;
   nextPosition: number;
   onImport: (lines: PurchaseOrderLine[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [tableRows, setTableRows] = useState<FurnitureLineItem[]>([]);
-  // From: "table" (the Calculator's table on this computer) or a saved ticket's id.
   const [source, setSource] = useState("table");
   const tickets = usePanelCalcTickets();
   const rows = source === "table" ? tableRows : tickets.find((t) => t.id === source)?.rows ?? [];
@@ -50,16 +42,10 @@ export function PoImportFromCalculator({
   const usable = rows.filter((r) => size(r.widthFormula) && size(r.heightFormula));
   const totalOf = (r: FurnitureLineItem) => Math.max(1, r.qty || 1);
 
-  // Two or more cabinets: a row's qty (often the cabinets' joint qty) is split by typing how many go to each cabinet column.
-  // Columns are the cabinets picked with "+ Add cabinet" (starting with the first cabinet; × takes any one off, even the last). Every column
-  // starts at 0 (all of a row's qty in "Left") and the qty for each cabinet is typed; qty given to no column isn't imported, and giving out more than the row's qty
-  // blocks Import. One cabinet (or none): the single "Add to cabinet" choice, as before.
   const splitMode = cabinets.length > 1;
   const [split, setSplit] = useState<Record<string, number>>({});
   const [picked, setPicked] = useState<number[]>([]);
   const cols = picked.flatMap((no) => cabinets.filter((c) => c.no === no));
-  // "+ Add cabinet": the cabinets without a column yet, as Unit No | Space | Code | Unit Name | Cabinet Type, searchable on all. Tick
-  // several, then Add puts them in as columns (in Unit No order).
   const [addOpen, setAddOpen] = useState(false);
   const [addQuery, setAddQuery] = useState("");
   const [chosen, setChosen] = useState<number[]>([]);
@@ -68,10 +54,7 @@ export function PoImportFromCalculator({
     setPicked((p) => [...p, ...cabinets.filter((c) => chosen.includes(c.no)).map((c) => c.no)]);
     closeAdd();
   };
-  // A column's heading: "4. Base Unit Divider Panels With 2 Tandem Drawers", then space and code ("Kitchen-BUD2TD") on its own line.
-  // A cabinet with no unit shows its cabinet type.
   const headName = (c: (typeof cabinets)[number]) => `${c.no}. ${c.unitName?.trim() || c.type || c.label.replace(/^\d+\.\s*/, "")}`;
-  // Its last line: space and unit code, "Kitchen-BUDWS".
   const headPlace = (c: (typeof cabinets)[number]) => [c.space, c.code].filter(Boolean).join("-");
   const addable = cabinets
     .filter((c) => !picked.includes(c.no))
@@ -90,7 +73,6 @@ export function PoImportFromCalculator({
     try {
       saved = JSON.parse(window.localStorage.getItem(PANEL_CALCULATOR_ROWS_KEY) ?? "[]");
     } catch {
-      // unreadable: treated as empty
     }
     const local = Array.isArray(saved) ? saved : [];
     setTableRows(local);
@@ -259,7 +241,6 @@ export function PoImportFromCalculator({
                               aria-label={`${nameOf(components, r.componentTypeId) || "Panel"} qty for ${c.label}`}
                               value={qtyIn(i, r, c.no)}
                               onChange={(e) => setSplit((s) => ({ ...s, [`${i}:${c.no}`]: Math.max(0, Math.round(Number(e.target.value)) || 0) }))}
-                              // Double-click: this box takes what's still Left (the whole Total when nothing is given out yet).
                               onDoubleClick={() => setSplit((s) => ({ ...s, [`${i}:${c.no}`]: qtyIn(i, r, c.no) + Math.max(0, left) }))}
                               title="Double-click to fill with the qty that's left"
                               className={`h-8 text-center font-number ${left < 0 ? "border-error" : ""}`}

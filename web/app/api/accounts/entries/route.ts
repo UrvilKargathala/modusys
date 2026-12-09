@@ -8,7 +8,6 @@ import { entryNoLabel } from "@shared/accounts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Add one income, expense or transfer. The entry number comes from the database sequence, so it is never reused.
 export async function POST(req: Request) {
   const auth = await requireRole(ACCOUNTS_ROLES);
   if (auth.response) return auth.response;

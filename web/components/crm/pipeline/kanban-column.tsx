@@ -36,12 +36,6 @@ export function KanbanColumn({
         className
       )}
     >
-      {/* Header sits outside the scrollable card list below (not inside
-          it), so it stays visible the whole time you're scrolling through
-          this column's cards — only detaches once you scroll past the last
-          card and the column itself scrolls out of view. Negative margins +
-          matching padding recreate the column padding so the header bg
-          fills edge-to-edge. */}
       <div
         className={cn(
           "-mx-3 -mt-3 flex shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2",

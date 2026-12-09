@@ -22,13 +22,10 @@ export function MaterialCategoryList({ category }: { category: MaterialCategory 
   const canDelete = currentUser.role === "super-admin";
 
   const items = useMaterialItems(category.key);
-  // Purchase Order Status: the four built-in statuses are added to the list the first time it is opened.
   useEffect(() => {
     if (category.statusColour && canEdit) void materialSpecStore.seedDefaults(category.key, DEFAULT_PO_STATUSES);
   }, [category.key, category.statusColour, canEdit]);
-  // Brand + Colour Code entries keep Brand in `description` and Colour Code in `name`.
   const brandCode = !!category.brandAndCode;
-  // Brand + Colour Code and Code + Name share a layout: the `description` column first, then `name`.
   const pair = brandCode || !!category.codeAndName;
   const showSrNo = category.group === "library" || category.group === "purchase-library" || category.group === "proforma-library";
   const [search, setSearch] = useState("");
@@ -38,8 +35,6 @@ export function MaterialCategoryList({ category }: { category: MaterialCategory 
   const [deleteTarget, setDeleteTarget] = useState<MaterialItem | null>(null);
   const deleteDependencies = useMaterialDependencies(category.key, deleteTarget?.id ?? "");
 
-  // Clicking a column header sorts by it; clicking the active column flips
-  // direction.
   const toggleSort = (key: "name" | "description") =>
     setSort((s) => (s.key === key ? { key, asc: !s.asc } : { key, asc: true }));
   const sortIcon = (key: "name" | "description") =>
@@ -64,8 +59,6 @@ export function MaterialCategoryList({ category }: { category: MaterialCategory 
 
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(filtered);
 
-  // Purchase Material Library only: Internal ↔ External. One click puts the same brand + colour code in the other
-  // list; if it's already there, nothing is added.
   const otherCategory = brandCode ? materialCategories.find((c) => c.brandAndCode && c.key !== category.key) : undefined;
   const copyToOther = (i: MaterialItem) => {
     if (!otherCategory) return;
@@ -81,7 +74,6 @@ export function MaterialCategoryList({ category }: { category: MaterialCategory 
     toastStore.show(`${i.description} — ${i.name} copied to ${otherCategory.label}`, "success");
   };
 
-  // Cabinet Name has no Internal/External pair: Copy makes a second entry with the same name to edit.
   const isCabinetName = category.key === "purchase-cabinet-type" || category.key === "proforma-cabinet-type";
   const duplicate = (i: MaterialItem) => {
     materialSpecStore.createItem({ category: category.key, name: `${i.name} (copy)`, description: i.description });

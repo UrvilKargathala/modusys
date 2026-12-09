@@ -6,7 +6,6 @@ import { istMidnight } from "@shared/attendance-config";
 import { withAttendancePhotos } from "@backend/server/serialize";
 
 export async function GET(req: NextRequest) {
-  // Whole-team attendance: super admin only, same as the /attendance page.
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (me.role !== "super-admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });

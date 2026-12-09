@@ -103,37 +103,28 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
   const settings = useQuoteTemplateSettings();
   const searchParams = useSearchParams();
   const isDownload = searchParams.get("download") === "1";
-  // ?view=unit-wise: same sheet, but Material Specification + Unit Details are replaced by a per-unit price table.
   const isUnitWise = searchParams.get("view") === "unit-wise";
-  // ?view=unit-details: header + client details + the full Unit Details table (with each unit's marked-up Amount) only.
   const isUnitDetails = searchParams.get("view") === "unit-details";
-  // ?view=space-pricing / space-details: the same two layouts, but units are grouped under their Space (room) with a per-space total.
   const isSpacePricing = searchParams.get("view") === "space-pricing";
   const isSpaceDetails = searchParams.get("view") === "space-details";
-  // ?view=space-summary: Space Wise Details without the Amount column; the only money shown is the Pricing Summary.
   const isSpaceSummary = searchParams.get("view") === "space-summary";
   const [printed, setPrinted] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const sheetRef = useRef<HTMLDivElement>(null);
-  // The PDF colour saved in Templates > Colour Palette.
   useEffect(() => { applyPdfColours(); }, []);
 
-  // Customer name directly as the filename (fallback to quote number, then
-  // "quote") — sanitized since it lands in a filesystem path.
   const pdfFileName = () => {
     const base = (customer?.name || quote?.quoteNumber || "quote").replace(/[\\/:*?"<>|]/g, "").trim() || "quote";
     return isUnitWise ? `${base} - Unit Wise` : isUnitDetails ? `${base} - Unit Wise Details` : isSpacePricing ? `${base} - Space Wise Pricing` : isSpaceDetails ? `${base} - Space Wise Details` : isSpaceSummary ? `${base} - Space Details Summary` : base;
   };
 
-  // Most browsers suggest document.title as the Save-as-PDF filename.
   const printWithFilename = () => {
     const origTitle = document.title;
     document.title = pdfFileName();
     const restoreTitle = () => { document.title = origTitle; };
     window.addEventListener("afterprint", restoreTitle, { once: true });
     window.print();
-    // Safety net in case `afterprint` doesn't fire (some browsers/print flows).
     setTimeout(restoreTitle, 2000);
   };
 
@@ -141,11 +132,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
     if (downloading || !sheetRef.current) return;
     const fileName = pdfFileName();
 
-    // Desktop: use the browser's own print engine (Save as PDF from the
-    // print dialog). It honors the `break-inside: avoid` print CSS rules,
-    // paginates cleanly with no whitespace at the bottom of pages, and
-    // never slices row text mid-sentence. Mobile Safari/PWA can't reliably
-    // trigger Save-as-PDF from print, so mobile falls back to jsPDF below.
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     if (!isMobile) {
       printWithFilename();
@@ -165,8 +151,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
       el.style.maxWidth = "960px";
       el.style.overflow = "visible";
 
-      // Measure row boundaries on the actual cloned DOM html2canvas will
-      // rasterize, so cut points and rendered pixels stay in sync.
       let protectedRects: { top: number; bottom: number }[] = [];
       const canvas = await html2canvas(el, {
         scale: 1.5,
@@ -285,8 +269,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
     quote.installationFreightCost
   );
   const { branding, layout, banking, signature, notes, terms, paymentTerms } = settings;
-  // External Finish prints the Shutter Finish Description: the Description of the price row (Variant ID) matching the four
-  // shutter finish materials. Without one, the External Colour's description as before.
   const shutterVariantDescription = furnitureItems.find(
     (i) =>
       !i.deleted &&
@@ -333,11 +315,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
     };
   }
 
-  // Numbering: one row group per UNIT, indexed "1", "2", … regardless of how
-  // many cabinets the unit contains. Every cabinet's carcass summary is
-  // listed under the same unit header, followed by all its finishes/panels/
-  // hardware — so a unit with two carcasses shows the 2nd carcass row
-  // immediately below the 1st, without a separate "1.2" sub-header.
   const isSecondary = (levelTypeId?: string) => levelTypeId === secondaryLevelTypeId;
   const cabinetGroups = quote.units.map((unit, unitIdx) => {
     const index = String(unitIdx + 1);
@@ -349,10 +326,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
     const spaceName = spaces.find((s) => s.id === unit.spaceId)?.name;
     const baseLabel = unitType?.name ?? firstCabinetType?.name ?? "Unit";
     const label = spaceName ? `${baseLabel} (${spaceName})` : baseLabel;
-    // The SET header row is the Unit's own envelope dimensions — not the
-    // first cabinet's carcass, which can be independently overridden (e.g.
-    // a bed built from two 915mm cabinet halves inside an 1880mm unit) and
-    // was hiding the unit's real W/D/H from the printed quote entirely.
     const headerRow: DetailRow = {
       brand: firstCabinetType ? nameOf(brands, firstCabinetType.brandId) : "—",
       product: label,
@@ -364,11 +337,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
       unit: "SET",
       highlight: true,
     };
-    // Render order: ALL carcass rows first (grouped, so a second cabinet's
-    // carcass sits right below the first's), then external finishes, then
-    // panels, then hardware — all combined across cabinets. Matches how the
-    // team reads a quote top-to-bottom by material category.
-    // A cabinet with no Cabinet Type has nothing to say (Brand, Product and Description all blank): no row.
     const carcassRows: DetailRow[] = unit.cabinets.flatMap((cabinet) => {
       const cabinetType = cabinetTypes.find((c) => c.id === cabinet.cabinetTypeId);
       if (!cabinetType) return [];
@@ -397,7 +365,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
     return { index, headerRow, rows, cost: unitTotal(unit, furnitureItems, hardwareItems), qty: Math.max(1, unit.qty || 1), spaceName: spaceName ?? "", unitLabel: baseLabel };
   });
 
-  // Units grouped under their Space, in order of first appearance; units with no Space go last.
   const spaceGroups = (() => {
     const bySpace = new Map<string, typeof cabinetGroups>();
     for (const g of cabinetGroups) bySpace.set(g.spaceName, [...(bySpace.get(g.spaceName) ?? []), g]);
@@ -407,8 +374,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
   })();
 
   return (
-    // data-pdf-ready: the server-side PDF route (Puppeteer) waits on this so
-    // it never captures the page before the client stores have hydrated.
     <div data-pdf-ready="true" className="flex min-h-screen flex-col items-center gap-4 overflow-x-hidden bg-grey-100 p-6 print:bg-white print:p-0">
       <button
         type="button"
@@ -495,7 +460,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
                 </tr>
               ) : (
                 cabinetGroups.map((group) => {
-                  // Same markup the quote total uses, so the Amount column sums to the Total below.
                   const amount = group.cost * quote.markupMultiplier;
                   return (
                     <tr key={group.index} className="pdf-cream pdf-border break-inside-avoid-page border-t">
@@ -780,7 +744,6 @@ export default function QuotePdfPage({ params }: { params: Promise<{ id: string 
           </div>
         </div>
 
-        {/* Pricing Summary is on every view; Finish Options only on the full quote. */}
         {!isUnitWise && !isSpacePricing && !isUnitDetails && !isSpaceDetails && !isSpaceSummary && quote.finishOptions.length > 0 && (
           <>
             <SectionLabel>Finish Options</SectionLabel>

@@ -25,14 +25,12 @@ export function PurchaseFurniturePriceTable() {
   const canDelete = currentUser.role === "super-admin";
 
   const items = usePurchaseFurniturePriceItems();
-  // Names are read live from the stores so renames show up without a reload.
   const thicknesses = useMaterialItems("thickness");
   const rawMaterialTypes = useMaterialItems("raw-material-type");
   const internals = useMaterialItems("purchase-internal");
   const vendors = useVendors();
   const externals = useMaterialItems("purchase-internal");
   const nameOf = (list: { id: string; name: string }[], id: string) => list.find((m) => m.id === id)?.name ?? "—";
-  // "Brand — Colour code" for the purchase finishes.
   const brandCodeOf = (list: { id: string; name: string; description: string }[], id: string) => {
     const m = list.find((x) => x.id === id);
     return m ? `${m.description} — ${m.name}` : "—";

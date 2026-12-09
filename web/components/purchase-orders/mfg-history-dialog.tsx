@@ -8,9 +8,6 @@ import { MFG_STEPS, type MfgStep, type PurchaseOrder } from "@shared/purchase-or
 import { cutListHeaders, cutListRows } from "@/lib/purchase-order-export";
 import { cn } from "@/lib/utils";
 
-// A Proforma Invoice / Work Order's component pieces as the Packing, Manufacturing and Work Order pages list them: one row per cut list
-// row (key = Sr|Description|WxH, #n for a repeat), in Sr order, loose rows (Sr 0.x) last. withEdits: the Work Order's Cut List edits
-// replace the row's values (Work Order and Manufacturing).
 export function componentRows(po: PurchaseOrder, withEdits: boolean) {
   const seen = new Map<string, number>();
   const headers = cutListHeaders(po, true);
@@ -38,21 +35,17 @@ export function componentRows(po: PurchaseOrder, withEdits: boolean) {
   });
 }
 
-// "1.1 Divider Panel #1": a piece as the history names it.
 export function pieceLabelOf(po: PurchaseOrder, rows: ReturnType<typeof componentRows>, key: string, k: number) {
   const r = rows.find((x) => x.key === key);
   return r ? `${r.cells[0]} ${r.cells[cutListHeaders(po, true).indexOf("Description")] ?? ""} #${k + 1}`.replace(/\s+/g, " ").trim() : key;
 }
 
-// Manufacturing History of one Work Order (po = its view): Timeline (newest first, by day) and By Piece (the date each piece passed each
-// step). Opened from the Manufacturing page and from the Manufacturing list's actions; shows what is saved.
 export function MfgHistoryDialog({ po, title, open, onOpenChange }: { po: PurchaseOrder; title?: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [histTab, setHistTab] = useState<"timeline" | "pieces">("timeline");
   const [histStep, setHistStep] = useState<"" | MfgStep>("");
   const rows = open ? componentRows(po, true) : [];
   const qtyOf = (cells: (string | number)[]) => Math.max(0, Number(cells[8]) || 0);
   const pieceLabel = (key: string, k: number) => pieceLabelOf(po, rows, key, k);
-  // By Piece: when a piece passed a step. The date given at Confirm, else the day its tick was saved, else the step's End date.
   const hist = po.material.mfgHistory ?? [];
   const lastTick = (key: string, k: number, step: MfgStep) => [...hist].reverse().find((h) => h.step === step && h.action === "tick" && h.pieces.some((p) => p.key === key && p.k === k));
   const isTicked = (key: string, k: number, step: MfgStep) => !!po.material.manufacturing?.[key]?.pieces?.[k]?.steps?.[step];
@@ -61,7 +54,6 @@ export function MfgHistoryDialog({ po, title, open, onOpenChange }: { po: Purcha
     const h = lastTick(key, k, step);
     return po.material.manufacturing?.[key]?.pieces?.[k]?.dates?.[step] ?? (h ? new Date(h.at).toLocaleDateString("en-CA") : po.material.stepDates?.[step]?.end);
   };
-  // By Piece filters: a process, then one of the dates it was done on; only those pieces are listed.
   const [pieceStep, setPieceStep] = useState<"" | MfgStep>("");
   const [pieceDate, setPieceDate] = useState("");
   const allPieces = rows.flatMap((r) => Array.from({ length: qtyOf(r.cells) }, (_, k) => ({ key: r.key, k })));
@@ -106,7 +98,6 @@ export function MfgHistoryDialog({ po, title, open, onOpenChange }: { po: Purcha
             const list = [...(po.material.mfgHistory ?? [])].reverse().filter((h) => !histStep || h.step === histStep);
             if (list.length === 0) return <p className="py-6 text-center text-sm font-body text-grey-400">No history yet. It starts with the next Save on this page.</p>;
             const days = new Map<string, typeof list>();
-            // By the local day (an evening tick in India is still that day, not the next one in UTC).
             const dayOf = (at: string) => new Date(at).toLocaleDateString("en-CA");
             for (const h of list) days.set(dayOf(h.at), [...(days.get(dayOf(h.at)) ?? []), h]);
             return (
@@ -161,7 +152,6 @@ export function MfgHistoryDialog({ po, title, open, onOpenChange }: { po: Purcha
                               {!ticked ? (
                                 <span className="text-grey-300">—</span>
                               ) : (
-                                // The tick, with its date under it.
                                 <span className="flex flex-col items-center leading-tight">
                                   <span className="text-success">✓</span>
                                   {day && <span className="text-[10px] text-grey-700">{formatPoDate(day)}</span>}

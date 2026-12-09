@@ -2,10 +2,6 @@ import { UserPlus, Clock3, CheckCircle2, AtSign, CalendarDays, CalendarX2, Alert
 import type { NotificationType } from "@/lib/store/notifications-store";
 import type { VirtualNotification } from "@/lib/notifications-feed";
 
-// Single source of truth for how each notification type looks and whether it
-// needs the viewer to actually do something (vs. just FYI) — shared by the
-// navbar bell dropdown and the dashboard notifications panel so they never
-// drift out of sync again.
 export const notificationStyle: Record<
   NotificationType,
   { icon: typeof UserPlus; iconClass: string; bgClass: string; actionNeeded: boolean }

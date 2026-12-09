@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 import { mockCabinetTypes, type CabinetType } from "@shared/mock/cabinet-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-// Backed by the shared DB via /api/cabinet-types (bulk-PUT persistence).
 let items: CabinetType[] = mockCabinetTypes;
 let hydrated = false;
 const listeners = new Set<() => void>();
@@ -76,9 +75,6 @@ export const cabinetTypeStore = {
     persist();
     emit();
   },
-  // Clones name, short code (deduped with a numeric suffix), and every
-  // component (with fresh ids — components carry their own id for
-  // drag-reorder/React keys, so a shallow copy would collide across rows).
   duplicateCabinetType(id: string) {
     ensureHydrated();
     const source = items.find((i) => i.id === id);

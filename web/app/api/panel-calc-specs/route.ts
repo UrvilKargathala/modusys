@@ -33,9 +33,6 @@ export async function GET() {
   })));
 }
 
-// requireUser (not requireRole) — mirrors Material Library: the calculator's
-// inline "+ Add spec" escape hatch is reachable by any signed-in user.
-// Bulk id-preserving replace (last-write-wins). Body: PanelCalcSpec[].
 export async function PUT(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

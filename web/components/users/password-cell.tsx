@@ -4,8 +4,6 @@ import { useState } from "react";
 import { Eye, EyeOff, Copy, Loader2 } from "lucide-react";
 import { toastStore } from "@/lib/store/toast-store";
 
-// Super-admin only. Fetches the password on demand (each reveal is audited
-// server-side) and hides it again on the second click.
 export function PasswordCell({ userId }: { userId: string }) {
   const [state, setState] = useState<"hidden" | "loading" | "shown">("hidden");
   const [password, setPassword] = useState<string | null>(null);

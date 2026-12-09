@@ -10,9 +10,6 @@ import {
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
 
-// Two flat arrays backed by the shared DB via /api/pricing/furniture and
-// /api/pricing/hardware (bulk-PUT persistence). Every mutation still funnels
-// through persist(), which now debounce-PUTs both collections.
 let furnitureItems: FurniturePriceItem[] = mockFurniturePriceItems;
 let hardwareItems: HardwarePriceItem[] = mockHardwarePriceItems;
 let hydrated = false;
@@ -21,8 +18,6 @@ const listeners = new Set<() => void>();
 
 const putFurniture = makeDebouncedPut("/api/pricing/furniture");
 const putHardware = makeDebouncedPut("/api/pricing/hardware");
-// A collection is only saved after it has been loaded from the server once. Otherwise a tab that failed to load (and shows the
-// sample rows) would overwrite the real prices with them on its next edit.
 let furnitureLoaded = false;
 let hardwareLoaded = false;
 function persist() {
@@ -82,8 +77,6 @@ export const pricingListStore = {
     return mockHardwarePriceItems;
   },
 
-  // Duplicate-combination guard — returns the existing row if this exact
-  // Thickness+Type+Internal+External combo is already priced, else null.
   findDuplicateFurniture(input: NewFurniturePriceInput, excludeId?: string): FurniturePriceItem | null {
     ensureHydrated();
     return (
@@ -98,7 +91,6 @@ export const pricingListStore = {
       ) ?? null
     );
   },
-  // Uppercase Variant IDs held by live rows, optionally ignoring one row (its own).
   takenVariantIds(excludeId?: string): Set<string> {
     ensureHydrated();
     return new Set(
@@ -110,7 +102,6 @@ export const pricingListStore = {
   },
   createFurnitureItem(input: NewFurniturePriceInput) {
     ensureHydrated();
-    // Duplicate/import paths can hand in an ID that's already used — suffix it (-2, -3…) instead of failing.
     const variantId = makeUniqueVariantId(input.variantId, pricingListStore.takenVariantIds());
     const created: FurniturePriceItem = { ...input, variantId, id: `fpl-new-${Date.now()}-${++idCounter}`, createdAt: new Date().toISOString() };
     furnitureItems = [...furnitureItems, created];
@@ -172,8 +163,6 @@ export const pricingListStore = {
     persist();
     emit();
   },
-  // Bulk actions — pricing revisions at 200+ SKU catalog scale need this,
-  // not just one-row-at-a-time editing.
   bulkSetCategory(ids: string[], categoryId: string) {
     ensureHydrated();
     const idSet = new Set(ids);

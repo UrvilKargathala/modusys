@@ -13,9 +13,6 @@ import { fullName } from "@shared/mock/architects";
 import { toastStore } from "@/lib/store/toast-store";
 import type { Customer } from "@shared/mock/pipeline";
 
-// Profile-field keys (used by the editor UI) → the real Customer column
-// they persist to. "area"/"phone" are legacy overlay names kept for the
-// EditableField labels; everything else already matches 1:1.
 const FIELD_MAP = {
   area: "address",
   city: "city",

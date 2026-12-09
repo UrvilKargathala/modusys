@@ -1,4 +1,3 @@
-// Shared building blocks. Screens use these instead of their own markup.
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, type TextInputProps, View, type DimensionValue, type ViewStyle } from 'react-native';
 import { Text } from './Text';
@@ -14,11 +13,9 @@ import { Glass, GlassBackdrop } from './glass';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { attendanceConfig, isAttendanceKey, isLeaveStatusKey, leaveStatusConfig, statusConfig, isStatusKey } from '../lib/status';
 
-/** Room a scrolling screen leaves at the bottom so the docked tab bar never covers its last row. */
 export function useTabBarSpace(): number {
   const insideTabs = useContext(BottomTabBarHeightContext) !== undefined;
   const insets = useSafeAreaInsets();
-  // Pushed screens draw under the system bar too (Android's button bar, the iPhone home indicator), so clear it as well.
   return insideTabs ? tabBar.height + tabBar.gap + insets.bottom + space.lg : space.xl + insets.bottom;
 }
 
@@ -26,7 +23,6 @@ export function Screen({ children, scroll = true, edges, refreshing, onRefresh }
   children: React.ReactNode;
   scroll?: boolean;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
-  /** Pull to refresh (scrolling screens only). */
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
@@ -56,15 +52,10 @@ export function Screen({ children, scroll = true, edges, refreshing, onRefresh }
   );
 }
 
-/**
- * Large screen title; `right` holds round icon buttons such as search and the notifications bell. `fit` keeps a long
- * title (the greeting) to two lines on narrow phones by shrinking it a little.
- */
 export function Title({ children, sub, right, fit }: { children: React.ReactNode; sub?: string; right?: React.ReactNode; fit?: boolean }) {
   return (
     <View style={styles.titleRow}>
       <View style={styles.titleBlock}>
-        {/* Titles are already large: they grow less with the phone's text size (the "fit" shrink breaks above ~1.2×). */}
         <Text style={type.title} accessibilityRole="header" maxFontSizeMultiplier={1.2} {...(fit ? { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } : {})}>
           {children}
         </Text>
@@ -75,7 +66,6 @@ export function Title({ children, sub, right, fit }: { children: React.ReactNode
   );
 }
 
-/** Round 44pt icon button; `dot` shows an unread marker. */
 export function IconButton({ icon: Icon, label, onPress, dot }: {
   icon: LucideIcon;
   label: string;
@@ -98,7 +88,6 @@ export function IconButton({ icon: Icon, label, onPress, dot }: {
   );
 }
 
-/** Section title with an optional "View all" style link on the right. */
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionHeader}>
@@ -112,7 +101,6 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-/** Pill chips in a row that scrolls sideways: period filters (Today · Week · Month) and status filters. */
 export function Chips<K extends string>({ options, value, onChange }: {
   options: { key: K; label: string; count?: number }[];
   value: K;
@@ -141,7 +129,6 @@ export function Chips<K extends string>({ options, value, onChange }: {
   );
 }
 
-/** Small circular progress ring with the percentage inside. */
 export function ProgressRing({ percent, size = 36 }: { percent: number; size?: number }) {
   const stroke = 3;
   const r = (size - stroke) / 2;
@@ -170,15 +157,12 @@ export function ProgressRing({ percent, size = 36 }: { percent: number; size?: n
   );
 }
 
-/** KPI tile: label, big number, optional trend chip and ring. Put tiles inside <KpiGrid>. */
 export function KpiTile({ label, value, trend, highlighted, ring, tone }: {
   label: string;
   value: string;
-  /** e.g. { text: '+12%', up: true } */
   trend?: { text: string; up: boolean };
   highlighted?: boolean;
   ring?: number;
-  /** 'alert' colours the value red (e.g. overdue tasks above 0). */
   tone?: 'alert';
 }) {
   const TrendIcon = trend?.up ? ArrowUpRight : ArrowDownRight;
@@ -208,7 +192,6 @@ export function KpiGrid({ children }: { children: React.ReactNode }) {
   return <View style={styles.kpiGrid}>{children}</View>;
 }
 
-/** Initials in a tinted circle (no photos of people). */
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   const initials = name
     .split(/\s+/)
@@ -223,11 +206,9 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   );
 }
 
-/** A list row: avatar (or nothing), title + one secondary line, something on the right. */
 export function ListRow({ title, subtitle, avatar, right, onPress, chevron }: {
   title: string;
   subtitle?: string;
-  /** Name for the initials avatar; leave out for no avatar. */
   avatar?: string;
   right?: React.ReactNode;
   onPress?: () => void;
@@ -253,7 +234,6 @@ export function ListRow({ title, subtitle, avatar, right, onPress, chevron }: {
   );
 }
 
-/** Search box with a magnifier and a clear (✕) button. */
 export function SearchField({ value, onChangeText, placeholder, autoFocus }: {
   value: string;
   onChangeText: (text: string) => void;
@@ -286,7 +266,6 @@ export function SearchField({ value, onChangeText, placeholder, autoFocus }: {
   );
 }
 
-/** Equal-width tabs in a grey track (Overview · Notes · Photos). */
 export function Segmented<K extends string>({ options, value, onChange }: {
   options: { key: K; label: string }[];
   value: K;
@@ -312,8 +291,6 @@ export function Segmented<K extends string>({ options, value, onChange }: {
   );
 }
 
-/** "Label   value" on one line; nothing when the value is empty, unless `empty` gives a stand-in. */
-/** A label and its value; with `onPress` (e.g. tap a mobile number to call) the value is a link. */
 export function InfoRow({ label, value, empty, onPress }: { label: string; value: string | null | undefined; empty?: string; onPress?: () => void }) {
   const text = value?.trim() ? value : empty;
   if (!text) return null;
@@ -333,7 +310,6 @@ export function InfoRow({ label, value, empty, onPress }: { label: string; value
   );
 }
 
-/** CRM stage pill in the stage's own colour (lib/stages.ts). */
 export function StageBadge({ stage }: { stage: Stage }) {
   return (
     <View style={[styles.badge, { backgroundColor: stage.bg }]}>
@@ -342,18 +318,15 @@ export function StageBadge({ stage }: { stage: Stage }) {
   );
 }
 
-/** Bottom sheet (white-grey, 24pt top corners, grab handle). Tap outside or Back to close. */
 export function Sheet({ visible, onClose, onDismiss, children }: {
   visible: boolean;
   onClose: () => void;
-  /** iOS only: runs once the sheet has fully slid away (e.g. to open the photo picker next). */
   onDismiss?: () => void;
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} onDismiss={onDismiss}>
-      {/* A sheet with a form in it (e.g. quick-add architect) rises above the keyboard; others are unaffected. */}
       <KeyboardAvoidingView style={styles.backdrop} behavior="padding">
         <Pressable style={styles.fill} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} />
         <Glass style={[styles.sheet, { paddingBottom: insets.bottom }]}>
@@ -365,7 +338,6 @@ export function Sheet({ visible, onClose, onDismiss, children }: {
   );
 }
 
-/** Grey placeholder block for loading states. */
 export function Skeleton({ width = '100%', height = 14, round }: { width?: DimensionValue; height?: number; round?: boolean }) {
   const opacity = useRef(new Animated.Value(0.5)).current;
   useEffect(() => {
@@ -387,7 +359,6 @@ export function Skeleton({ width = '100%', height = 14, round }: { width?: Dimen
   );
 }
 
-/** Loading placeholder shaped like a ListRow. */
 export function SkeletonRow() {
   return (
     <View style={styles.listRow}>
@@ -412,7 +383,6 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
   disabled?: boolean;
 }) {
   const off = disabled || loading;
-  // On the signed-out screens (inside AuthLayout) buttons are full pills.
   const pill = useContext(AuthStyle);
   const filled = variant === 'primary' || variant === 'dark' || variant === 'danger';
   return (
@@ -444,8 +414,6 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
   );
 }
 
-// A box for numbers (amounts, mobile, hours, times) types in Manrope, like every number on the website. A text box can
-// only have one font, so mixed boxes (email, address) keep the text font.
 const NUMBER_KEYBOARDS = new Set(['number-pad', 'decimal-pad', 'numeric', 'phone-pad', 'numbers-and-punctuation']);
 
 export type TextFieldHandle = React.ComponentRef<typeof TextInput>;
@@ -453,16 +421,13 @@ export type TextFieldHandle = React.ComponentRef<typeof TextInput>;
 type TextFieldProps = TextInputProps & {
   label: string;
   error?: string;
-  /** Something inside the box on the right, e.g. the show/hide eye. */
   trailing?: React.ReactNode;
-  /** An icon inside the box on the left (Mail, Lock…). */
   icon?: LucideIcon;
 };
 
 export const TextField = React.forwardRef<TextFieldHandle, TextFieldProps>(
   function TextFieldInner({ label, error, style, trailing, icon: Icon, onFocus, onBlur, ...props }, ref) {
     const [focused, setFocused] = useState(false);
-    // Inside the signed-out layout: keep this field above the keyboard when it gets focus.
     const reveal = useContext(RevealFocusedField);
     const pill = useContext(AuthStyle);
     return (
@@ -495,7 +460,6 @@ export const TextField = React.forwardRef<TextFieldHandle, TextFieldProps>(
   },
 );
 
-/** Password box with a show/hide eye. */
 export const PasswordField = React.forwardRef<TextFieldHandle, Omit<TextFieldProps, 'secureTextEntry' | 'trailing'>>(
   function PasswordFieldInner(props, ref) {
     const [shown, setShown] = useState(false);
@@ -531,7 +495,6 @@ export function Notice({ text, tone = 'error' }: { text: string; tone?: 'error' 
   );
 }
 
-/** Quote/order statuses and attendance day states, from the one map in lib/status.ts. */
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const base = isStatusKey(status)
     ? statusConfig[status]

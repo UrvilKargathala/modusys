@@ -8,7 +8,6 @@ export const dynamic = "force-dynamic";
 
 const isFinalized = (employeeId: string, period: string) => prisma.payrollPeriod.findUnique({ where: { employeeId_period: { employeeId, period } }, select: { id: true } });
 
-// A salary addition or deduction for one employee and month. A finalized month is locked until it is reopened.
 export async function POST(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -11,7 +11,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             <span className="text-sm font-body text-grey-400">Modular Business Platform</span>
           </div>
 
-          {/* No Sign Up: accounts are created by the Super Admin (Users > Invite). */}
           <div className="mt-2">{children}</div>
         </div>
       </div>

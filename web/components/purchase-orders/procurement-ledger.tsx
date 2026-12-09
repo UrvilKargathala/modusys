@@ -11,8 +11,6 @@ const SECTIONS = [["board", "Boards"], ["band", "Edge Band"], ["hardware", "Hard
 const blank = (): ProcReceipt => ({ id: `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, billNo: "", billDate: "", qty: 0, amount: 0, vendor: "", remark: "" });
 const q = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
-// A Work Order's procurement ledger (made by Send to Procurement): per item its Req Qty, Stock Qty, the bills it arrived on (an item can
-// arrive in parts: + adds a bill line) and the Balance still to come. Edited here and saved with Save.
 export function ProcurementLedger({ items, onSave }: { items: ProcItem[]; onSave: (items: ProcItem[]) => Promise<void> }) {
   const [draft, setDraft] = useState(items);
   const [dirty, setDirty] = useState(false);
@@ -20,16 +18,13 @@ export function ProcurementLedger({ items, onSave }: { items: ProcItem[]; onSave
   const vendors = useAllVendors();
   const edit = (key: string, f: (i: ProcItem) => ProcItem) => { setDraft((d) => d.map((i) => (i.key === key ? f(i) : i))); setDirty(true); };
   const editReceipt = (key: string, id: string, patch: Partial<ProcReceipt>) =>
-    // An item with no bill yet shows one empty line; typing in it makes it a bill.
     edit(key, (i) => ({ ...i, receipts: i.receipts.some((r) => r.id === id) ? i.receipts.map((r) => (r.id === id ? { ...r, ...patch } : r)) : [{ ...blank(), id, ...patch }] }));
   const save = async () => {
     setBusy(true);
     try {
-      // Bill lines left empty are not kept.
       await onSave(draft.map((i) => ({ ...i, receipts: i.receipts.filter((r) => r.billNo || r.billDate || r.qty || r.amount || r.vendor || r.remark) })));
       setDirty(false);
     } catch {
-      // The error toast is shown by onSave; the edits stay to try again.
     } finally {
       setBusy(false);
     }

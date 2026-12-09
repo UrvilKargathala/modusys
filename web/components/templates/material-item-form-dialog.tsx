@@ -36,7 +36,6 @@ export function MaterialItemFormDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   category: MaterialCategory;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   item?: MaterialItem;
   onSubmit: (values: ItemFormValues) => void;
 }) {
@@ -55,7 +54,6 @@ export function MaterialItemFormDialog({
     defaultValues: { name: "", description: "" },
   });
 
-  // Finish Rules: Where to Use and the Internal / External brand & colour this raw material gets there (saved together in `description`).
   const lib = category.key.startsWith("proforma") ? "proforma" : "purchase";
   const rawItems = useMaterialItems("raw-material-type");
   const internals = useMaterialItems(`${lib}-internal` as MaterialCategoryKey);
@@ -90,8 +88,6 @@ export function MaterialItemFormDialog({
       return;
     }
     if (brandCode) {
-      // Brand is required here, and the same Colour Code may exist under another brand —
-      // so uniqueness is the Brand + Colour Code pair.
       if (!values.description.trim()) {
         setError("description", { message: "Brand is required" });
         return;

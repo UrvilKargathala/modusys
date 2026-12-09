@@ -21,13 +21,11 @@ const RO_HEADS: Record<string, string> = {
 };
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB") : "—");
 
-// Requirement Orders (procurement copies of quotes): made when a quote goes In Purchase, edited here without touching the sold quote.
 export default function ProcurementPage() {
   const rows = useProcurementQuotes();
   const quotes = useQuotes();
   const customers = useCustomers();
   const [search, setSearch] = useState("");
-  // Status: how much of each order is on a Purchase Order (Send to PO), with the All / Pending / Part Complete / Full Complete filter.
   const orders = usePurchaseOrders();
   const ctx = useBuildCtx();
   const [statusFilter, setStatusFilter] = useState<RequirementStatus | "all">("all");
@@ -44,7 +42,6 @@ export default function ProcurementPage() {
   }, [rows, quotes, customers, search, orders, ctx]);
   const list = useMemo(() => all.filter((x) => statusFilter === "all" || x.progress.status === statusFilter), [all, statusFilter]);
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(list);
-  // Drag a heading to move its column (kept in this browser).
   const roCols = useColumnOrder("ro-columns", Object.keys(RO_HEADS));
 
   return (

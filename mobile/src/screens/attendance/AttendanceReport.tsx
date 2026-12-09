@@ -1,6 +1,3 @@
-// Attendance reports (M6c super admin, M6e everyone: staff and admin see only their own row): the website's Attendance > Reports page. This week / This month / Last month or a
-// From / To range, department and employee filters; the eight totals; one card per employee (days present out of working
-// days, full / half days, hours, late, early exits, leave, absent). Numbers come from backend/server/attendance-report.ts.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -69,7 +66,6 @@ function EmployeeCard({ r }: { r: ReportRow }) {
   );
 }
 
-/** `own`: staff and admin, who (as on the website) see only their own row, so the department and employee filters are left out. */
 export function AttendanceReport({ header, own }: { header: React.ReactNode; own?: boolean }) {
   const today = istToday();
   const [preset, setPreset] = useState<Preset>('month');

@@ -19,9 +19,6 @@ export async function GET() {
   })));
 }
 
-// requireUser (not requireRole) — reachable from the quote builder's inline
-// "Add this combination to Furniture Price List" escape hatch for any
-// signed-in user, same reasoning as material-items.
 export async function PUT(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -39,8 +36,6 @@ export async function PUT(req: Request) {
     deleted: Boolean(r.deleted), createdAt: toDate(r.createdAt),
   }));
 
-  // Live rows: a filled Variant ID must be valid and unique. Blank is tolerated
-  // here so legacy rows never block a save; the UI entry points require it.
   const seen = new Set<string>();
   for (const r of mapped) {
     if (r.deleted || !r.variantId) continue;

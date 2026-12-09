@@ -4,7 +4,6 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react"
 import { useToasts, toastStore, type Toast } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 
-// One look per kind: a white card with a coloured edge, icon and heading, so a toast is easy to notice and tell apart.
 const KIND: Record<Toast["variant"], { title: string; Icon: typeof Info; edge: string; icon: string; bar: string }> = {
   success: { title: "Success", Icon: CheckCircle2, edge: "border-l-success", icon: "bg-success-transparent text-success", bar: "bg-success" },
   error: { title: "Error", Icon: AlertCircle, edge: "border-l-error", icon: "bg-error-transparent text-error", bar: "bg-error" },

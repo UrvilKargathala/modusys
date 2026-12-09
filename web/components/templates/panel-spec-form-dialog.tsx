@@ -23,15 +23,6 @@ import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-s
 import { toastStore } from "@/lib/store/toast-store";
 import type { PanelCalcSpec } from "@shared/mock/panel-calc-spec";
 
-// Panel fields are formulas (e.g. "W-10", "H-24") evaluated against this
-// spec's own Length(L)/Height(H) plus a Width(W) supplied at calculation
-// time by the Panel Calculator — width isn't stored on the spec since the
-// same formulas apply at any width. User-facing letter for length is L, but
-// evaluateFormula's own allow-list (lib/quote-pricing.ts) is W/D/H — L is
-// translated to D right before evaluation (see toEvalFormula below), never
-// stored translated. Label comes from Material Library's Furniture Component list
-// (Bottom Panel, Back Panel, Shutter, etc.) — one merged list of rows
-// instead of separate sections per type.
 const formulaPattern = /^[\d\s+\-*/().WLHwlh]+$/;
 const panelSchema = z.object({
   id: z.string(),
@@ -43,10 +34,8 @@ const panelSchema = z.object({
 });
 
 const specSchema = z.object({
-  // Brand isn't asked for here: a new spec is saved without one (""), an older spec keeps its own.
   brand: z.string(),
   product: z.string().min(1, "Product is required"),
-  // Length, Height and Description aren't asked for: a new spec is saved without them (0 / ""), an older spec keeps its own.
   length: z.number().int().nonnegative("Enter a valid length"),
   height: z.number().int().nonnegative("Enter a valid height"),
   description: z.string(),
@@ -55,7 +44,6 @@ const specSchema = z.object({
 
 type SpecFormValues = z.infer<typeof specSchema>;
 
-// Panels table: No., Panel, Width formula, Height formula, Thickness, Qty, remove.
 const PANEL_COLUMNS = "28px minmax(160px,1.6fr) minmax(90px,1fr) minmax(90px,1fr) 72px 56px 28px";
 
 const newPanel = (label: string): SpecFormValues["panels"][number] => ({
@@ -81,9 +69,7 @@ export function PanelSpecFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled.
   spec?: PanelCalcSpec;
-  // Add mode only: start from this spec's panels (Copy in the Panel Specs table); the product is left for the user to pick.
   copyFrom?: PanelCalcSpec;
   onSubmit: (values: SpecFormValues) => void;
 }) {
@@ -107,12 +93,9 @@ export function PanelSpecFormDialog({
   const [panelsOpen, setPanelsOpen] = useState(true);
 
   const allSpecs = usePanelCalcSpecs();
-  // Product has its own saved list (Material Library "panel-product", not shown in Material Spec): a product added here
-  // stays listed, and can be renamed or deleted from the dropdown.
   const productItems = useMaterialItems("panel-product");
   const productOptions = useMemo(() => productItems.map((p) => p.name).sort((a, b) => a.localeCompare(b)), [productItems]);
 
-  // Products already on saved specs join the list (once: a name deleted from the list isn't brought back).
   useEffect(() => {
     if (!open) return;
     const used = [...new Set(allSpecs.map((s) => s.product.trim()).filter(Boolean))];
@@ -125,7 +108,6 @@ export function PanelSpecFormDialog({
     }
     onChange(name);
   };
-  // Renaming also renames it on every spec that uses it, so specs and the list stay in step.
   const renameProduct = (from: string, to: string) => {
     const item = productItems.find((p) => p.name === from);
     if (!item) return;
@@ -134,7 +116,6 @@ export function PanelSpecFormDialog({
     if (getValues("product") === from) setValue("product", to, { shouldValidate: true });
     toastStore.show(`Renamed "${from}" to "${to}"`, "success");
   };
-  // Copy: a new product "<name> (copy)" (numbered if that's taken), opened for renaming by the dropdown.
   const copyProduct = (name: string) => {
     const taken = new Set(productItems.map((p) => p.name.toLowerCase()));
     let copy = `${name} (copy)`;
@@ -142,7 +123,6 @@ export function PanelSpecFormDialog({
     materialSpecStore.createItem({ category: "panel-product", name: copy, description: "" });
     return copy;
   };
-  // A product a spec still uses can't be deleted (that spec would point at a name no longer in the list).
   const deleteProduct = (name: string) => {
     const usedBy = allSpecs.filter((s) => s.product === name).length;
     if (usedBy) {
@@ -155,8 +135,6 @@ export function PanelSpecFormDialog({
     if (getValues("product") === name) setValue("product", "", { shouldValidate: true });
     toastStore.show(`Deleted "${name}"`, "success", { action: { label: "Undo", onClick: () => materialSpecStore.restoreItem(item.id) } });
   };
-  // Panel label comes from the same Material Library "Furniture Component"
-  // list Cabinet Type components use (Bottom Panel, Back Panel, Shutter, …).
   const componentItems = useMaterialItems("furniture-component");
 
   useEffect(() => {
@@ -231,7 +209,6 @@ export function PanelSpecFormDialog({
             {panelsOpen && (
               <>
                 <p className="text-xs font-body text-grey-500">Formula using Clear Width as W (entered in the Calculator), Runner Length as L, and Height as H — e.g. W-10, H-24. Panel is picked from Material Library&apos;s Furniture Component list.</p>
-                {/* One table line per panel, laid out like the quote's and Cabinet Type's tables. */}
                 <div className="overflow-x-auto rounded-md border border-grey-100 bg-card">
                   <div className="min-w-[620px]">
                     <div className="table-head grid items-center gap-x-1.5 border-b border-grey-100 bg-[var(--table-head)] px-2 py-1 text-xs font-medium text-grey-900" style={{ gridTemplateColumns: PANEL_COLUMNS }}>

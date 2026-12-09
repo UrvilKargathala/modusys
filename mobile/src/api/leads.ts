@@ -1,4 +1,3 @@
-// Leads (docs/LEADS_PLAN.md, L8): the same /api/leads endpoints the website's Leads tab uses.
 import { api } from './client';
 
 export type LeadEvent = {

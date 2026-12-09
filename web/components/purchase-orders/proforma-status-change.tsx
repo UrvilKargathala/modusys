@@ -11,22 +11,17 @@ import { toastStore } from "@/lib/store/toast-store";
 import { formatInr } from "@/lib/format";
 import { asPoStatus, poStatusLabel, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
 
-// One status-change popup for every Proforma Invoice screen (the list, the Production tab and the Packing tab): date, notes, amounts and,
-// for In Production, the required date and extra date + notes pairs. Moving to In Production or Packing opens that tab afterwards.
 type Ask = (po: PurchaseOrder, status: PoStatus) => void;
 const Ctx = createContext<Ask>(() => {});
 export const useProformaStatusChange = () => useContext(Ctx);
 
 export function ProformaStatusProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  // Proforma Invoice: a status change first asks for a date and a note, saved in the invoice's status log.
   const [pendingChange, setPendingChange] = useState<{ po: PurchaseOrder; status: PoStatus } | null>(null);
   const [changeDate, setChangeDate] = useState("");
   const [changeNote, setChangeNote] = useState("");
   const [changeAdvance, setChangeAdvance] = useState("");
   const [changeRequired, setChangeRequired] = useState("");
-  // In Production: more date + notes pairs can be added below the first one.
-  // Amounts, advance and balance are only for Proforma Invoices; a Purchase Order / Direct PO asks for the date and notes only.
   const isPi = !!pendingChange?.po.material.proforma;
   const showAmounts = pendingChange?.status !== "in-production" && isPi;
   const [extraRows, setExtraRows] = useState<{ date: string; note: string }[]>([]);
@@ -49,9 +44,7 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
     const ok = await changeStatus(po, status, status === "in-production" ? changeRequired : undefined, status === "in-production"
       ? [{ status, date: changeDate, note: changeNote.trim() }, ...extraRows.filter((r) => r.date || r.note.trim()).map((r) => ({ status, date: r.date || changeDate, note: r.note.trim() }))]
       : po.material.proforma ? [{ status, date: changeDate, note: changeNote.trim(), amount: changeAmount, advance: Number(changeAdvance) || 0, balance: changeBalance }] : [{ status, date: changeDate, note: changeNote.trim() }]);
-    // An invoice / order moved to Packing or In Production now shows in that tab of its page.
     const tabUrl = (tab: string) => (po.material.proforma ? `/proforma-invoices/${tab}` : `/purchase-orders?tab=${tab}`);
-    // A Proforma Invoice moves to its Work Order / Packing tab; Purchase Orders no longer have those tabs, so they stay in the list.
     if (ok && po.material.proforma && status.toLowerCase() === "packing") router.push(tabUrl("packing"));
     if (ok && po.material.proforma && status === "in-production") router.push(tabUrl("production"));
   };
@@ -65,7 +58,6 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
       return false;
     }
   };
-
 
   return (
     <Ctx.Provider value={askChange}>

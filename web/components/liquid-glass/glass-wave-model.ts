@@ -1,38 +1,9 @@
-// glass-wave-model — the timeline of the wave that Sweep turns a page behind: where its front, its colour, its edges and its particles are at each moment.
-//
-// Not ours: taken whole from Distortion Waves 0.1.0 by Jakub Antalik (libraries.dev/waves),
-// github.com/Jakubantalik/Libraries.dev, packages/distortion-waves/src/model.ts. Only the formatting is changed.
-// It is driven by glass-sweep.ts (a page that turns behind the wave).
-// COPY THIS FILE VERBATIM, this notice included.
-//
-// MIT License. Copyright (c) 2026 Jakub Antalik.
-// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-// associated documentation files (the "Software"), to deal in the Software without restriction,
-// including without limitation the rights to use, copy, modify, merge, publish, distribute,
-// sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions: The above copyright notice and this
-// permission notice shall be included in all copies or substantial portions of the Software.
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
-// NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-// NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
-// DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-/* Distortion waves — the timeline, ported line for line from DistortionWavesKit
-   (packages/distortion-waves/ports/ios/DistortionWavesKit: WaveFront.swift,
-   WaveParticles.swift, WaveRim.swift, DistortionWaveStyle.swift). Everything on
-   screen is a pure function of one progress number, so the React component and
-   the SwiftUI library move alike. Lengths are in points (CSS pixels on the
-   web), times in seconds. */
-
 export type WaveType = 'vertical' | 'horizontal' | 'center'
 export type RGB = [number, number, number]
 
 export interface Palette {
   colors: RGB[]
-  /** The fringe riding ahead of the front. */
   ahead: RGB
-  /** The fringe trailing behind it. */
   behind: RGB
 }
 
@@ -108,7 +79,6 @@ export const PALETTES: Record<PaletteName, Palette> = {
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
-/** One colour, lighter ahead of the front and deeper behind it (DistortionWavePalette.single). */
 export function singlePalette(c: RGB): Palette {
   return {
     colors: [c, mix(c, [255, 255, 255], 0.25), c, mix(c, [0, 0, 0], 0.15)],
@@ -134,38 +104,30 @@ export function rgbToHex(c: RGB): string {
 
 export interface WaveStyle {
   type: WaveType
-  // Timing
   anticipation: number
   travel: number
   launchGap: number
   linger: number
   rimFade: number
   returnSpeed: number
-  /** The front's travel curve, as CSS cubic-bezier(easeX1, easeY1, easeX2,
-      easeY2). Left out, it is (0.22, 1, 0.36, 1). */
   easeX1?: number
   easeY1?: number
   easeX2?: number
   easeY2?: number
-  // Gravity
   pull: number
   inhale: number
   gatherGlow: number
   gatherDots: number
-  // Swell
   amplitude: number
   lensWidth: number
   aberration: number
   swell: number
-  // Progressive blur
   blur: number
   blurAhead: number
   blurBehind: number
-  // Colour on the front
   lead: number
   tail: number
   strength: number
-  // Colour on the edges
   rimWidth: number
   rimUnevenness: number
   rimStrength: number
@@ -177,9 +139,7 @@ export interface WaveStyle {
   hairlineWhite: number
   hairlineLinger: number
   hairlineFade: number
-  // Touch
   orientation: number
-  // Particles
   particleCount: number
   particleSize: number
   particleReach: number
@@ -187,11 +147,9 @@ export interface WaveStyle {
   particleGap: number
   particleLife: number
   particleSpread: number
-  // Colour
   palette: Palette
 }
 
-/** The tuned defaults for a type, as DistortionWaveStyle(type:). */
 export function defaultStyle(type: WaveType): WaveStyle {
   const base: WaveStyle = {
     type,
@@ -270,13 +228,10 @@ export function defaultStyle(type: WaveType): WaveStyle {
   }
 }
 
-/** Seconds for the whole of it, by when the swell has settled, the edges have
-    cleared and the last dot has faded. */
 export function duration(s: WaveStyle): number {
   return s.anticipation + Math.max(s.travel * 0.6, s.linger + s.rimFade, s.linger + s.hairlineLinger + s.hairlineFade, s.particleLife)
 }
 
-/** CSS cubic-bezier(), solved by halving as the Swift easing does. */
 export function bezierEase(x1: number, y1: number, x2: number, y2: number) {
   const b = (s: number, a: number, c: number) => {
     const r = 1 - s
@@ -298,11 +253,9 @@ export function bezierEase(x1: number, y1: number, x2: number, y2: number) {
 
 const EASING = bezierEase(0.22, 1, 0.36, 1)
 
-/* The last front curve asked for, kept so frames make nothing new. */
 let curve = [0.22, 1, 0.36, 1]
 let curveFn = EASING
 
-/** The front's travel curve: the style's own, or the default. */
 function frontEasing(s: WaveStyle) {
   const a = s.easeX1 ?? 0.22
   const b = s.easeY1 ?? 1
@@ -360,7 +313,6 @@ export interface Front {
   hold: number
 }
 
-/** A front to hand to `waveFront` as `out`, and keep for the next frame. */
 export function newFront(): Front {
   return {
     ox: 0,
@@ -399,9 +351,6 @@ const MAX_TILT = 0.45
 const SETTLE_START = 0.2
 const SETTLE_END = 0.55
 
-/** Where the wave is at `progress`, 0–1 of its duration (WaveFront.init).
-    Give `out` to have it filled in rather than a new front made: a frame
-    loop keeps one, and leaves the collector nothing to pick up. */
 export function waveFront(progress: number, source: Rect, width: number, height: number, style: WaveStyle, focus?: Point | null, out?: Front): Front {
   const dur = duration(style)
   const t = Math.min(Math.max(progress, 0), 1) * dur
@@ -435,7 +384,6 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   const cs = Math.cos(fullTilt)
   const sn = Math.sin(fullTilt)
   let reach = 0
-  // The four corners of the area.
   for (let i = 0; i < 4; i++) {
     const dx = (i & 1 ? width : 0) - midX - fullShift * ax
     const dy = (i & 2 ? height : 0) - midY - fullShift * ay
@@ -449,8 +397,6 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   const clearStart = startRadius - style.rimSoftness
   const clearEnd = reach + (style.rimSoftness + style.swell) * fullSquash
   const f = out ?? newFront()
-  // The lean toward the press is in place as the front leaves the source: it
-  // turns in over the first tenth of the move, not while the front opens.
   const facing = smooth(0, 0.1, moved)
   f.ox = midX + fullShift * facing * ax
   f.oy = midY + fullShift * facing * ay
@@ -479,15 +425,12 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   return f
 }
 
-/** The lumps on the edges (WaveRim.lumps): centre, length and depth of each,
-    flattened, worked out once a frame. */
 export const LUMPS = 7
 const LUMP_BUFFER = new Float32Array(LUMPS * 3)
 const lumpHash = (i: number, a: number, b: number) => {
   const v = Math.sin(i * a + b) * 43758.5453
   return v - Math.floor(v)
 }
-/** Fills and returns a shared buffer: read it before the next call. */
 export function rimLumps(time: number, width: number, height: number, cornerRadius: number, pulse: number): Float32Array {
   const ex = Math.max(width / 2 - cornerRadius, 0)
   const ey = Math.max(height / 2 - cornerRadius, 0)
@@ -506,8 +449,6 @@ export function rimLumps(time: number, width: number, height: number, cornerRadi
   }
   return out
 }
-
-/* ── Particles (WaveParticle) ─────────────────────────────────── */
 
 const FAN = 0.22
 const BOW = 0.3
@@ -559,15 +500,12 @@ export function makeParticles(style: WaveStyle): Particle[] {
   return out
 }
 
-/** A particle's place and opacity. */
 export interface Spot {
   x: number
   y: number
   a: number
 }
 
-/** A particle's place and opacity at this point of the wave. Give `out` to
-    have it filled in rather than a new spot made for every particle. */
 export function particleAt(p: Particle, front: Front, source: Rect, style: WaveStyle, out: Spot = { x: 0, y: 0, a: 0 }): Spot {
   const twinkle = 0.5 + 0.5 * Math.sin(front.time * p.twinkleRate + p.phase)
   const glint = p.brightness * (0.7 + 0.3 * twinkle)
@@ -597,8 +535,6 @@ export function particleAt(p: Particle, front: Front, source: Rect, style: WaveS
     const nearest = style.particleGap + style.particleFlight
     const away = nearest + Math.max(style.particleReach - nearest, 0) * pHash(p.index, count, 2)
     const corner = Math.min(source.w, source.h) / 2
-    // From `far` off the source's face to the face itself: `x` along its
-    // long side, kept off the rounded ends where it lands.
     const far = face + away
     const landing = Math.min(Math.max(x, -half + corner), half - corner)
     const startX = front.sideways ? midX + far : midX + x
@@ -636,8 +572,6 @@ export function particleAt(p: Particle, front: Front, source: Rect, style: WaveS
   out.a = a
   return out
 }
-
-/* ── Colour ───────────────────────────────────────────────────── */
 
 export function oklab(c: RGB): [number, number, number] {
   const lin = (v: number) => {

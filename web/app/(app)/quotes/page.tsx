@@ -36,7 +36,6 @@ import { cn } from "@/lib/utils";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
-// All Quotes columns, in their normal order (drag a heading to move one).
 const Q_HEADS: Record<string, string> = {
   quoteNumber: "Quote No.", customer: "Customer", date: "Date", productType: "Product Type", finalAmount: "Final Amount",
   revision: "Revision", status: "Status", actions: "Actions",
@@ -70,7 +69,6 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
   URL.revokeObjectURL(url);
 }
 
-// The sidebar's Quotes group: /quotes lists every quote; /quotes/confirmed and /quotes/cancelled (this same page) list only the quotes with that status.
 const VIEWS = {
   all: { title: "All Quotes", text: "Every priced quotation across your customers", status: null },
   draft: { title: "Draft Quotes", text: "Quotes still being prepared, not yet confirmed", status: "draft" },
@@ -120,13 +118,11 @@ export default function QuotesPage() {
   const productTypeName = (id: string) => productTypes.find((p) => p.id === id)?.name ?? "—";
   const productTypeLabel = (q: Quote) => {
     const base = productTypeName(q.productTypeId);
-    // In brackets: the Tandem Drawer Type and the External Colour (the Shutter Finish); the Product Type itself stays as picked.
     const tandem = tandemDrawerTypes.find((t) => t.id === q.tandemDrawerTypeId)?.name;
     const shutter = externalColours.find((c) => c.id === q.shutterFinishId)?.name;
     const parts = [tandem, shutter].filter(Boolean);
     return parts.length > 0 ? `${base} (${parts.join(" + ")})` : base;
   };
-  // PDF report of the quotes now listed (the search and status filter apply): Quote No, Date, Customer, Architect, Product Type, Final Amount, Status and its remark.
   const pdfReport = () => {
     const statusName = statusFilter === "all" ? "All statuses" : statusConfig[statusFilter as StatusKey]?.label ?? String(statusFilter);
     printQuotesReport(
@@ -215,7 +211,6 @@ export default function QuotesPage() {
       let added = 0;
       for (const q of list) {
         if (!q || typeof q !== "object" || !q.id || !q.quoteNumber) continue;
-        // ponytail: id collisions overwrite in the store — this is a restore/merge, not a diff-import.
         quotesStore.saveQuote(q);
         added++;
       }
@@ -266,7 +261,6 @@ export default function QuotesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotes, customers, search, statusFilter, sort, productTypes, furnitureItems, hardwareItems, view]);
 
-  // One entry per customer: all quotes under the same customer name merge into one row (latest quote first); a customer with one quote is a plain row.
   const entries = useMemo(() => {
     const out: { key: string; quotes: Quote[] }[] = [];
     const groups = new Map<string, (typeof out)[number]>();
@@ -284,7 +278,6 @@ export default function QuotesPage() {
       }
       g.quotes.push(q);
     }
-    // Latest = newest date, then newest created, then highest quote number.
     const latestFirst = (a: Quote, b: Quote) =>
       b.date.localeCompare(a.date) || (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || b.quoteNumber.localeCompare(a.quoteNumber, undefined, { numeric: true });
     for (const g of groups.values()) g.quotes.sort(latestFirst);
@@ -293,7 +286,6 @@ export default function QuotesPage() {
   }, [filtered]);
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(entries);
-  // Drag a heading to move its column (kept in this browser).
   const qCols = useColumnOrder("quote-columns", Object.keys(Q_HEADS));
 
   const SortHeader = ({ label, k, align = "left" }: { label: string; k: SortKey; align?: "left" | "right" }) => {
@@ -508,7 +500,6 @@ export default function QuotesPage() {
         </div>
         <div className="flex items-center gap-2">
                     <div className="flex items-center gap-2">
-            {/* A customer's quotes from quote to packing and dispatch. */}
             <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => router.push("/quotes/customer-history")}>
               <History />
               Customer History
@@ -550,7 +541,6 @@ export default function QuotesPage() {
         <EmptyState icon={FileStack} message='No quotes yet. Click "Create New Quote" to price your first quote.' />
       ) : (
         <div className="flex flex-col gap-2">
-          {/* No frame, and full width: the page's side padding is cancelled (-mx) so the table runs edge to edge. */}
           <div className="overflow-hidden">
           <div className="flex flex-col gap-2 py-1 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-xs">
@@ -562,7 +552,6 @@ export default function QuotesPage() {
                 className="w-full rounded-lg border border-grey-100 bg-card py-2 pl-9 pr-3 text-sm font-body text-grey-700 outline-none placeholder:text-grey-300 focus:border-primary"
               />
             </div>
-            {/* Status pills only on All Quotes (Confirmed and Cancelled lists hold one status). */}
             {view === "all" && (
             <GlassTabs
               aria-label="Filter by status"
@@ -571,7 +560,6 @@ export default function QuotesPage() {
               onValueChange={(v) => setStatusFilter(v)}
               className="font-body"
               highlightClassName="bg-white text-primary"
-              // Only the statuses picked on a quote: Draft, Confirmed, Cancelled (All covers the rest).
               options={[
                 { value: "all" as StatusKey | "all", label: "All" },
                 ...(["draft", "approved", "cancelled"] as StatusKey[]).map((key) => ({ value: key as StatusKey | "all", label: statusConfig[key].label })),
@@ -606,7 +594,6 @@ export default function QuotesPage() {
                   </tr>
                 ) : (
                   paged.map((entry) => {
-                    // A customer's quotes sit under one main row showing their latest quote; click it to open all of them.
                     if (entry.quotes.length < 2) return renderRow(entry.quotes[0]);
                     const isOpen = openGroups.has(entry.key);
                     const latest = entry.quotes[0];

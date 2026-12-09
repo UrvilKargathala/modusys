@@ -10,12 +10,10 @@ import { cn } from "@/lib/utils";
 
 const cancel = (req: AskRequest) => askStore.answer(req.kind === "text" ? null : false);
 
-// Shows whatever ask.confirm() / ask.text() is waiting on. Mounted once in the root layout, next to the toasts.
 export function AskDialogHost() {
   const req = useAskRequest();
   return (
     <AlertDialog open={!!req} onOpenChange={(o) => { if (!o && req) cancel(req); }}>
-      {/* key: each question starts with its own default text. */}
       {req && <AskBody key={req.id} req={req} />}
     </AlertDialog>
   );

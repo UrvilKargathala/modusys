@@ -1,13 +1,10 @@
 "use client";
 
-// One look for every dashboard chart (as in the reference dashboards): blue + brand rose marks with soft gradients, a recessive dashed grid (horizontal only),
-// no axis lines, muted number ticks, and the same card-style tooltip.
 export const CHART = {
-  primary: "var(--color-secondary)", // chart blue
+  primary: "var(--color-secondary)",
   primaryLight: "var(--color-secondary-700)",
   primaryDeep: "var(--color-info)",
   primarySoft: "var(--color-secondary-300)",
-  // Brand rose, mixed in with the blue: highlights and the second family of charts.
   brand: "var(--color-primary)",
   brandLight: "var(--color-primary-700)",
   blueTint: "var(--color-secondary-200)",
@@ -19,7 +16,6 @@ export const CHART = {
 export const axisProps = { axisLine: false, tickLine: false, tick: CHART.tick } as const;
 export const gridProps = { vertical: false, strokeDasharray: "4 4", stroke: CHART.grid } as const;
 
-// ₹ in lakh / crore for axis ticks (₹2.4L, ₹1.2Cr).
 export function compactInr(n: number) {
   if (Math.abs(n) >= 1e7) return `₹${(n / 1e7).toFixed(1)}Cr`;
   if (Math.abs(n) >= 1e5) return `₹${(n / 1e5).toFixed(1)}L`;
@@ -29,7 +25,6 @@ export function compactInr(n: number) {
 
 type Row = { label: string; value: string; color?: string };
 
-// Card tooltip: a title, then one row per value (colour dot + label + value).
 export function ChartTooltipCard({ title, rows }: { title?: string; rows: Row[] }) {
   return (
     <div className="min-w-36 rounded-lg border border-grey-100 bg-white px-3 py-2 shadow-lg">
@@ -54,7 +49,6 @@ type TipProps = {
 };
 type TipEntry = { name?: unknown; dataKey?: unknown; value?: unknown; color?: string; payload?: Record<string, unknown> };
 
-// Recharts adapter: pass as `content={tooltipContent(format)}`; renders ChartTooltipCard from the hovered payload.
 export function tooltipContent(format: (n: number, key: string) => string) {
   return function renderTooltip({ active, payload, label }: TipProps) {
     if (!active || !payload?.length) return null;

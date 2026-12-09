@@ -1,6 +1,3 @@
-// Search (M6d): the website's Ctrl/Cmd+K on the phone. Customers (name or address), architects (name or company) and,
-// for admin and super admin, quotes (number or customer); up to 5 of each, matched on the server as the website does.
-// A customer opens its page, an architect its form, a quote its customer (quotes stay on the website).
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -30,7 +27,7 @@ function Group({ title, icon: Icon, children }: { title: string; icon: LucideIco
 
 export function SearchScreen({ navigation }: Props) {
   const role = useUser().role;
-  const withQuotes = role === 'super-admin' || role === 'admin'; // as the server: quotes for admin and above
+  const withQuotes = role === 'super-admin' || role === 'admin';
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   useEffect(() => {

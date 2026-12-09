@@ -24,8 +24,6 @@ const KIND: Record<Entry["action"], { label: string; cls: string }> = {
   QUOTE_STATUS_CHANGED: { label: "Status changed", cls: "bg-orange-transparent text-orange" },
 };
 
-// All Quotes > History: everything saved on a quote, newest first — who and when, the Remarks typed when an edit was saved,
-// and what changed. Edits saved before History existed show without remarks or changes.
 export function QuoteHistoryDialog({ quote, onClose }: { quote: Quote; onClose: () => void }) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   useEffect(() => {

@@ -1,21 +1,13 @@
-// Glass look on the iPhone (decided 21/11/2026): Apple's Liquid Glass (@callstack/liquid-glass, iOS 26+) for cards,
-// tiles, sheets, round icon buttons and the tab bar. Everywhere else (Android, older iPhones) a <Glass> is the same
-// solid View as before, so the OPPO keeps today's design.
 import React from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { LiquidGlassView, isLiquidGlassSupported } from '@callstack/liquid-glass';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '../theme/tokens';
 
-/** True on an iPhone that shows Liquid Glass. */
 export const glassOn = Platform.OS === 'ios' && isLiquidGlassSupported;
 
 const PLAIN = new Set<unknown>([colors.card, colors.white, colors.background]);
 
-/**
- * A View that turns into Liquid Glass on the iPhone. Its style's solid background becomes the glass tint (white /
- * card backgrounds give clear glass), and the drop shadow is left out (the glass draws its own edge).
- */
 export function Glass({ style, children, interactive, ...rest }: ViewProps & { style?: StyleProp<ViewStyle>; interactive?: boolean }) {
   if (!glassOn) return <View style={style} {...rest}>{children}</View>;
   const glassStyle: ViewStyle = { ...StyleSheet.flatten(style) };
@@ -29,10 +21,6 @@ export function Glass({ style, children, interactive, ...rest }: ViewProps & { s
   );
 }
 
-/**
- * Soft colour washes behind a screen, so the glass has something to show through (glass over flat grey looks like
- * plain white). iPhone only; elsewhere nothing is drawn.
- */
 export function GlassBackdrop() {
   if (!glassOn) return null;
   return (

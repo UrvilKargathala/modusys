@@ -34,8 +34,6 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}));
-    // GPS is best-effort — see check-in/route.ts for why absent coords aren't
-    // a hard failure.
     const hasCoords = body?.latitude != null && body?.longitude != null;
     const latitude = hasCoords ? Number(body.latitude) : null;
     const longitude = hasCoords ? Number(body.longitude) : null;
@@ -49,14 +47,12 @@ export async function POST(req: NextRequest) {
     if (!photoKey) {
       return NextResponse.json({ error: "Selfie is required." }, { status: 400 });
     }
-    // Keys are minted by /api/attendance/upload-photo under the caller's own folder — nothing else is accepted.
     if (!photoKey.startsWith(`attendance/${employee.id}/`) || !/\.(jpe?g|png)$/i.test(photoKey)) {
       return NextResponse.json({ error: "Invalid photo." }, { status: 400 });
     }
     if (!photoConsent) {
       return NextResponse.json({ error: "Photo consent is required." }, { status: 400 });
     }
-    // Confirm the selfie really landed in storage before recording the check-out (E3).
     if (!(await headObject(photoKey).catch(() => null))) {
       return NextResponse.json({ error: "Photo upload not found. Please retake and try again." }, { status: 400 });
     }

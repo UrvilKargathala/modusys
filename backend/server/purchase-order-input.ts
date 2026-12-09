@@ -6,7 +6,6 @@ const str = (v: unknown) => String(v ?? "");
 const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 const GROUPS = ["carcass", "shutter", "other-panel", "hardware"];
 
-// Normalises client-sent PO lines; the server never trusts shape or numbers.
 export function cleanLines(input: unknown) {
   if (!Array.isArray(input)) return [];
   return input.map((l: Record<string, unknown>, i) => ({
@@ -31,12 +30,10 @@ export function cleanLines(input: unknown) {
     discountPct: num(l.discountPct),
     remarks: str(l.remarks),
     vendorId: str(l.vendorId),
-    // A line sent without a key (made on the server or by an older page) gets one now.
     lineKey: str(l.lineKey).slice(0, 80) || randomUUID(),
   }));
 }
 
-// A Work Order's page data, cleaned like the PI's own (a typed step, so cleanMaterial's type doesn't refer to itself).
 function cleanWoState(s: unknown): WorkOrderState {
   const m = cleanMaterial(s) as unknown as WorkOrderState;
   return Object.fromEntries(WO_STATE_KEYS.map((k) => [k, m[k]])) as WorkOrderState;
@@ -160,7 +157,6 @@ export function cleanMaterial(m: unknown) {
           { pieces: (Array.isArray(v?.pieces) ? (v.pieces as Record<string, unknown>[]) : []).slice(0, 500).map((x) => ({ done: x?.done === true, note: str(x?.note).slice(0, 300) })) },
         ] as const)
     ),
-    // Manufacturing page: the factory steps ticked on each piece; done is worked out here (every step ticked).
     packingSent: str(o.packingSent).slice(0, 10) || undefined,
     mfgHistory: (Array.isArray(o.mfgHistory) ? (o.mfgHistory as Record<string, unknown>[]) : [])
       .slice(-2000)
@@ -198,7 +194,6 @@ export function cleanMaterial(m: unknown) {
     workOrders: !Array.isArray(o.workOrders)
       ? undefined
       : (o.workOrders as Record<string, unknown>[]).slice(0, 200).map((w, i) => {
-          // Each Work Order's page data is cleaned like the PI's own.
           return {
             id: str(w?.id).slice(0, 60) || `wo-${i}`,
             no: str(w?.no).slice(0, 80),
@@ -236,7 +231,6 @@ export function cleanMaterial(m: unknown) {
       const roId = str(v?.roId).slice(0, 60);
       return roId ? { roId, lines: list(v?.lines).slice(0, 5000).map((x) => x.slice(0, 80)) } : undefined;
     })(),
-    // Proforma Production page, Edge Band tab.
     edgeBandCombos: Object.fromEntries(
       Object.entries((o.edgeBandCombos ?? {}) as Record<string, Record<string, unknown>>)
         .filter(([k]) => k)
@@ -339,7 +333,6 @@ export function cleanMaterial(m: unknown) {
         .filter(([k, v]) => k && typeof v === "string" && v)
         .map(([k, v]) => [str(k), str(v).slice(0, 40)])
     ),
-    // Shutter / Cabinet Details colour picks (only the four known keys, as text).
     finishes: Object.fromEntries(
       (["shutterInternalColour", "shutterExternalColour", "cabinetInternalColour", "cabinetExternalColour"] as const)
         .filter((k) => typeof (o.finishes as Record<string, unknown> | undefined)?.[k] === "string")

@@ -13,18 +13,13 @@ export type FurniturePriceItem = {
   rawMaterialTypeId: string;
   internalColourId: string;
   externalColourId: string;
-  rate: number; // ₹ per sq ft
-  variantId: string; // letters/numbers/dashes, unique among live rows
-  // Free text typed on the row (Furniture Price List only).
+  rate: number;
+  variantId: string;
   description?: string;
   deleted?: boolean;
   createdAt: string;
 };
 
-// Purchase Furniture Price List — same shape as FurniturePriceItem, but the
-// internal/external ids point at Purchase Material Library entries (brand +
-// colour code) and the rate is what The Furn pays the vendor.
-// vendorId: the vendor this rate applies to ("" = any vendor).
 export type PurchaseFurniturePriceItem = FurniturePriceItem & { vendorId?: string };
 
 let furnitureSeedId = 0;
@@ -49,19 +44,13 @@ export const mockFurniturePriceItems: FurniturePriceItem[] = [
   furnitureItem("25mm", "Particle Board", "White", "Glossy White", 95),
 ];
 
-// Hardware — Article No. + Brand together are the unique key (business
-// confirmed a generic part sold under two brands gets separate rows, since
-// they're priced differently). Category, Brand and Unit are all single-value
-// references into Material Library (Category was originally spec'd as
-// multi-value, but the business confirmed a hardware item only ever needs
-// one category in practice).
 export type HardwarePriceItem = {
   id: string;
   articleNo: string;
   categoryId: string;
   brandId: string;
   unitId: string;
-  levelTypeId?: string; // Material Library → Level Type (optional)
+  levelTypeId?: string;
   description: string;
   mrp: number;
   discountPct: number;

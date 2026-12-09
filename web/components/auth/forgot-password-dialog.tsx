@@ -14,10 +14,6 @@ import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
-// Super Admin-mediated reset is the permanent design for this app (business
-// confirmed) — no real reset-email infra, so this just points the user at
-// their admin instead of pretending to send anything.
-// Liquid Glass pilot: drawn as a GlassDialog.
 export function ForgotPasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);

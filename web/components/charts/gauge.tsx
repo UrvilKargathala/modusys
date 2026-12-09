@@ -1,9 +1,7 @@
-// A half-circle gauge made of short ticks: filled ticks up to the value (brand blue), the rest soft grey.
-// The filled part sweeps in when it first shows.
 export function Gauge({ pct, label, sub }: { pct: number; label: string; sub?: string }) {
   const p = Math.min(Math.max(pct, 0), 100) / 100;
   const r = 80;
-  const len = Math.PI * r; // length of the half circle
+  const len = Math.PI * r;
   const arc = `M ${100 - r} 100 A ${r} ${r} 0 0 1 ${100 + r} 100`;
   return (
     <div className="relative mx-auto w-full max-w-[240px]">

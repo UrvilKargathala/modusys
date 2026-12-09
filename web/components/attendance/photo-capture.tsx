@@ -35,11 +35,7 @@ const DENIED_STEPS: { ios: string[]; android: string[]; other: string[] } = {
 type Props = {
   onCapture: (blob: Blob, dataUrl: string) => void;
   onReset?: () => void;
-  // Skips the "Open camera" tap — the viewfinder requests permission and
-  // starts live the moment this component mounts.
   autoStart?: boolean;
-  // Rendered as a small badge over the bottom-left of the captured photo —
-  // used for the GPS status pill. Not shown while the live viewfinder is up.
   photoOverlay?: ReactNode;
 };
 
@@ -76,8 +72,6 @@ export function PhotoCapture({ onCapture, onReset, autoStart, photoOverlay }: Pr
         audio: false,
       });
       streamRef.current = stream;
-      // Flip state first so the <video> element mounts, then bind srcObject
-      // in the effect below (videoRef would still be null at this point).
       setState("live");
     } catch (e: unknown) {
       const err = e as { name?: string; message?: string };
@@ -95,9 +89,6 @@ export function PhotoCapture({ onCapture, onReset, autoStart, photoOverlay }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Attach the MediaStream to the <video> only after the element is in the
-  // DOM. Doing it inside start() runs while state==="starting" and the video
-  // element hasn't rendered yet, which is why the preview came up black.
   useEffect(() => {
     if (state !== "live" || !videoRef.current || !streamRef.current) return;
     const v = videoRef.current;
@@ -113,7 +104,6 @@ export function PhotoCapture({ onCapture, onReset, autoStart, photoOverlay }: Pr
     canvas.height = 640;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    // Cover-fit the video frame into 480x640 so aspect isn't squashed.
     const sw = video.videoWidth;
     const sh = video.videoHeight;
     const cAspect = canvas.width / canvas.height;

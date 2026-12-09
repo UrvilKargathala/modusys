@@ -11,8 +11,6 @@ import { toastStore } from "@/lib/store/toast-store";
 import { createLeadApiKey, fetchLeadApiKeys, revokeLeadApiKey, type LeadApiKey } from "@/lib/store/leads-store";
 import { dmyTime } from "@/components/crm/leads/lead-format";
 
-// L6 (docs/LEADS_PLAN.md): Super Admin makes and revokes the keys other tools
-// use on POST /api/leads. A new key is shown once; Modusys keeps only its hash.
 export function LeadApiKeys() {
   const [keys, setKeys] = useState<LeadApiKey[] | null>(null);
   const [name, setName] = useState("");

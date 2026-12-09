@@ -1,5 +1,3 @@
-// My Leaves (M5b step 7), as the website's My Leaves: your leave requests (pending first) with the reviewer's note,
-// Apply for leave, and cancel a pending one. Leave Approvals (step 8, super admin) is in LeaveApprovalsScreen.
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -17,7 +15,6 @@ import { colors, space, type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Leaves'>;
 
-/** One leave as a card: type, dates, status, and (for a reviewer's view) the employee. */
 export function LeaveCard({ leave, showEmployee, onPress }: { leave: Leave; showEmployee?: boolean; onPress?: () => void }) {
   return (
     <Card style={styles.card}>
@@ -38,10 +35,8 @@ export function LeaveCard({ leave, showEmployee, onPress }: { leave: Leave; show
 
 export function LeavesScreen({ navigation }: Props) {
   const queryClient = useQueryClient();
-  // Your own leaves only: the employee your login is linked to (the same one attendance uses).
   const me = useQuery({ queryKey: ['attendance', 'today'], queryFn: getToday });
   const employeeId = me.data?.employee?.id;
-  // Newest first, as the website's My Leaves (the server sorts by status).
   const leaves = useQuery({
     queryKey: ['leaves', 'mine', employeeId],
     queryFn: () => listLeaves(undefined, employeeId).then((l) => [...l].sort((a, b) => b.appliedAt.localeCompare(a.appliedAt))),
@@ -88,7 +83,6 @@ export function LeavesScreen({ navigation }: Props) {
             <InfoRow label="Reason" value={open.reason} />
             <InfoRow label="Applied" value={formatDate(open.appliedAt)} />
             {cancel.error ? <Notice text={(cancel.error as Error).message} /> : null}
-            {/* Only a pending leave can be cancelled (the server checks it too). */}
             <Button label="Cancel this leave" variant="danger" loading={cancel.isPending} onPress={() => cancel.mutate(open.id)} />
             <Button label="Keep it" variant="secondary" onPress={() => setOpen(null)} />
           </View>

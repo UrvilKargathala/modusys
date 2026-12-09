@@ -11,33 +11,17 @@ import {
 import { mkdir, writeFile, appendFile, readFile } from "fs/promises";
 import { randomBytes } from "crypto";
 
-// Blob → Garage copy (migration doc §9). READ-ONLY against Vercel Blob: it only lists and
-// downloads. It writes to the Garage bucket under IDENTICAL keys, so no remap table is needed.
-//
-// Resumable: a checkpoint manifest lives in the bucket (`_migration/checkpoint.json`) with a
-// local copy in ./.migration/. Re-running skips keys already copied whose size still matches.
-//
-// Reads config from the process environment ONLY (never .env) so it can't silently pick up
-// production values:
-//   BLOB_READ_WRITE_TOKEN  S3_ENDPOINT  S3_ACCESS_KEY_ID  S3_SECRET_ACCESS_KEY  [S3_REGION=garage]
-//
-// Usage (the bucket is always explicit — production and staging are different buckets):
-//   npx tsx backend/scripts/migrate-blob-to-garage.ts --bucket modusys-staging --dry-run   # inventory only
-//   npx tsx backend/scripts/migrate-blob-to-garage.ts --bucket modusys-staging             # copy (resumable)
-//   npx tsx backend/scripts/migrate-blob-to-garage.ts --bucket modusys-staging --verify    # exact count + bytes
-//     (--verify also takes --allow-extra when the bucket may hold objects Blob doesn't)
-
 const CONCURRENCY = 8;
 const RETRIES = 3;
 const CHECKPOINT_EVERY = 50;
-const META_PREFIX = "_migration/"; // excluded from verification; no DB row ever references it
+const META_PREFIX = "_migration/";
 const LOCAL_DIR = ".migration";
 
 type Item = { key: string; url: string; size: number };
 type Entry = { bytes: number; etag?: string; status: "done" | "failed" | "missing"; ts: string; error?: string };
 type Checkpoint = Record<string, Entry>;
 
-class MissingBlob extends Error {} // Blob answered 404 — logged and skipped, never retried (E33)
+class MissingBlob extends Error {}
 
 const argv = process.argv.slice(2);
 const flag = (name: string) => argv.includes(`--${name}`);
@@ -62,7 +46,6 @@ async function withRetry<T>(fn: () => Promise<T>, tries: number): Promise<T> {
   throw last;
 }
 
-// Full pagination with backoff, so a throttled page can't silently truncate the inventory (E38).
 async function listBlobs(): Promise<Item[]> {
   const items: Item[] = [];
   let cursor: string | undefined;
@@ -92,7 +75,6 @@ async function main() {
 
   console.log(`Target: ${process.env.S3_ENDPOINT}  bucket=${bucket}  run=${runId}`);
 
-  // ---- Step 0: reachability pre-flight (§9). Refuse to go on if anything is off (E53).
   await s3.send(new HeadBucketCommand({ Bucket: bucket }));
   if (!flag("dry-run")) {
     const probe = `${META_PREFIX}_probe-${runId}`;
@@ -117,7 +99,6 @@ async function main() {
 
   if (flag("verify")) return verify(s3, bucket, blobs);
 
-  // ---- Copy, resumable.
   const cp = await loadCheckpoint(s3, bucket);
   const logPath = `${LOCAL_DIR}/log-${runId}.ndjson`;
   const counts = { copied: 0, skipped: 0, missing: 0, failed: 0 };
@@ -134,7 +115,6 @@ async function main() {
     const res = await fetch(it.url, { signal: AbortSignal.timeout(Math.max(60_000, it.size / 400)) });
     if (res.status === 404) throw new MissingBlob();
     if (!res.ok) throw new Error(`blob HTTP ${res.status}`);
-    // Buffered (files are ≤100 MB): works over plain http tunnels too, where SDK streaming can't sign.
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length !== it.size) throw new Error(`downloaded ${buf.length} bytes, inventory says ${it.size}`);
     const put = await s3.send(
@@ -142,7 +122,7 @@ async function main() {
         Bucket: bucket,
         Key: it.key,
         Body: buf,
-        ContentType: res.headers.get("content-type") ?? "application/octet-stream", // E52
+        ContentType: res.headers.get("content-type") ?? "application/octet-stream",
       })
     );
     const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: it.key }));
@@ -153,7 +133,6 @@ async function main() {
   async function copyOne(it: Item) {
     const prev = cp[it.key];
     if (prev?.status === "done" && prev.bytes === it.size) {
-      // Trust the manifest only if the object is really there at the right size (E51).
       const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: it.key })).catch(() => null);
       if (head?.ContentLength === it.size) {
         counts.skipped++;
@@ -206,7 +185,6 @@ async function loadCheckpoint(s3: S3Client, bucket: string): Promise<Checkpoint>
   }
 }
 
-// Exact comparison against the Blob inventory — during the freeze there are no "± new writes" (§9.5).
 async function verify(s3: S3Client, bucket: string, blobs: Item[]) {
   const have = new Map<string, number>();
   let token: string | undefined;

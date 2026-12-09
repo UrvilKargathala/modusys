@@ -43,7 +43,6 @@ const customerSchema = z.object({
   prefix: z.string(),
   firstName: z.string().min(1, CUSTOMER_RULE_MESSAGES.name),
   lastName: z.string(),
-  // Same rules as the phone app (shared/customer-rules.ts).
   mobile: z.string().refine(isIndianMobile, { message: CUSTOMER_RULE_MESSAGES.mobile }),
   email: z.string().refine(isEmail, { message: CUSTOMER_RULE_MESSAGES.email }),
   gst: z.string(),
@@ -80,14 +79,6 @@ function emptyValues(): CustomerFormValues {
   };
 }
 
-// Deliberately reads straight from `customer` (the raw DB record), NOT
-// `profile` (getCustomerProfile) — profile fabricates a plausible-looking
-// mock value (fake email/GST/state/etc.) for any field that's genuinely
-// blank in the DB, which is fine for read-only display polish but corrupts
-// real data here: the edit form round-trips whatever it's prefilled with
-// back to the server on save, so a blank field must stay blank, not get
-// silently replaced with fabricated data the user never typed.
-// architectId: an older one may sit only in this browser's override, so it shows and gets saved to the DB on Save.
 function prefillValues(customer: Customer, override?: ProfileOverride): CustomerFormValues {
   return {
     prefix: customer.prefix ?? "",
@@ -117,7 +108,6 @@ export function CustomerFormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Absent = Add mode; present = Edit mode, pre-filled from this record.
   customer?: Customer;
   profile?: CustomerProfile;
   override?: ProfileOverride;
@@ -140,19 +130,12 @@ export function CustomerFormDialog({
     defaultValues: emptyValues(),
   });
 
-  // Deliberately keyed on `open` + the customer's id (stable primitives),
-  // not the `customer`/`profile`/`override` objects themselves — those are
-  // recreated with a new reference on every parent re-render (e.g. the 6s
-  // customers poll), which used to re-fire this effect and wipe out
-  // whatever the user was actively typing back to the prefilled values.
   useEffect(() => {
     if (!open) return;
     reset(customer ? prefillValues(customer, override) : emptyValues());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, customer?.id]);
 
-  // SR No: the existing one in Edit mode, else a preview of the next serial
-  // (the server assigns the authoritative value on save).
   const srNo = useMemo(() => {
     if (isEdit && customer) return customer.srNo || 0;
     return customers.reduce((max, c) => Math.max(max, c.srNo ?? 0), 0) + 1;
@@ -240,8 +223,6 @@ export function CustomerFormDialog({
             </div>
             <SelectField
               id="c-architect"
-              // Controlled, not register(): the architects list may still be loading when the form opens, and an uncontrolled
-              // select would lose the saved architect (no matching option yet) and show "Select an architect".
               value={watch("architectId") ?? ""}
               onChange={(e) => setValue("architectId", e.target.value, { shouldDirty: true, shouldValidate: true })}
               className="h-9 w-full rounded-lg border border-grey-100 bg-card px-2.5 text-sm font-body text-grey-900 outline-none focus:border-primary"

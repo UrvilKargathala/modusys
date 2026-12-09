@@ -42,8 +42,6 @@ export default async function AttendancePage({
 
   const sourceFilter =
     sourceParam === "unifi" || sourceParam === "remote" ? sourceParam : null;
-  // Which pill filter is active — clicking a stat pill sets ?stat=... and
-  // narrows the attendance log to only matching rows. Ignored if unrecognised.
   const statFilter = ["full", "half", "late", "in-office"].includes(statParam ?? "")
     ? (statParam as "full" | "half" | "late" | "in-office")
     : null;
@@ -51,8 +49,6 @@ export default async function AttendancePage({
 
   const { allRows, totalEmployees, present, onLeaveCount, absent, stillIn, fullDaysToday, halfDaysToday, lateToday, kpi } =
     await loadTeamDay(date);
-  // Filter for the displayed rows, but keep allRows for the Present count so
-  // the KPI reflects everyone present regardless of the active filter.
   let rows = sourceFilter ? allRows.filter((r) => r.source === sourceFilter) : allRows;
   if (statFilter === "full") rows = rows.filter((r) => r.dayStatus === "FULL_DAY");
   else if (statFilter === "half") rows = rows.filter((r) => r.dayStatus === "HALF_DAY");
@@ -76,7 +72,6 @@ export default async function AttendancePage({
       <AutoRefresh />
       <AttendanceHealthBanner />
 
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-heading text-2xl font-semibold text-grey-900">Attendance</h1>
@@ -85,7 +80,6 @@ export default async function AttendancePage({
         <SyncButtons />
       </div>
 
-      {/* Date Navigation */}
       <div className="flex items-center gap-3">
         <a
           href={`/attendance?date=${prevDate.toISOString().split("T")[0]}`}
@@ -119,7 +113,6 @@ export default async function AttendancePage({
         )}
       </div>
 
-      {/* Four headline numbers, each against the previous 7 days; the chips under them filter the log. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <TrendCard icon={CalendarCheck} title="Attendance Rate" value={`${Math.round(kpi.rate)}`} unit="%" sub={`${present} of ${totalEmployees} present`}
           change={kpi.baseRate == null ? null : kpi.rate - kpi.baseRate} points />
@@ -157,7 +150,6 @@ export default async function AttendancePage({
         </div>
       )}
 
-      {/* Attendance Table */}
       <Card className="overflow-hidden">
         <div className="px-6 py-4 border-b border-grey-200 flex items-center justify-between gap-4">
           <h2 className="font-heading text-base font-semibold text-grey-900">Attendance Log</h2>
@@ -393,7 +385,6 @@ function statHref(
   return `/attendance?${params.toString()}`;
 }
 
-// A headline number with its change against the previous 7 days: green arrow when that's good news, red when it isn't.
 function TrendCard({ icon: Icon, title, value, unit, sub, change, points, upIsBad, href }: {
   icon: LucideIcon; title: string; value: string; unit?: string; sub: string; change: number | null; points?: boolean; upIsBad?: boolean; href?: string;
 }) {

@@ -11,25 +11,20 @@ import { formatInr } from "@/lib/format";
 import { useVendors } from "@/lib/store/vendors-store";
 import { lineAmount, type PurchaseOrderLine } from "@shared/purchase-order";
 
-// One delivery of a hardware item: its vendor, bill no, qty, date and a remark. Received Qty = the sum of its deliveries.
 export type HardwareReceipt = { id: string; vendorId?: string; billNo: string; qty: number; date: string; remark: string };
 export type HardwareStock = Record<string, { stock?: number; receipts?: HardwareReceipt[] }>;
 
-// Same item = same brand, description, article no, category and unit, across every cabinet.
 export const hardwareKey = (l: PurchaseOrderLine) => [l.brand, l.description, l.articleNo, l.category, l.unit].join("|").toLowerCase();
 
 const th = "whitespace-nowrap px-2 py-2 text-xs font-body font-semibold uppercase tracking-wide text-grey-900";
 const td = "px-2 py-2 text-[13px] font-body text-grey-900";
 const num = "text-right font-number";
 const q = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
-// Stock / Order / Received / Balance always show two decimals, centred.
 const d2 = (n: number) => n.toFixed(2);
 
-// No up/down spinner arrows on the number boxes.
 const noSpin = "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 const input =
   `h-8 w-16 rounded-md border border-grey-100 bg-card px-2 text-center font-number text-[13px] text-grey-900 outline-none focus:border-primary ${noSpin}`;
-// Number box showing two decimals (2.00); while you type it shows what you type.
 function QtyBox({ value, label, onCommit }: { value?: number; label: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState<string | null>(null);
   return (
@@ -54,8 +49,6 @@ const sum = (rs?: HardwareReceipt[]) => (rs ?? []).reduce((t, r) => t + (r.qty |
 
 const newReceipt = (): HardwareReceipt => ({ id: `rc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, billNo: "", qty: 0, date: new Date().toISOString().slice(0, 10), remark: "" });
 
-// Popup for one hardware item: a numbered list of deliveries, each with its own vendor (picked by hand, GST No and City read
-// from it), bill no, qty, date and remark; + adds another one.
 function ReceivedDialog({
   title,
   receipts,
@@ -134,9 +127,6 @@ function ReceivedDialog({
   );
 }
 
-// Hardware tab: every hardware row of the PO merged by item across all units (quantities added up). Qty is read-only.
-// Stock Qty is typed by hand; Received Qty is the sum of the deliveries added with the + button (bill no, qty, date, remark).
-// Order Qty = Qty - Stock Qty (never below 0); Balance Qty = Order Qty - Received Qty. All saved on the PO.
 export function PoHardwareTab({
   lines,
   stock,

@@ -1,7 +1,3 @@
-// User-confirmed 3-tier role set (replaces the earlier 4-role assumption of
-// Super Admin/Admin/Sales/Manufacturing — real org roster only has these 3).
-// Permission summaries are still a reasonable first pass, not backend-enforced
-// yet; flag for confirmation before Phase B3 wires real RBAC.
 export type RoleKey = "super-admin" | "admin" | "staff";
 
 export type Role = {
@@ -43,5 +39,4 @@ export function getRole(key: RoleKey) {
   return roles.find((r) => r.key === key);
 }
 
-// For zod enum() validation, which needs a non-empty tuple, not string[].
 export const roleKeys = roles.map((r) => r.key) as [RoleKey, ...RoleKey[]];

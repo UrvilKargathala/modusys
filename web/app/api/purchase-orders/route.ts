@@ -20,8 +20,6 @@ export async function GET() {
   return NextResponse.json(pos.map((p) => serializePurchaseOrder(p, names.get(p.vendorId) ?? "")));
 }
 
-// A PO can start with no vendor and no PO number (created automatically when a quote goes In Production, or by hand);
-// both are filled in later and are required before it can be marked Completed.
 export async function POST(req: Request) {
   const auth = await requireRole(["super-admin", "admin"]);
   if (auth.response) return auth.response;
@@ -31,7 +29,6 @@ export async function POST(req: Request) {
   const vendor = vendorId ? await prisma.vendor.findFirst({ where: { id: vendorId, deletedAt: null } }) : null;
   if (vendorId && !vendor) return NextResponse.json({ error: "That vendor no longer exists" }, { status: 400 });
 
-  // Auto-create from a quote: never make a second one for the same quote.
   const quoteId = b.quoteId ?? null;
   if (b.onlyIfNone && quoteId) {
     const existing = await prisma.purchaseOrder.findFirst({ where: { quoteId, deletedAt: null }, include: { lines: true } });

@@ -139,7 +139,6 @@ function formatDetails(details: Record<string, unknown> | null): string {
 type DatePreset = "7d" | "30d" | "custom";
 type Tab = "activity" | "errors";
 
-// useSearchParams needs a Suspense boundary for the production prerender (same as crm/page.tsx).
 export default function AdminLogsPage() {
   return (
     <Suspense fallback={null}>
@@ -153,8 +152,6 @@ function AdminLogsContent() {
   if (currentUser.role !== "super-admin") redirect("/dashboard");
   const router = useRouter();
   const pathname = usePathname();
-  // The tab lives in the URL, so ?tab=errors (the new-error notification) works
-  // even when this page is already open.
   const tab: Tab = useSearchParams().get("tab") === "errors" ? "errors" : "activity";
 
   const [rows, setRows] = useState<AuditRow[]>([]);

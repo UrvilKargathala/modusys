@@ -10,8 +10,6 @@ function shape(s: { layout: unknown; branding: unknown; banking: unknown; signat
   return { layout: s.layout, branding: s.branding, banking: s.banking, signature: s.signature, notes: s.notes, terms: s.terms, paymentTerms: s.paymentTerms };
 }
 
-// ?kind=purchase = the Purchase Template (its own row, id "purchase"); otherwise the Quote Template ("singleton").
-// Until a purchase template has been saved, it reads as a copy of the quote template, so nothing changes by itself.
 const rowId = (req: Request) => (new URL(req.url).searchParams.get("kind") === "purchase" ? "purchase" : "singleton");
 
 export async function GET(req: Request) {
@@ -24,7 +22,6 @@ export async function GET(req: Request) {
   return NextResponse.json(s ? shape(s) : null);
 }
 
-// Replace the whole settings row.
 export async function PUT(req: Request) {
   const auth = await requireRole(["super-admin", "admin"]);
   if (auth.response) return auth.response;

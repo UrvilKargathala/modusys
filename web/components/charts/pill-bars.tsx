@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-// Rounded "pill" columns: a soft track with the value filled from the bottom. The last column (the current
-// period) is the brand colour; hover any column to see its value in a small dark tooltip above it.
 export function PillBars({ data, format, height = 180 }: { data: { label: string; value: number }[]; format: (n: number) => string; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));

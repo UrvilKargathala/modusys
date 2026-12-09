@@ -20,23 +20,15 @@ import { History } from "lucide-react";
 import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purchase-orders/mfg-history-dialog";
 import { useCurrentUser } from "@/lib/session";
 
-// The Packing & Dispatch tab: the Proforma Invoices whose status is Packing, with how much of each is packed; "Open" goes to its packing page.
-// mode "production" (Work Order) lists the invoices that are In Production; "manufacturing" lists the same invoices with how many pieces are
-// through every factory step (material.manufacturing).
-// proforma false: the Work Order and Packing tabs for Purchase Orders and Direct POs (the Purchase Orders page).
 export function ProformaPackingList({ mode = "packing", proforma = true }: { mode?: "packing" | "production" | "manufacturing"; proforma?: boolean }) {
   const isProd = mode === "production";
   const isMfg = mode === "manufacturing";
   const title = isProd ? "Production Work Order" : isMfg ? "Manufacturing" : "Packing";
   const orders = usePurchaseOrders();
   const [search, setSearch] = useState("");
-  // Production Work Order list: All / Pending / Material Procurement / Send to Manufacturing tabs (from WO_STATUSES).
   const [woTab, setWoTab] = useState<"all" | WorkOrderStatus>("all");
-  // Work orders sent to procurement: their ledger opens under the row (the arrow by the Work Order No).
   const [ledgerOpen, setLedgerOpen] = useState<Set<string>>(new Set());
   const user = useCurrentUser();
-  // Packing & Dispatch: Delete takes a Work Order off Packing and back to Manufacturing: its Packing ticks (and dates) come off, so the
-  // pieces can be sent to Packing again. The packed ticks and transport stay on it (nothing typed is lost). It goes in the history.
   const sendBack = async (piId: string, woId: string) => {
     const pi = orders.find((o) => o.id === piId);
     const wo = pi && workOrdersOf(pi).find((w) => w.id === woId);
@@ -65,16 +57,11 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
     const mfgHistory = [...(wo.state?.mfgHistory ?? []), ...(pieces.length ? [{ at, by, step: "packing" as const, action: "untick" as const, pieces }] : [])];
     await purchaseOrdersStore.update(pi.id, { material: withWorkOrder(pi, woId, { state: { manufacturing, stepDates, packingSent: undefined, mfgHistory } }) });
   };
-  // Manufacturing list: the Work Order whose History is open.
   const [histOf, setHistOf] = useState<{ po: PurchaseOrder; wo?: WorkOrder } | null>(null);
-  // Manufacturing list: All, Not Started, or the last step reached (Pressing … Quality Check).
   const [stepTab, setStepTab] = useState<"all" | "none" | MfgStep>("all");
   const allRows = useMemo(() => {
     const q = search.toLowerCase();
     return orders
-      // Work Order (Proforma Invoices): one row per Work Order (Send to Work Order; a PI from before that, In Production, has one of all its lines).
-      // Manufacturing: one row per Work Order set to Send to Manufacturing; Packing: one per Work Order with a piece through Quality Check.
-      // A PI from before Work Orders stays one row (In Production / Packing), as before.
       .filter((o) => !!o.material.proforma === proforma && (proforma && o.material.workOrders ? o.material.workOrders.length > 0 : isProd && proforma ? asPoStatus(o.status) === "in-production" : asPoStatus(o.status).toLowerCase() === (isProd || isMfg ? "in-production" : "packing")))
       .flatMap((po) =>
         isProd && proforma
@@ -82,29 +69,24 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
           : isMfg && proforma && po.material.workOrders
             ? po.material.workOrders.filter((wo) => wo.status === "manufacturing").map((wo) => ({ po, wo }))
             : proforma && po.material.workOrders
-              // Packing: Work Orders with a piece through the Packing step (or sent as a whole before that step existed).
               ? po.material.workOrders.filter((wo) => !!wo.state?.packingSent || Object.values(wo.state?.manufacturing ?? {}).some((v) => v.pieces.some((x) => x.steps?.packing))).map((wo) => ({ po, wo }))
               : [{ po, wo: undefined as WorkOrder | undefined }]
       )
       .filter(({ po, wo }) => `${wo?.no ?? ""} ${po.poNumber} ${po.vendorName}`.toLowerCase().includes(q))
       .map(({ po: pi, wo }) => {
-        // A Work Order's row counts only its own lines and ticks.
         const po = wo ? workOrderView(pi, wo) : pi;
         const packing = (isMfg ? po.material.manufacturing : po.material.packing) ?? {};
         const seen = new Map<string, number>();
         let total = 0;
         let packed = 0;
-        // Manufacturing: how many pieces have each step ticked, and the latest date a piece passed it.
         const steps = Object.fromEntries(MFG_STEPS.map(([s]) => [s, 0])) as Record<MfgStep, number>;
         const lastDay: Partial<Record<MfgStep, string>> = {};
         for (const r of cutListRows(po, true)) {
-          // Same row key as the packing page.
           const base = `${r[0]}|${r[4]}|${r[5]}x${r[6]}`;
           const n = seen.get(base) ?? 0;
           seen.set(base, n + 1);
           const qty = Math.max(0, Number(r[8]) || 0);
           const key = n ? `${base}#${n}` : base;
-          // Packing a Work Order counts only its pieces through the Packing step (Quality Check on one sent as a whole before that step).
           const made = !isMfg && wo ? po.material.manufacturing?.[key]?.pieces ?? [] : null;
           total += made ? made.slice(0, qty).filter((x) => x.steps?.packing || (po.material.packingSent && x.steps?.qc)).length : qty;
           packed += (packing[key]?.pieces ?? []).slice(0, qty).filter((x) => x.done).length;
@@ -121,23 +103,17 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
   const lastStep = (steps: Record<MfgStep, number>): "none" | MfgStep => [...MFG_STEPS].reverse().find(([s]) => steps[s] > 0)?.[0] ?? "none";
   const rows = isProd && proforma && woTab !== "all" ? allRows.filter((r) => woStatus(r.wo) === woTab) : isMfg && stepTab !== "all" ? allRows.filter((r) => lastStep(r.steps) === stepTab) : allRows;
 
-  // Drag a heading to move its column (kept in this browser, one order per list). The Work Order list has no progress column.
   const woRows = isProd && proforma;
-  // Manufacturing shows the Work Order too (an older PI's row has none).
   const woCols = proforma;
   const heads: Record<string, string> = {
     ...(woCols ? { wo: "Production Work Order No", woDate: "Work Order Date" } : {}),
     no: proforma ? "PI No" : "PO No",
     date: proforma ? "PI Date" : "Date",
     vendor: proforma ? "Dealer" : "Vendor",
-    // Manufacturing shows the steps ticked so far instead of the Work Order status.
-    // Packing shows how far the packing is instead of the Work Order status.
     ...(woCols && isProd ? { woStatus: "Production Work Order Status" } : {}),
     ...(proforma && !isProd && !isMfg ? { packStatus: "Packing Status" } : {}),
     ...(isMfg ? { mfg: "Manufacturing Status" } : {}),
-    // Manufacturing and Packing (Proforma Invoices) have no PI Status column; only the Work Order list keeps it.
     ...((isMfg || !isProd) && proforma ? {} : { status: woCols ? "PI Status" : "Status" }),
-    // Manufacturing's progress is in Manufacturing Process Detail.
     ...(isProd || isMfg ? {} : { progress: "Packed" }),
     actions: "Actions",
   };
@@ -147,7 +123,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
     const pi = orders.find((o) => o.id === piId);
     if (!pi) return;
     try {
-      // Sent to Manufacturing: that day is Pressing's start date (kept if it was sent before).
       const wo = workOrdersOf(pi).find((w) => w.id === woId);
       const mfgStart = status === "manufacturing" && !wo?.mfgStart ? { mfgStart: new Date().toISOString().slice(0, 10) } : {};
       await purchaseOrdersStore.update(pi.id, { material: withWorkOrder(pi, woId, { status, ...mfgStart }) });
@@ -157,7 +132,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
   };
 
   const searchBox = (
-    // Right end of its row; gives up some width (down to 160 px) before it would wrap under the tabs.
     <div className="relative ml-auto w-72 min-w-40 shrink">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-grey-300" />
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={woRows ? "Search work order no, PI no, dealer" : proforma ? "Search PI no, dealer" : "Search PO no, vendor"} className="h-9 w-full rounded-lg border border-grey-100 bg-card pl-9 pr-3 text-sm font-body text-grey-900 outline-none focus:border-primary" />
@@ -166,7 +140,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Production Work Order: the status tabs, with the search on the same line on the right. */}
       {woRows && (
         <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex w-fit rounded-lg border border-grey-100 bg-card p-0.5" role="tablist" aria-label="Production Work Order Status">
@@ -182,7 +155,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
       {(!woRows || listCols.customized) && (
       <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-      {/* Manufacturing: filter by the last step each work order has reached. The search sits at the right end of the row. */}
       {isMfg && (
         <div className="flex flex-wrap rounded-lg border border-grey-100 bg-card p-0.5" role="tablist" aria-label="Manufacturing process">
           {([["all", "All"], ["none", "Not Started"], ...MFG_STEPS] as [string, string][]).map(([k, label]) => (
@@ -232,8 +204,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
                   woDate: <td key="woDate" className="px-2 py-0.5 font-number">{wo?.date ? formatPoDate(wo.date) : "—"}</td>,
                   mfg: (
                     <td key="mfg" className="w-px whitespace-nowrap px-2 py-0.5">
-                      {/* Like the RO Status: the last step reached (pill), how many pieces are through it (bar, % and count), and its date (the
-                          step's End date once finished, else the latest date a piece passed it). */}
                       {(() => {
                         const last = [...MFG_STEPS].reverse().find(([x]) => steps[x] > 0);
                         const n = last ? steps[last[0]] : 0;
@@ -250,8 +220,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
                       })()}
                     </td>
                   ),
-                  // In Manufacturing until every piece has Quality Check; then Pending to Packing until sent on (here or on its page).
-                  // Packing Status: from the packed ticks of the pieces sent to Packing.
                   packStatus: (
                     <td key="packStatus" className="w-px whitespace-nowrap px-2 py-0.5">
                       {total > 0 && packed >= total ? (
@@ -263,7 +231,6 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
                       )}
                     </td>
                   ),
-                  // In Manufacturing until every piece has Quality Check; then Pending to Packing until the Packing step is ticked for them.
                   mfgStatus: (
                     <td key="mfgStatus" className="w-px whitespace-nowrap px-2 py-0.5">
                       {!qcDone ? (
@@ -344,10 +311,8 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
   );
 }
 
-// A status pill shaped like the status menus (Pending to Packing): bordered, filled, one line.
 const PILL = "inline-flex h-7 w-fit items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-body font-semibold text-grey-900";
 
-// Delete one Work Order of a PI: its lines go back to Pending there. An older PI's one Work Order (id "") leaves the PI with none.
 async function deleteWorkOrder(piId: string, woId: string) {
   const pi = purchaseOrdersStore.getSnapshot().find((o) => o.id === piId);
   if (!pi) return;

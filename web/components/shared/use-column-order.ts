@@ -4,9 +4,6 @@ import { useState, type DragEvent } from "react";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { cn } from "@/lib/utils";
 
-// List tables: drag a column heading and drop it on another to move that column. The order is kept in this browser per table
-// (storageKey); reset() puts the normal order back. Columns not in the saved order (a new one, or one shown only in some views)
-// sit where they normally would.
 export function useColumnOrder(storageKey: string, keys: string[]) {
   const [saved, setSaved] = useLocalStorage<string[]>(storageKey, []);
   const order = saved.filter((k) => keys.includes(k));
@@ -19,7 +16,6 @@ export function useColumnOrder(storageKey: string, keys: string[]) {
     setDrag(null);
     setOver(null);
   };
-  // Dropped on a column: the dragged one takes its place and the others shift.
   const drop = (target: string) => {
     if (drag && drag !== target) {
       const from = order.indexOf(drag);
@@ -58,7 +54,6 @@ export function useColumnOrder(storageKey: string, keys: string[]) {
   return { order, thProps, thClass, customized: saved.length > 0, reset: () => setSaved([]) };
 }
 
-// TanStack tables: the same drag-to-move, fed to the table as `state.columnOrder`. `fixed` columns (the row-action one) never move and stay last.
 export function useTableColumnOrder(storageKey: string, columnIds: string[], fixed: string[] = ["actions"]) {
   const co = useColumnOrder(storageKey, columnIds.filter((k) => !fixed.includes(k)));
   const isFixed = (k: string) => fixed.includes(k);

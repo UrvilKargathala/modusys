@@ -3,14 +3,6 @@ import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
 import { makeUniqueVariantId, normalizeVariantId, suggestVariantId } from "@shared/variant-id";
 
-// One-shot backfill: gives every Furniture Price List row that has no Variant ID
-// one generated from its material names (e.g. 18MM-BWP-PLY-WHITE-MATTE-CHARCOAL).
-// Rows that already have an ID are never touched. Safe to re-run.
-//
-// Usage:
-//   npm run backfill-furniture-variant-ids           # dry run (prints what would change)
-//   npm run backfill-furniture-variant-ids -- --apply
-
 const apply = process.argv.includes("--apply");
 
 async function main() {

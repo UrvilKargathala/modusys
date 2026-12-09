@@ -29,7 +29,6 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   return NextResponse.json({ leave });
 }
 
-// Approve / reject — super-admin only.
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const user = await getSessionUser();
@@ -66,8 +65,6 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     req,
   });
 
-  // Tell the employee back — same explicit-link-then-email-match resolution
-  // as getCurrentEmployee(), just in reverse (employee -> user).
   const requester =
     (await prisma.user.findFirst({ where: { employeeId: existing.employeeId } })) ??
     (updated.employee.email
@@ -90,7 +87,6 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   return NextResponse.json({ ok: true, leave: updated });
 }
 
-// Employee cancels their own PENDING leave.
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const { user, leave, error } = await assertOwnOrAdmin(id);

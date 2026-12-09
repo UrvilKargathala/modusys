@@ -1,8 +1,3 @@
-// Owner Dashboard (M6a): super admin only, read-only, the website Dashboard's major sections in a phone-length column:
-// calendar figures + pipeline split, the From / To range (default the last 6 months, as the website), KPIs, Quote trends,
-// Quote status, Revenue by month, Conversion, Pipeline by stage, Top customers, Customer acquisition, Team performance,
-// Stale quotes, Recent quotes, Upcoming tasks, Upcoming birthdays. Numbers are worked out on the server with the website's
-// own code (shared/dashboard-metrics.ts); Upcoming tasks use the phone's task list (the same tasks the CRM shows).
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -27,7 +22,6 @@ import { Bars, DotMeter, HBars, StatusSplit } from './charts';
 import { QuoteRow } from './parts';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
-// Opened from Home (a tab) or More > Dashboard (a pushed screen); either way the CRM tab and the task form can be reached.
 type Nav = CompositeNavigationProp<BottomTabNavigationProp<TabParamList>, NativeStackNavigationProp<RootStackParamList>>;
 
 const STEPS: { key: TrendStep; label: string }[] = [
@@ -40,7 +34,6 @@ const MEASURES = [
   { key: 'quotes' as const, label: 'Quotes' },
 ];
 
-/** The range, the trend step and the data behind them; a screen keeps it so pull-to-refresh can reload it. */
 export function useDashboard() {
   const [range, setRange] = useState<DateRange>(() => defaultDashboardRange());
   const [step, setStep] = useState<TrendStep>('month');
@@ -63,7 +56,6 @@ export function DashboardScreen(_props: Props) {
   );
 }
 
-/** Everything under the title: also the super admin's Home, as the website's Dashboard is their first page. */
 export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnType<typeof useDashboard>) {
   const d = dash.data;
   return (
@@ -71,7 +63,6 @@ export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnTy
       {dash.error ? <Notice text={(dash.error as Error).message} /> : null}
       {d ? <Hero d={d} /> : <SkeletonCard />}
 
-      {/* The day's work before the analytics: the open tasks due soonest. */}
       <UpcomingTasks />
 
       <View style={styles.section}>
@@ -117,7 +108,6 @@ function SkeletonCard({ tall }: { tall?: boolean }) {
   );
 }
 
-/** The website's hero: today and this month (calendar, not the range) and the pipeline split of the range. */
 function Hero({ d }: { d: Dashboard }) {
   const stats = [
     { label: 'Quotes today', value: String(d.hero.quotesToday) },
@@ -149,7 +139,6 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
   const stages = useStages();
   const conversion = wonOpen(d.statusDistribution);
   const rangeRevenue = d.revenueByMonth.reduce((s, m) => s + m.revenue, 0);
-  // Pipeline by stage in board order (active stages, then any customer still in a retired one).
   const pipeline = useMemo(() => {
     const keys = [...stages.active.map((s) => s.key), ...Object.keys(d.pipelineByStage).filter((key) => !stages.active.some((s) => s.key === key))];
     return keys
@@ -164,7 +153,6 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
           label="Total revenue"
           value={formatInrShort(k.totalRevenue)}
           highlighted
-          // Change against the period of the same length just before (as on the website).
           trend={k.totalRevenueDeltaPct === 0 ? undefined : { text: formatPercent(k.totalRevenueDeltaPct), up: k.totalRevenueDeltaPct >= 0 }}
         />
         <KpiTile label="Total quotes" value={String(k.totalQuotes)} />
@@ -276,7 +264,6 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
         </Card>
       </View>
 
-      {/* Quotes themselves are web-only, so the rows don't open anything. */}
       <View style={styles.section}>
         <SectionHeader title="Recent quotes" />
         <Card style={styles.rows}>
@@ -291,7 +278,6 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
   );
 }
 
-/** The website's Upcoming Tasks: the 5 open tasks due soonest (everyone's, for the super admin); tick to finish, + Add task. */
 function UpcomingTasks() {
   const nav = useNavigation<Nav>();
   const me = useUser();
@@ -303,7 +289,6 @@ function UpcomingTasks() {
     () =>
       (tasks.data ?? [])
         .filter((t) => !t.completed)
-        // No due date sorts last.
         .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
         .slice(0, 5),
     [tasks.data],
@@ -336,7 +321,6 @@ function UpcomingTasks() {
   );
 }
 
-/** The website's Upcoming Birthdays: customers and architects, the next one first. */
 function Birthdays({ d }: { d: Dashboard }) {
   return (
     <View style={styles.section}>

@@ -6,8 +6,6 @@ import { holidaySchema } from "@shared/employee-schema";
 
 export const dynamic = "force-dynamic";
 
-// Company holidays: one row per date (a Start–End range saves every day in it, all with its description). Employees set to observe
-// holidays are not scheduled on them.
 export async function POST(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -32,7 +30,6 @@ export async function DELETE(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (me.role !== "super-admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  // One id, or several comma-separated (every day of one holiday range).
   const ids = (new URL(req.url).searchParams.get("id") ?? "").split(",").filter(Boolean);
   const found = await prisma.holiday.findMany({ where: { id: { in: ids } } });
   if (!found.length) return NextResponse.json({ error: "Holiday not found" }, { status: 404 });

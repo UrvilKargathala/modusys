@@ -1,4 +1,3 @@
-// Small pieces shared by the attendance screens.
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -6,7 +5,6 @@ import { ImageOff } from 'lucide-react-native';
 import { imageSource } from '../../api/client';
 import { colors, radius, space, type } from '../../theme/tokens';
 
-/** A selfie stored on the server (login-gated /api/files/... link). */
 export function Selfie({ path, label, size = 72 }: { path: string | null; label: string; size?: number }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -28,7 +26,6 @@ export function Selfie({ path, label, size = 72 }: { path: string | null; label:
   );
 }
 
-/** "Label   value" line used on the cards and the day sheet. */
 export function Row({ label, value, lines }: { label: string; value: string | null | undefined; lines?: number }) {
   if (!value) return null;
   return (

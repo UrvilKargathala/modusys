@@ -9,14 +9,14 @@ import { cn } from "@/lib/utils";
 
 export type HistoryDay = {
   recordId: string | null;
-  realIn: string | null; // as clocked
+  realIn: string | null;
   realOut: string | null;
-  editedIn: boolean; // a super admin changed it
+  editedIn: boolean;
   editedOut: boolean;
   date: string;
   label: string;
   cls: string;
-  checkIn: string | null; // ISO, the time pay is counted on (edited if edited)
+  checkIn: string | null;
   checkOut: string | null;
   actual: number;
   breakMin: number;
@@ -42,9 +42,6 @@ const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en
 const inr = (n: number | null) => (n == null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "2-digit", month: "short" });
 
-// The day-by-day list behind one Payroll row, so its totals can be counted and checked without leaving the page.
-// The footer adds the same days up and matches the row.
-// Round each day to the paisa and put any leftover paisa on the biggest day, so the column adds up to the exact total.
 function roundedColumn(values: (number | null)[], total: number | null): (number | null)[] {
   const out = values.map((v) => (v == null ? null : Math.round(v * 100) / 100));
   if (total == null) return out;
@@ -58,15 +55,12 @@ function roundedColumn(values: (number | null)[], total: number | null): (number
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-// "10:00" (schedule) → "10:00 am".
 const clock = (t: string | null) => {
   if (!t) return "";
   const [h, m] = t.split(":").map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-// Monthly Attendance Salary Report: the same days and amounts as the table, as a print page (A4 landscape); choose "Save as PDF" in the
-// print window. In / Out are the times pay is counted on (edited if edited); OT is the approved overtime, the one that is paid.
 function printSalaryReport({ name, code, period, scheduleIn, scheduleOut, days, totals }: { name: string; code: string | null; period: string; scheduleIn: string | null; scheduleOut: string | null; days: HistoryDay[]; totals: HistoryTotals }) {
   const w = window.open("", "_blank");
   if (!w) return;
@@ -103,7 +97,6 @@ function printSalaryReport({ name, code, period, scheduleIn, scheduleOut, days, 
   w.document.close();
 }
 
-// One editable time (IST) for the Edit In / Edit Out columns. Starts as the real time; putting the real time back (or clearing it) removes the edit.
 function TimeCell({ recordId, field, value, real, edited, schedule, onError }: { recordId: string; field: "editCheckIn" | "editCheckOut"; value: string | null; real: string | null; edited: boolean; schedule: string | null; onError: (m: string) => void }) {
   const router = useRouter();
   const shown = hhmm(value);
@@ -124,7 +117,7 @@ function TimeCell({ recordId, field, value, real, edited, schedule, onError }: {
       title={schedule ? `Double-click to use the schedule time (${schedule})` : undefined}
       onDoubleClick={(e) => { if (schedule) { e.currentTarget.value = schedule; void save(e.currentTarget, schedule); } }}
       onBlur={(e) => {
-        if (e.target.validity.badInput) { e.target.value = shown; return; } // half-typed time: keep the saved one
+        if (e.target.validity.badInput) { e.target.value = shown; return; }
         void save(e.target, e.target.value);
       }}
     />
@@ -135,7 +128,6 @@ export function EmployeeHistoryDialog({ name, code, period, reportHref, schedule
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState("");
   const earned = roundedColumn(raw.map((d) => d.earned), totals.earned);
-  // Rounded the same way as Edited Earned, so a day with no edit shows the same amount in both columns.
   const realEarned = roundedColumn(raw.map((d) => d.realEarned), totals.earned == null ? null : Math.round(raw.reduce((n, d) => n + (d.realEarned ?? 0), 0) * 100) / 100);
   const otPay = roundedColumn(raw.map((d) => d.overtimePay), totals.overtimePay);
   const days = raw.map((d, i) => ({ ...d, earned: earned[i], realEarned: realEarned[i], overtimePay: otPay[i] }));
@@ -218,7 +210,6 @@ export function EmployeeHistoryDialog({ name, code, period, reportHref, schedule
               </tfoot>
             </table>
           </div>
-          {/* Month additions / deductions aren't tied to a day, so they join here: the result is the Payroll row's Final Payable. */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary-transparent px-4 py-2.5">
             <p className="font-number text-sm text-grey-700">
               {inr(totals.earned)} earned<span className="text-grey-400"> + </span>{inr(totals.overtimePay)} overtime

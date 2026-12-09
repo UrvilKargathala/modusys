@@ -1,6 +1,3 @@
-// Add / edit an employee (M6c, super admin): the website's Employee form. Details; working schedule (start / end, required
-// hours, unpaid break, late grace, weekly off days, observes holidays); pay (monthly salary or hourly rate, overtime and its
-// multiplier). The same rules as the website (shared/employee-schema.ts, checked again on the server).
 import React, { useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -22,7 +19,6 @@ const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const num = (min: number, max: number, msg: string) =>
   z.string().trim().refine((v) => v === '' || (!Number.isNaN(Number(v)) && Number(v) >= min && Number(v) <= max), { message: msg });
 
-// As shared/employee-schema.ts (the website's form).
 const schema = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(120),

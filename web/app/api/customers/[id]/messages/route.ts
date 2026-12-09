@@ -22,9 +22,6 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json(messages.map((m) => serializeMessage(m, auth.user.id)));
 }
 
-// Handles every message kind — kind defaults to "chat" for the normal text
-// composer, "system" for stage-change events, and "voice" | "image" | "pdf"
-// once the attachment has already been uploaded to Garage via ./presign.
 export async function POST(req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -32,8 +29,6 @@ export async function POST(req: Request, { params }: Ctx) {
   const b = await req.json();
   const kind = ["chat", "system", "voice", "image", "pdf"].includes(b.kind) ? b.kind : "chat";
 
-  // Attachments arrive as storage keys (audioKey / imageKeys[] / pdfKey), never URLs.
-  // Display names stay in imageNames[] / pdfName — they are not parsed from keys.
   const imageKeys: string[] = Array.isArray(b.imageKeys)
     ? b.imageKeys.filter((s: unknown): s is string => typeof s === "string" && s.length > 0)
     : [];
@@ -43,7 +38,6 @@ export async function POST(req: Request, { params }: Ctx) {
   const audioKey = typeof b.audioKey === "string" && b.audioKey ? b.audioKey : undefined;
   const pdfKey = typeof b.pdfKey === "string" && b.pdfKey ? b.pdfKey : undefined;
 
-  // Keys are minted server-side under crm/<customerId>/, and every one must really exist (E3, E4).
   const keys = [...imageKeys, ...(audioKey ? [audioKey] : []), ...(pdfKey ? [pdfKey] : [])];
   if (keys.some((k) => !k.startsWith(`crm/${customerId}/`))) {
     return NextResponse.json({ error: "Invalid attachment key" }, { status: 400 });
@@ -74,9 +68,6 @@ export async function POST(req: Request, { params }: Ctx) {
     },
   });
 
-  // @-mentions in a real chat message auto-create a follow-up task for each
-  // mentioned user, plus a bell notification so they see it immediately.
-  // Self-mentions and system messages are skipped.
   if (
     message.kind !== "system" &&
     message.mentionedUserIds.length > 0
@@ -102,9 +93,6 @@ export async function POST(req: Request, { params }: Ctx) {
       const preview = rawTitle ? rawTitle.slice(0, 60) : title;
       const customerLabel = customer?.name ? ` in ${customer.name}` : "";
 
-      // Sequential inside a Promise.all — each mention gets its own task +
-      // notification pair; failures don't roll back the message itself since
-      // it's already been sent to the customer.
       await Promise.all(
         uniqueMentions.map(async (mentionedId) => {
           const task = await prisma.task.create({

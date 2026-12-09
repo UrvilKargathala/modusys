@@ -47,7 +47,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 }
 
-// Soft delete, Super Admin only (same rule as customers).
 export async function DELETE(_req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

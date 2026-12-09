@@ -18,9 +18,6 @@ import { toastStore } from "@/lib/store/toast-store";
 const today = () => new Date().toISOString().slice(0, 10);
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
 
-// Send to PI (own factory): the ticked lines of a Purchase Order go onto a new Proforma Invoice (dealer, proforma product type, number and
-// dates picked here), or onto one of this PO's Pending PIs. Only those lines are copied, keeping their line key (which marks them sent on
-// the PO), under their own cabinets; the PI copies the PO's customer and material like the whole-PO Create PI.
 export function SendToPiDialog({ po, lineKeys, open, onOpenChange }: { po: PurchaseOrder; lineKeys: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter();
   const orders = usePurchaseOrders();
@@ -48,7 +45,6 @@ export function SendToPiDialog({ po, lineKeys, open, onOpenChange }: { po: Purch
 
   const dealer = dealers.find((d) => d.id === dealerId);
   const productType = productTypes.find((m) => m.id === productTypeId);
-  // PI-DDMMYY-<product type code>-NN, as Create Proforma Invoice numbers it; it can be typed over.
   const suggested = (() => {
     const [y, m, d] = piDate.split("-");
     if (!y || !m || !d) return "";
@@ -75,11 +71,9 @@ export function SendToPiDialog({ po, lineKeys, open, onOpenChange }: { po: Purch
       if (existing) {
         pi = await purchaseOrdersStore.update(existing.id, {
           lines: [...existing.lines.map(({ id: _i, ...l }) => l), ...picked.map((l, i) => ({ ...l, position: existing.lines.length + i }))],
-          // Its own cabinets keep what was typed on them; new ones are added.
           material: { ...existing.material, cabinets: { ...cabinets, ...existing.material.cabinets } },
         });
       } else {
-        // Like Create PI from a PO: the PO's material without its own progress (status log, work order, packing ...) or vendor PI details.
         const { statusLog: _s, production: _p, packing: _k, manufacturing: _m, transport: _t, vendorPiNo: _vn, vendorPiDate: _vd, vendorPiAmount: _va, fromRequirement: _fr, ...copied } = po.material;
         pi = await purchaseOrdersStore.create({
           poNumber: piNumber.trim(),

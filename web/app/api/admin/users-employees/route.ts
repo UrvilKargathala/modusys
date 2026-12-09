@@ -5,9 +5,6 @@ import { logAudit } from "@backend/server/audit";
 
 export const dynamic = "force-dynamic";
 
-// GET returns everything the admin page needs in one payload — users with
-// their current link, active employees, and a suggested match per unlinked
-// user (same email OR same lowercased name).
 export async function GET() {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -47,9 +44,6 @@ export async function GET() {
   return NextResponse.json({ users, employees, suggestions });
 }
 
-// Manually create an Employee record for people who'll never appear via the
-// UniFi Access sync (remote/non-office roles) — the only other way an
-// Employee row comes into existence is app/api/unifi/sync-users.
 export async function POST(req: Request) {
   const me = await getSessionUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -67,7 +61,6 @@ export async function POST(req: Request) {
     }
   }
 
-  // Optional: link the new employee to this user in the same step.
   const linkUserId = b.linkUserId ? String(b.linkUserId) : null;
   if (linkUserId) {
     const u = await prisma.user.findUnique({ where: { id: linkUserId }, select: { id: true } });

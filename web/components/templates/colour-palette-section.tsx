@@ -96,7 +96,6 @@ const TOKEN_GROUPS: { id: Token["group"]; title: string; note: string }[] = [
 
 type GroupId = "main" | "sections" | Token["group"];
 const tokensOf = (g: GroupId) => TOKENS.filter((t) => t.group === g);
-// The part of a palette one Save button covers.
 const sliceOf = (g: GroupId, p: Palette) => JSON.stringify(g === "main" ? [p.primary, p.tableHead, p.sidebar, p.page] : g === "sections" ? p.sections : tokensOf(g).map((t) => p.tokens[t.key]));
 const copyGroup = (g: GroupId, into: Palette, from: Palette): Palette =>
   g === "main" ? { ...into, primary: from.primary, tableHead: from.tableHead, sidebar: from.sidebar, page: from.page }
@@ -105,10 +104,7 @@ const copyGroup = (g: GroupId, into: Palette, from: Palette): Palette =>
 
 const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
 
-// Templates > Colour Palette: pick the brand colour, table headings, sidebar and page background. Saved in this browser only; every change shows
-// straight away. Each colour lists where it is used, with a small preview.
 export function ColourPaletteSection() {
-  // `saved` is what the app uses; `palette` is the draft being edited. Only Save moves a group's draft into `saved` and applies it.
   const [saved, setSaved] = useState<Palette>(() => (typeof window === "undefined" ? DEFAULT_PALETTE : loadPalette() ?? DEFAULT_PALETTE));
   const [palette, setPalette] = useState<Palette>(saved);
   const [text, setText] = useState<Record<string, string>>({});

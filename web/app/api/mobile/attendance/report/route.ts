@@ -8,9 +8,6 @@ export const dynamic = "force-dynamic";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-// GET /api/mobile/attendance/report?from=&to=&preset=week|last-month&employeeId=&department= → the website's Attendance >
-// Reports page, from the same code (backend/server/attendance-report.ts). As on the website, the super admin sees everyone
-// (department / employee filters apply); everyone else sees only their own row, whatever filters they send.
 export async function GET(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;

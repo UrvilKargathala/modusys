@@ -27,8 +27,6 @@ const cityStateMap: Record<string, string> = {
   Ahmedabad: "Gujarat",
 };
 
-// Links to the real Architect entity (lib/mock/architects.ts) by name, plus
-// nulls so a chunk of customers deterministically show no architect.
 const architectNamePool = [...mockArchitects.map(fullName), null, null, null];
 
 export type CustomerProfile = {
@@ -43,7 +41,7 @@ export type CustomerProfile = {
   gst: string;
   birthdayMonth: string;
   birthdayDay: string;
-  createdAt: string; // ISO date
+  createdAt: string;
   createdById: string;
 };
 
@@ -51,11 +49,6 @@ function slug(name: string) {
   return name.toLowerCase().replace(/[^a-z]+/g, ".");
 }
 
-// Real fields (email/mobile/gst/address/city/state/postcode/birthday) live
-// on the DB-backed Customer record now and take priority. The mock/seeded
-// fallback only fires for a field a customer has never had set (legacy rows,
-// or the lightweight pipeline mock) — architectName/createdAt/createdById
-// have no DB column yet, so those stay fully derived.
 export function getCustomerProfile(customer: Customer): CustomerProfile {
   const [mockArea, mockCity] = customer.address.split(", ");
   const seed = customer.id.charCodeAt(customer.id.length - 1) + customer.id.length;
@@ -90,9 +83,6 @@ export type CustomerQuote = {
   finalOfferLakh: number;
 };
 
-// TODO: real cross-reference once the Quotes module (still a placeholder
-// page) has actual data — for now, one quote synthesized per customer with
-// an offer, linking to the /quotes list page (no detail route exists yet).
 export function getCustomerQuotes(customer: Customer): CustomerQuote[] {
   if (customer.finalOfferLakh === null) return [];
   const seed = customer.id.length + customer.name.length;
@@ -110,16 +100,10 @@ export function getCustomerQuotes(customer: Customer): CustomerQuote[] {
 
 export { statusConfig };
 
-// A handful of customers get seeded demo activity/media so both the
-// populated and empty states are real, exercised cases — not just designed
-// on paper. Everyone else starts with a clean slate.
 export const SEEDED_CUSTOMER_IDS = mockCustomers.slice(0, 4).map((c) => c.id);
 
 export type ArchitectLinkedQuote = CustomerQuote & { customerId: string; customerName: string };
 
-// An architect's entire business value is the referred work — matched by
-// name against the same architectNamePool every customer profile draws from
-// (same TODO as getCustomerQuotes: real cross-reference once Quotes has data).
 export function getArchitectLinkedQuotes(architect: Architect): ArchitectLinkedQuote[] {
   const name = fullName(architect);
   return mockCustomers

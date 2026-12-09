@@ -1,5 +1,3 @@
-// Settings → Sign-in: turn sign-in with Face ID / Touch ID / fingerprint on or off. Turning it on asks for the
-// password once (checked with the server) and keeps it in the Keychain / Keystore behind the phone's biometrics.
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { Lock } from 'lucide-react-native';
@@ -25,14 +23,14 @@ export function BiometricCard({ email }: { email: string }) {
     });
   }, []);
 
-  if (!biometry) return null; // no Face ID / fingerprint set up on this phone
+  if (!biometry) return null;
 
   const turnOn = async () => {
     if (!password) return setError('Enter your password');
     setBusy(true);
     setError(null);
     try {
-      await authApi.signIn(email, password); // checks the password; the extra session is simply not used
+      await authApi.signIn(email, password);
       if (!(await saveBiometricLogin(email, password))) throw new Error(`Couldn't turn on ${biometry.label}. Try again.`);
       setOn(true);
       setAsking(false);

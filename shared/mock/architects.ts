@@ -6,9 +6,6 @@ export type ArchitectPartner = {
   mobile: string;
 };
 
-// Structurally identical to ArchitectPartner, but stored as a plain Json
-// column (Architect.siteEngineers) rather than a related table — there was
-// no existing data volume to justify the extra table.
 export type ArchitectSiteEngineer = {
   prefix: string;
   firstName: string;
@@ -18,7 +15,7 @@ export type ArchitectSiteEngineer = {
 
 export type Architect = {
   id: string;
-  prefix: string; // "", "Mr", "Mrs", "Ms", "Dr"
+  prefix: string;
   firstName: string;
   lastName: string;
   partners: ArchitectPartner[];
@@ -34,7 +31,7 @@ export type Architect = {
   birthdayMonth: string;
   birthdayDay: string;
   birthdayYear: string;
-  createdAt: string; // ISO date
+  createdAt: string;
   createdById: string;
   deleted?: boolean;
 };
@@ -43,16 +40,10 @@ export function fullName(a: Pick<Architect, "firstName" | "lastName"> & { prefix
   return `${a.prefix ? `${a.prefix} ` : ""}${a.firstName} ${a.lastName}`.trim();
 }
 
-// Shared by partners and site engineers — both are the same
-// {prefix, firstName, lastName} shape.
 export function partnerFullName(p: { prefix: string; firstName: string; lastName: string }) {
   return `${p.prefix ? `${p.prefix} ` : ""}${p.firstName} ${p.lastName}`.trim();
 }
 
-// Seed data — intentionally includes a near-duplicate pair ("Ar Swapnil"
-// entered twice under slightly different companies) since the real org data
-// already has repeats like this; it's what the duplicate-flagging feature in
-// the table is meant to catch.
 export const mockArchitects: Architect[] = [
   {
     id: "arch-1",
