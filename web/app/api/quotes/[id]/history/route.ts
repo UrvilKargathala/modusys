@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   if (auth.response) return auth.response;
   const { id } = await params;
   const rows = await prisma.auditLog.findMany({
-    where: { targetType: "QUOTE", targetId: id, action: { in: ["QUOTE_CREATED", "QUOTE_UPDATED", "QUOTE_STATUS_CHANGED"] } },
+    where: { targetType: "QUOTE", targetId: id, action: { in: ["QUOTE_CREATED", "QUOTE_UPDATED", "QUOTE_STATUS_CHANGED", "QUOTE_DELETED", "QUOTE_RESTORED"] } },
     orderBy: { createdAt: "desc" },
     take: 500,
   });

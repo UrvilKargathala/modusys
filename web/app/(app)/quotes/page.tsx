@@ -220,11 +220,21 @@ export default function QuotesPage() {
     }
   };
 
-  const deleteQuote = (q: Quote) => {
-    quotesStore.deleteQuote(q.id);
-    toastStore.show(`${q.quoteNumber} deleted`, "success", {
+  const deleteQuote = async (q: Quote) => {
+    const result = await quotesStore.deleteQuote(q.id);
+    if (!result.ok) {
+      toastStore.show(result.error ?? "Could not delete the quote.", "error", { durationMs: 6000 });
+      return;
+    }
+    toastStore.show(`${q.quoteNumber} moved to Deleted Quotes`, "success", {
       durationMs: 10000,
-      action: { label: "Undo", onClick: () => quotesStore.saveQuote(q) },
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          const restored = await quotesStore.restoreQuote(q.id);
+          if (!restored.ok) toastStore.show(restored.error ?? "Could not restore the quote.", "error");
+        },
+      },
     });
   };
 
@@ -504,6 +514,10 @@ export default function QuotesPage() {
               <History />
               Customer History
             </Button>
+            <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={() => router.push("/quotes/deleted")}>
+              <Trash2 />
+              Deleted Quotes
+            </Button>
             <Button type="button" size="sm" variant="outline" className="h-6 gap-1 rounded-md px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3" onClick={pdfReport} disabled={filtered.length === 0}>
               <FileDown />
               Quote Report
@@ -645,10 +659,12 @@ export default function QuotesPage() {
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="Delete this quote?"
         description={
-          deleteTarget ? `This removes ${deleteTarget.quoteNumber} and all its line items. This can be undone right after.` : ""
+          deleteTarget
+            ? `${deleteTarget.quoteNumber} moves to Deleted Quotes, where it can be restored any time. Quotes with a Requirement Order or purchase order can't be deleted; cancel them instead.`
+            : ""
         }
         onConfirm={() => {
-          if (deleteTarget) deleteQuote(deleteTarget);
+          if (deleteTarget) void deleteQuote(deleteTarget);
         }}
       />
       <CreatePoDialog quote={poQuote} onOpenChange={(o) => !o && setPoQuote(null)} />

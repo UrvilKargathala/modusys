@@ -338,8 +338,11 @@ model Quote {
   remark                        String   @default("")
   createdAt                     DateTime @default(now())
   updatedAt                     DateTime @updatedAt
+  deletedAt                     DateTime?
+  deletedById                   String?
 
   @@index([status])
+  @@index([deletedAt])
 }
 
 model Task {

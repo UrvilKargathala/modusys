@@ -8,7 +8,7 @@ import type { Quote } from "@shared/mock/quote";
 
 type Entry = {
   id: string;
-  action: "QUOTE_CREATED" | "QUOTE_UPDATED" | "QUOTE_STATUS_CHANGED";
+  action: "QUOTE_CREATED" | "QUOTE_UPDATED" | "QUOTE_STATUS_CHANGED" | "QUOTE_DELETED" | "QUOTE_RESTORED";
   by: string;
   at: string;
   details: { remarks?: string; changes?: string[]; from?: string; to?: string } | null;
@@ -22,6 +22,8 @@ const KIND: Record<Entry["action"], { label: string; cls: string }> = {
   QUOTE_CREATED: { label: "Created", cls: "bg-success-transparent text-success" },
   QUOTE_UPDATED: { label: "Edited", cls: "bg-primary-transparent text-primary" },
   QUOTE_STATUS_CHANGED: { label: "Status changed", cls: "bg-orange-transparent text-orange" },
+  QUOTE_DELETED: { label: "Deleted", cls: "bg-error-transparent text-error" },
+  QUOTE_RESTORED: { label: "Restored", cls: "bg-success-transparent text-success" },
 };
 
 export function QuoteHistoryDialog({ quote, onClose }: { quote: Quote; onClose: () => void }) {
