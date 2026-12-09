@@ -54,8 +54,13 @@ function collect(sf, text) {
     if (!t.startsWith("//") && !t.startsWith("/*")) throw new Error("not a comment: " + t.slice(0, 40));
     ranges.set(r.pos, r);
   };
+  const jsxText = [];
   const visit = (n) => {
-    if (n.kind === ts.SyntaxKind.JsxText || isJsDoc(n)) return;
+    if (n.kind === ts.SyntaxKind.JsxText) {
+      jsxText.push([n.pos, n.end]);
+      return;
+    }
+    if (isJsDoc(n)) return;
     if (n.kind === ts.SyntaxKind.JsxExpression && !n.expression) {
       const inner = text.slice(n.getStart(sf) + 1, n.end - 1).trim();
       if (inner.startsWith("/*") || inner.startsWith("//")) {
@@ -69,7 +74,7 @@ function collect(sf, text) {
     n.getChildren(sf).forEach(visit);
   };
   visit(sf);
-  const insideJsx = (p) => jsx.some((j) => p >= j.pos && p < j.end);
+  const insideJsx = (p) => jsx.some((j) => p >= j.pos && p < j.end) || jsxText.some(([a, b]) => p >= a && p < b);
   const plain = [...ranges.values()].filter((r) => !insideJsx(r.pos)).map((r) => ({ pos: r.pos, end: r.end, t: text.slice(r.pos, r.end) }));
   return [...plain, ...jsx].sort((a, b) => a.pos - b.pos);
 }
