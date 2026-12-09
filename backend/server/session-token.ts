@@ -1,12 +1,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
 
-// Minimal signed session token — HMAC-SHA256 over a JSON payload, no external
-// JWT library needed. Not encrypted (payload is just a user id + expiry, not
-// sensitive), but tamper-proof: any change to the payload invalidates the
-// signature, checked with a timing-safe comparison.
 export const SESSION_COOKIE_NAME = "modusys_session";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getSecret(): string {
   const secret = process.env.SESSION_SECRET;

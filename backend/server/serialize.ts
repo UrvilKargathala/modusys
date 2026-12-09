@@ -4,10 +4,6 @@ import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachm
 import { asPoStatus, type VendorContact, type PoGroup, type GstMode, type PoMaterial } from "@shared/purchase-order";
 import type { ArchitectSiteEngineer } from "@shared/mock/architects";
 
-// DB rows carry Date objects and a merged/relational shape; the existing app
-// types expect ISO strings, partners as string[], and soft-delete as a bool.
-// These map DB rows to the shapes the client stores already consume.
-
 export function serializeUser(u: User) {
   return {
     id: u.id,
@@ -63,7 +59,6 @@ export function serializeCustomer(c: Customer) {
     assignee: c.assignee,
     lastActivity: c.lastActivity.toISOString(),
     daysInStage: c.daysInStage,
-    // merged profile fields
     mobile: c.mobile,
     email: c.email,
     gst: c.gst,
@@ -81,8 +76,6 @@ export function serializeCustomer(c: Customer) {
 
 export type MessageWithReactions = Message & { reactions?: MessageReaction[] };
 
-// Groups raw MessageReaction rows into { emoji, count, reactedByMe, userIds }
-// per emoji — the shape the bubble renders directly, no client-side grouping.
 function groupReactions(reactions: MessageReaction[] | undefined, currentUserId: string) {
   if (!reactions || reactions.length === 0) return [];
   const byEmoji = new Map<string, string[]>();
@@ -107,10 +100,6 @@ type PhotoCols = {
   checkOutPhotoKey: string | null;
 };
 
-// Attendance rows carry a storage key (new) and a legacy Blob URL (old, kept for rollback).
-// The browser must see neither: it only needs to know whether a photo exists, and it renders
-// the photo through /api/files/att_<id>. So the *PhotoUrl fields become broker addresses (or
-// null) and the raw key columns are dropped.
 export function withAttendancePhotos<T extends PhotoCols>(r: T) {
   return {
     ...r,
@@ -121,10 +110,6 @@ export function withAttendancePhotos<T extends PhotoCols>(r: T) {
   };
 }
 
-// Files live in a private Garage bucket. The browser never sees a storage URL — it gets a
-// permanent, login-gated address on our own app (see app/api/files/[ref]/route.ts).
-// Images are addressed by position, and positions shift when one is removed, so the address
-// carries a short hash of the key (`v`, ignored by the broker) to keep the 1h browser cache honest.
 const messageImageUrl = (id: string, key: string, i: number) =>
   `/api/files/msg_${id}?i=${i}&v=${createHash("sha1").update(key).digest("hex").slice(0, 8)}`;
 
@@ -211,7 +196,6 @@ export function serializePurchaseOrder(po: PurchaseOrder & { lines: PurchaseOrde
       .sort((a, b) => a.position - b.position)
       .map((l) => ({
         id: l.id,
-        // Older rows have no key yet: their current id becomes it (kept from the next save on).
         lineKey: l.lineKey || l.id,
         group: l.group as PoGroup,
         srNo: l.srNo,

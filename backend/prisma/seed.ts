@@ -11,10 +11,6 @@ import { mockCabinetTypes } from "@shared/mock/cabinet-type";
 import { mockUnitTypes } from "@shared/mock/unit-type";
 import { mockQuoteTemplateSettings } from "@shared/mock/quote-template";
 
-// Seeds Batch-1 tables with the exact mock data the app already renders, so
-// the migration doesn't leave an empty shell. Idempotent: clears the three
-// tables first, then re-inserts. Preserves the app's original string ids
-// (u1.., arch-1.., cust-1..) so any references stay stable.
 const adapter = makeDbAdapter(process.env.DATABASE_URL!);
 const prisma = new PrismaClient({ adapter });
 
@@ -96,7 +92,6 @@ async function main() {
       },
     });
   }
-
 
   console.log("Clearing Batch-2 tables…");
   await prisma.quote.deleteMany();

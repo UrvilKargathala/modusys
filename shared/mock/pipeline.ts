@@ -9,8 +9,6 @@ export type Customer = {
   srNo: number;
   customerCode: string;
   birthdayYear: string;
-  // Profile fields — present on serialized DB records (merged Customer table),
-  // absent on the lightweight pipeline mock, hence optional.
   mobile?: string;
   email?: string;
   gst?: string;
@@ -24,16 +22,13 @@ export type Customer = {
   address: string;
   companyName?: string;
   stage: PipelineStageKey;
-  /** Stage keys ticked "done" on the Pipeline card (saved on the customer). */
   completedStages?: string[];
   finalOfferLakh: number | null;
   assignee: string;
-  lastActivity: string; // ISO date
+  lastActivity: string;
   daysInStage: number;
 };
 
-// Deterministic PRNG so mock data is stable across renders/reloads instead
-// of reshuffling every time (mulberry32 — small, no dependency needed).
 function mulberry32(seed: number) {
   let a = seed;
   return function () {
@@ -62,10 +57,6 @@ const cities = [
 ];
 export const assignees = ["Priya Nair", "Rahul Verma", "Ananya Iyer", "Vikram Singh", "Karan Mehta"];
 
-// 74 customers total across 13 stages — matches the audit volume noted in
-// PHASES.md (Phase B0 seed script). Ready To Dispatch and Services are
-// intentionally 0 so the List view's "zero-count stages default collapsed"
-// rule has a real case to exercise, not a hypothetical.
 const stageCounts: Record<PipelineStageKey, number> = {
   "website-inquiry": 0,
   "upcoming-inquiry": 9,
@@ -83,8 +74,6 @@ const stageCounts: Record<PipelineStageKey, number> = {
   "cancel-order": 3,
 };
 
-// A quote exists from Quotation onward — earlier stages (inquiry, design)
-// haven't produced a final offer yet.
 const stagesWithOffers = new Set<PipelineStageKey>([
   "quotation", "onsite-measurements", "onsite-marking", "production",
   "material-requirement-slip", "ready-to-dispatch", "installation",
@@ -126,20 +115,14 @@ function generateCustomers(): Customer[] {
   return customers;
 }
 
-// Generated once at module load — stable identity across re-renders so
-// drag-and-drop and sort state don't fight a reshuffling data source.
 export const mockCustomers: Customer[] = generateCustomers();
 
 export function getPipelineCustomers(): Customer[] {
   return mockCustomers;
 }
 
-// The sort lives in shared/pipeline-sort.ts so the phone app can use it too.
 export { customerSortOptions, sortCustomers, type CustomerSortOption } from "../pipeline-sort";
 
-// TODO: replace with a real PATCH /customers/:id/stage call (Phase B2).
-// Simulates network latency and an occasional failure so the Kanban's
-// optimistic-update/rollback path is actually exercised, not just wired.
 export async function updateCustomerStage(
   customerId: string,
   nextStage: PipelineStageKey
@@ -149,7 +132,6 @@ export async function updateCustomerStage(
   const customer = mockCustomers.find((c) => c.id === customerId);
   if (!customer) throw new Error("Customer not found");
 
-  // ~10% simulated failure rate to exercise rollback.
   if (rand() < 0.1) {
     throw new Error("Failed to move customer — please try again.");
   }

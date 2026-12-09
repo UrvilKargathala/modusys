@@ -1,4 +1,3 @@
-// Shared by the /api/procurement routes. Same people as the Quotes page.
 export const PROCUREMENT_ROLES = ["super-admin", "admin"];
 
 type Row = { id: string; quoteId: string; data: unknown; createdAt: Date; updatedAt: Date };

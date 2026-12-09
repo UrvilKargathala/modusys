@@ -4,22 +4,11 @@ import { makeDbAdapter } from "../server/db-adapter";
 import bcrypt from "bcryptjs";
 import { roleKeys, type RoleKey } from "@shared/constants/roles";
 
-// Same algorithm + cost factor as lib/server/password.ts (used by the real
-// sign-in flow) — not imported directly because that file is guarded with
-// `import "server-only"`, a Next.js build-time marker that only resolves
-// inside Next's bundler, not under a plain `tsx` script run (see
-// create-super-admin.ts for the same workaround).
 const SALT_ROUNDS = 12;
 function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS);
 }
 
-// Real org roster, seeded with a shared temp password that every account
-// must rotate on first sign-in (mustChangePassword: true). Skips
-// chirag.patel@modusys.in — already provisioned with its own password.
-//
-// Usage:
-//   TEAM_TEMP_PASSWORD='...' npm run seed-team-users
 const TEAM: { email: string; name: string; role: RoleKey }[] = [
   { email: "chiragpatelgm@gmail.com", name: "Chirag Patel", role: "super-admin" },
   { email: "patelhenil34@gmail.com", name: "Henil Patel", role: "super-admin" },

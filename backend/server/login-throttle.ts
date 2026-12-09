@@ -2,16 +2,6 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { rateLimit } from "./rate-limit";
 
-// Brute-force protection for password checks (sign-in, change password).
-//
-//  - Per account: 5 WRONG passwords in 15 minutes locks that account's
-//    password checks for the rest of the window. A correct password clears it.
-//  - Per IP: 20 attempts of any kind in 15 minutes, which also catches one
-//    machine trying many different emails.
-//
-// In memory, per process: right for the single Coolify container. A redeploy
-// resets the counters, which is harmless.
-
 const WINDOW_MS = 15 * 60_000;
 const MAX_FAILURES = 5;
 const MAX_ATTEMPTS_PER_IP = 20;
@@ -25,9 +15,6 @@ function recent(key: string, now: number) {
   return list;
 }
 
-// Coolify's proxy sets X-Real-Ip to the connecting client. X-Forwarded-For's
-// first entry can be written by the client, so only the last (proxy-added) one
-// is used as a fallback.
 export function clientIp(req: Request): string {
   const real = req.headers.get("x-real-ip")?.trim();
   if (real) return real;
@@ -43,7 +30,6 @@ function tooMany(retryAfterMs: number) {
   );
 }
 
-// Call before checking the password. Returns a 429 response when blocked.
 export function checkLoginAllowed(req: Request, accountKey: string): NextResponse | null {
   const ip = rateLimit(`login-ip:${clientIp(req)}`, MAX_ATTEMPTS_PER_IP, WINDOW_MS);
   if (!ip.ok) return tooMany(ip.retryAfterMs);

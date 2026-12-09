@@ -1,11 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
 
-// Attendance only covers people who exist in User Management: an active
-// Employee that an active User is explicitly linked to (User.employeeId) or
-// shares an email with — the same two rules getCurrentEmployee() uses.
-// UniFi sync imports every door user as an Employee, so without this the
-// attendance views also list people who have no login.
 export async function getManagedEmployeeIds(): Promise<string[]> {
   const [users, employees] = await Promise.all([
     prisma.user.findMany({ where: { status: "active" }, select: { email: true, employeeId: true } }),

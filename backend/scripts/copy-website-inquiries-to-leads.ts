@@ -2,19 +2,6 @@ import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
 import { leadPhoneKey, normalizeLeadPhone } from "../../shared/constants/leads";
 
-// One-time copy (docs/LEADS_PLAN.md, L3, decision 1): every live Tickets card
-// still in the "Website Inquiry" stage gets a matching lead in the Leads tab
-// (Source = Website), linked to the card. The cards themselves are NOT changed.
-//
-// Idempotent: a card that already has a lead (Lead.customerId) is skipped.
-// Refuses to run unless you name the database host you expect, so it cannot
-// silently hit the wrong database. Default is a dry run that only lists.
-//
-// Usage:
-//   DATABASE_URL=... npx tsx backend/scripts/copy-website-inquiries-to-leads.ts --db-host <host-substring>
-//   ... add --apply to actually write
-//   Optional: LEADS_DEFAULT_OWNER_EMAIL=... to set the owner on the copied leads.
-
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const hostArg = args[args.indexOf("--db-host") + 1];
@@ -48,7 +35,6 @@ async function main() {
     for (const c of cards) {
       if (done.has(c.id)) continue;
       const phone = normalizeLeadPhone(c.mobile);
-      // The webhook's details note: keep the lines after its title as the message.
       const note = c.messages[0]?.text ?? "";
       const message = note.split("\n").slice(1).join("\n");
       console.log(`  ${c.createdAt.toISOString().slice(0, 10)}  ${c.name}  ${phone || "(no phone)"}`);

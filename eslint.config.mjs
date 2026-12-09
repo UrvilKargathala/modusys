@@ -2,9 +2,6 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Which folder may import which (see CLAUDE.md "Repo layout"):
-//   shared/  → nothing else      backend/ → shared/      web/ → backend/, shared/
-// mobile/ has its own ESLint setup and is ignored here.
 const noImport = (patterns, message) => ({
   "no-restricted-imports": ["error", { patterns: [{ group: patterns, message }] }],
 });
@@ -26,14 +23,12 @@ const eslintConfig = defineConfig([
     files: ["web/**"],
     rules: noImport(["**/mobile/**"], "web/ must not import mobile/ code."),
   },
-  // Override default ignores of eslint-config-next.
   globalIgnores([
     "web/.next/**",
     "web/out/**",
     "web/build/**",
     "web/next-env.d.ts",
     "mobile/**",
-    // Liquid Glass: third-party files copied verbatim (MIT); not edited, so not linted.
     "web/components/liquid-glass/**",
   ]),
 ]);

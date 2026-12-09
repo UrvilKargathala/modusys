@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { leadPhoneKey, normalizeLeadPhone, wantsFromInquiryType } from "./constants/leads";
 
-// Spec §6: these three are one number.
 for (const raw of ["099256 18895", "9925618895", "+91 99256 18895", "(+91) 99256-18895", "919925618895"]) {
   assert.equal(normalizeLeadPhone(raw), "+919925618895", raw);
   assert.equal(leadPhoneKey(normalizeLeadPhone(raw)), "9925618895", raw);

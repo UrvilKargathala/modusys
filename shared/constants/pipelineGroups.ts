@@ -1,9 +1,5 @@
 import { pipelineStages, type PipelineStage, type PipelineStageKey } from "./pipelineStages";
 
-// ASSUMPTION — grouping confirmed by the phase spec itself (Phase 3 task 3):
-// "Onsite Measurements" + "Onsite Marking" cluster, and
-// "Ready To Dispatch" + "Installation" + "Services" cluster.
-// Flag for final confirmation with the user before this ships.
 const stageGroupOverrides: Partial<Record<PipelineStageKey, { groupKey: string; groupLabel: string }>> = {
   "onsite-measurements": { groupKey: "onsite", groupLabel: "Onsite" },
   "onsite-marking": { groupKey: "onsite", groupLabel: "Onsite" },
@@ -19,10 +15,6 @@ export type ColumnGroup = {
   isCluster: boolean;
 };
 
-// Walks the canonical 13-stage list once and merges adjacent stages that
-// share a group override into one collapsible cluster — so the board shows
-// 10 columns instead of 13, solving the horizontal-width problem without a
-// second hardcoded stage list.
 export const columnGroups: ColumnGroup[] = (() => {
   const groups: ColumnGroup[] = [];
 

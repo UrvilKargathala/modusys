@@ -1,14 +1,11 @@
-// Leads reports (L7, docs/LEADS_PLAN.md): worked out from LeadEvent rows, so
-// counts start on the go-live day. IST throughout. Plain TypeScript: used by
-// the /api/leads/reports route and checked by leads-reports.check.ts.
 import { leadSources, leadSourceLabel } from "./constants/leads";
 
 export type ReportEvent = {
   leadId: string;
-  kind: string; // created | repeat | status (others are ignored)
+  kind: string;
   toStatus: string;
-  source: string; // the event's own source (created / repeat)
-  leadSource: string; // the lead's source
+  source: string;
+  leadSource: string;
   createdAt: string | Date;
 };
 
@@ -18,7 +15,6 @@ const IST_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** The IST calendar date of an instant, as a UTC-midnight Date (for arithmetic). */
 function istDay(t: string | Date): Date {
   const d = new Date(new Date(t).getTime() + IST_MS);
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -26,13 +22,11 @@ function istDay(t: string | Date): Date {
 const ddmmyyyy = (d: Date) => `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Monday of the IST week, e.g. "07/12/2026". */
 export function istWeekKey(t: string | Date): string {
   const d = istDay(t);
-  const back = (d.getUTCDay() + 6) % 7; // Mon = 0
+  const back = (d.getUTCDay() + 6) % 7;
   return ddmmyyyy(new Date(d.getTime() - back * DAY_MS));
 }
-/** "2026-12" (sorts), shown as "Dec 2026". */
 export function istMonthKey(t: string | Date): string {
   const d = istDay(t);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
@@ -46,7 +40,6 @@ const sourcesIn = (evs: ReportEvent[], pick: (e: ReportEvent) => string) => {
   return leadSources.map((s) => s.key as string).filter((k) => seen.has(k)).concat([...seen].filter((k) => !leadSources.some((s) => s.key === k)));
 };
 
-/** 1. Leads by source per week (Mon–Sun): new leads and repeat contacts separately. */
 export function weeklyBySource(events: ReportEvent[]): ReportTable {
   const evs = events.filter((e) => e.kind === "created" || e.kind === "repeat");
   const sources = sourcesIn(evs, srcOf);
@@ -73,10 +66,8 @@ export function weeklyBySource(events: ReportEvent[]): ReportTable {
   return { title: "New leads by source per week", columns: ["Week (Mon–Sun)", ...sources.map(leadSourceLabel), "New leads", "Repeat contacts"], rows };
 }
 
-/** 2. Studio visits per month: leads moved to Studio visit booked, and to Visited, by source. */
 export function visitsPerMonth(events: ReportEvent[]): ReportTable {
   const evs = events.filter((e) => e.kind === "status" && (e.toStatus === "visit-booked" || e.toStatus === "visited"));
-  // One count per lead per month per step (dragging back and forth is not two visits).
   const seen = new Set<string>();
   const months = new Map<string, Map<string, { booked: number; visited: number }>>();
   for (const e of evs) {
@@ -114,11 +105,6 @@ const FUNNEL = [
   { key: "advance-paid", label: "Advance paid" },
 ];
 
-/**
- * 3. Funnel per month: New = leads created that month; each later step = leads
- * moved to it that month (once per lead). "New 24h+" = leads created that month
- * that waited at New for more than 24 h (left New late, or still at New).
- */
 export function funnelPerMonth(events: ReportEvent[], now: Date = new Date()): ReportTable {
   const months = new Map<string, { created: number; steps: Map<string, Set<string>>; stale: number }>();
   const get = (m: string) => {
@@ -126,7 +112,7 @@ export function funnelPerMonth(events: ReportEvent[], now: Date = new Date()): R
     months.set(m, r);
     return r;
   };
-  const leftNew = new Map<string, number>(); // first move away from New
+  const leftNew = new Map<string, number>();
   for (const e of events) {
     if (e.kind !== "status") continue;
     const t = new Date(e.createdAt).getTime();
@@ -147,7 +133,6 @@ export function funnelPerMonth(events: ReportEvent[], now: Date = new Date()): R
   return { title: "Funnel per month", columns: ["Month", "New", ...FUNNEL.map((f) => f.label), "Waited at New 24h+"], rows };
 }
 
-/** CSV text (Excel-safe quoting, formula-looking cells neutralised). */
 export function toCsv(t: ReportTable): string {
   const cell = (v: string | number) => {
     let s = String(v);

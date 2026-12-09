@@ -14,14 +14,11 @@ export const payrollEmployeeSelect = {
 } as const;
 type EmployeeRow = { id: string; name: string; employeeNumber: string | null; scheduleStart: string | null; scheduleEnd: string | null; requiredDailyMinutes: number | null; breakMinutes: number | null; lateGraceMinutes: number | null; weeklyOffDays: number[]; observesHolidays: boolean; hourlyRate: unknown; monthlySalary: unknown; overtimeEnabled: boolean; overtimeMultiplier: unknown };
 
-// Until someone is given a schedule on the Employees page, the old company rule applies: Saturday and Sunday are off.
 export function toPayrollEmployee(e: EmployeeRow): PayrollEmployee & { monthlySalary: number | null } {
   const weeklyOffDays = !e.scheduleStart && !e.weeklyOffDays.length ? [0, 6] : e.weeklyOffDays;
   return { ...e, weeklyOffDays, hourlyRate: num(e.hourlyRate as never), monthlySalary: num(e.monthlySalary as never), overtimeMultiplier: num(e.overtimeMultiplier as never) };
 }
 
-// Who payroll covers: everyone attendance covers (linked to a login) plus anyone given a schedule or rate on the Employees page,
-// so a newly added employee shows up everywhere at once. Report-hidden people are left out unless they have a rate.
 export async function getPayrollEmployees(onlyId?: string) {
   const managed = await getManagedEmployeeIds();
   const rows = await prisma.employee.findMany({
@@ -38,8 +35,6 @@ export async function getPayrollEmployees(onlyId?: string) {
 
 export type EmployeePayroll = { employee: Awaited<ReturnType<typeof getPayrollEmployees>>[number]; days: PayrollDay[]; summary: PayrollSummary; finalizedMonths: string[] };
 
-// Day rows and totals for each employee over [from, to]. A whole calendar month that has been finalized is read back frozen
-// (its saved totals and rate), every other part is calculated live from attendance, schedule, rate and adjustments.
 export async function loadPayroll(from: string, to: string, employees: Awaited<ReturnType<typeof getPayrollEmployees>>): Promise<EmployeePayroll[]> {
   const ids = employees.map((e) => e.id);
   const months = monthsIn(from, to);
@@ -48,7 +43,6 @@ export async function loadPayroll(from: string, to: string, employees: Awaited<R
   const [records, leaves, holidays, adjustments, periods, firsts] = await Promise.all([
     prisma.attendanceRecord.findMany({ where: { employeeId: { in: ids }, date: { gte: fromDate, lte: toDate } }, select: { id: true, employeeId: true, date: true, checkIn: true, checkOut: true, editCheckIn: true, editCheckOut: true, overtimeApproved: true } }),
     prisma.leaveRequest.findMany({ where: { employeeId: { in: ids }, status: "APPROVED", fromDate: { lte: toDate }, toDate: { gte: fromDate } } }),
-    // Whole months, so a salary's per-month rate counts every holiday in the month, not only those in the range.
     prisma.holiday.findMany({ where: { date: { gte: new Date(`${monthRange(months[0]).from}T00:00:00Z`), lte: new Date(`${monthRange(months[months.length - 1]).to}T00:00:00Z`) } } }),
     prisma.salaryAdjustment.findMany({ where: { employeeId: { in: ids }, period: { in: months } } }),
     prisma.payrollPeriod.findMany({ where: { employeeId: { in: ids }, period: { in: months } } }),
@@ -56,7 +50,6 @@ export async function loadPayroll(from: string, to: string, employees: Awaited<R
   ]);
   const hol = holidays.map((h) => ({ date: ymd(h.date), name: h.name }));
   return employees.map((emp) => {
-    // Tracked from the day they were added or their first check-in, whichever is earlier: no absences before they joined.
     const first = firsts.find((f) => f.employeeId === emp.id)?._min.date;
     const added = istDateString(emp.createdAt);
     const pe = { ...toPayrollEmployee(emp), trackFrom: first && ymd(first) < added ? ymd(first) : added };
@@ -86,8 +79,6 @@ export async function loadPayroll(from: string, to: string, employees: Awaited<R
   });
 }
 
-// Late / early minutes on this employee's own schedule, for check-in and check-out to store. Null when no schedule is set,
-// so the caller falls back to the company default policy.
 export async function scheduledLateEarly(employeeId: string, checkIn: Date | null, checkOut: Date | null) {
   const e = await prisma.employee.findUnique({ where: { id: employeeId }, select: payrollEmployeeSelect });
   return e ? lateEarly(toPayrollEmployee(e), checkIn, checkOut) : null;

@@ -4,29 +4,21 @@ import { getManagedEmployeeIds } from "./managed-employees";
 import { loadPayroll, payrollEmployeeSelect } from "./payroll-data";
 import { workingMinutes, weekdaysBetween, istMidnight, istDateString, REPORT_HIDDEN_NAMES } from "@shared/attendance-config";
 
-// Attendance report for a date range (the website's Attendance > Reports page and the phone's Reports view): one row per
-// employee with days present, full / half days, hours, late / early counts, and leave and absence from the payroll
-// engine (each employee's own weekly offs and holidays). Moved here from web/app/(app)/attendance/reports/page.tsx.
-
 function toYmd(d: Date) {
   return d.toISOString().split("T")[0];
 }
 
 export type ReportQuery = { from?: string; to?: string; employeeId?: string; department?: string; preset?: string };
 
-/** `selfEmployeeId`: set for non-super-admins (only their own row); null = super admin (everyone, filters apply). */
 export async function loadAttendanceReport(sp: ReportQuery, selfEmployeeId: string | null) {
   const isSuper = selfEmployeeId === null;
   const selfEmployee = isSuper ? null : { id: selfEmployeeId };
-  // All ranges expressed in the IST calendar so a Vercel (UTC) request lands
-  // on the same day the user sees at their desk.
   const today = istMidnight();
   const todayYmd = istDateString();
   const [y, m, d] = todayYmd.split("-").map(Number);
   let fromDate: Date;
   let toDate: Date;
   if (sp.preset === "week") {
-    // Monday-of-this-week in the IST calendar.
     const dayOfWeek = new Date(`${todayYmd}T00:00:00Z`).getUTCDay();
     const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     fromDate = new Date(today);
@@ -121,8 +113,6 @@ export async function loadAttendanceReport(sp: ReportQuery, selfEmployeeId: stri
     if (r.isLate) row.lateCount++;
     if (r.isEarlyExit) row.earlyExitCount++;
   }
-  // Leave and absence from the payroll engine: each employee's own weekly offs and holidays, the same numbers as Payroll.
-  // Late / early counts too, once the employee has a schedule (otherwise the stored company-policy flags stay).
   const pay = await loadPayroll(toYmd(fromDate), toYmd(toDate), await prisma.employee.findMany({ where: { id: { in: employeeIds } }, select: payrollEmployeeSelect }));
   for (const p of pay) {
     const row = byId.get(p.employee.id);
@@ -146,7 +136,6 @@ export async function loadAttendanceReport(sp: ReportQuery, selfEmployeeId: stri
   const onLeaveTotal = rows.reduce((s, r) => s + r.leaveDays, 0);
   const scheduledTotal = rows.reduce((s, r) => s + r.workingDays, 0);
   const avgHoursPerEmp = scheduledTotal ? totalMinutes / 60 / scheduledTotal : 0;
-
 
   return {
     from: toYmd(fromDate), to: toYmd(toDate), fromDate, toDate, rows, departments, employees,

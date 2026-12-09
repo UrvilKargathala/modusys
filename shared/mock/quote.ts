@@ -1,11 +1,6 @@
 import type { StatusKey } from "../status";
 import type { FurnitureLineItem, UnitTypeHardware } from "./unit-type";
 
-// One "Cabinet" slot within a Unit — snapshot-copied from the selected Unit
-// Type's attached Cabinet Type link at Auto Populate time. Mirrors Unit
-// Type's own components/externalFinishes/hardware split (Carcass/Shutter/
-// Hardware) so the same row components and price-matching logic apply
-// unchanged.
 export type QuoteCabinet = {
   id: string;
   cabinetTypeId: string;
@@ -14,14 +9,10 @@ export type QuoteCabinet = {
   externalFinishes: FurnitureLineItem[];
   hardware: UnitTypeHardware[];
   panels: FurnitureLineItem[];
-  // Carcass-only W/D/H/Qty override — unset means "inherit the Unit's".
-  // Editing these must never resize Shutter/Other Panel/Hardware, which
-  // stay pinned to the Unit's own dimensions.
   carcassWidth?: number;
   carcassDepth?: number;
   carcassHeight?: number;
   carcassQty?: number;
-  // Requirement Order: the cabinet's name from Purchase Material Library > Cabinet Name (Carcass tab); a PO made from it keeps it.
   cabinetName?: string;
 };
 
@@ -75,15 +66,12 @@ export type Quote = {
 
 export type FinishOption = {
   id: string;
-  option: string;              // "A" | "B" | "C"
-  externalColourId: string;    // Material Library → external-colour
-  tandemDrawerTypeId: string;  // Material Specification → tandem-drawer-type
-  // The quote's Product Type when the option was made; absent on older options, which show the quote's current one.
+  option: string;
+  externalColourId: string;
+  tandemDrawerTypeId: string;
   productTypeId?: string;
   price: number;
   remarks?: string;
-  // "live": the Final Offer Amount, kept up to date automatically (option A on a new quote, until the spec changes).
-  // "locked": a price captured at one moment that no longer changes. Absent: a price typed by hand.
   priceMode?: "live" | "locked";
 };
 

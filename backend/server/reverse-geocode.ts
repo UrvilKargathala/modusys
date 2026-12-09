@@ -1,18 +1,10 @@
 import "server-only";
 
-// Best-effort reverse geocode via Nominatim (OpenStreetMap). Free, no key.
-// Their usage policy requires a real User-Agent and no more than 1 req/sec —
-// fine for interactive check-in/out (one call per user action).
-// Returns null on any failure; callers persist address as optional.
 export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
   const data = await nominatimReverse(lat, lng);
   return data && typeof data.display_name === "string" ? data.display_name : null;
 }
 
-// Short "Adajan, Surat" style label for the live GPS badge on the check-in
-// selfie — the full display_name is a whole postal address, too long for a
-// small badge over a photo. Falls back through locality → city → state,
-// and finally the raw display_name, so it degrades gracefully everywhere.
 export async function reverseGeocodeShort(lat: number, lng: number): Promise<string | null> {
   const data = await nominatimReverse(lat, lng);
   if (!data) return null;

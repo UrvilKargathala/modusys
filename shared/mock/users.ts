@@ -8,11 +8,9 @@ export type OrgUser = {
   email: string;
   status: UserStatus;
   role: RoleKey | "no-role";
-  // TODO: no real "last active" tracking yet — backend needs to log this per
-  // session (Phase B3). Mocked here so the column isn't left blank.
-  lastActive: string; // ISO date
+  lastActive: string;
   mustChangePassword?: boolean;
-  passwordUpdatedAt?: string; // ISO date
+  passwordUpdatedAt?: string;
 };
 
 export const orgDetails = {
@@ -21,9 +19,6 @@ export const orgDetails = {
   creditsBalance: 12500,
 };
 
-// Real org roster provided by the user. Emails are placeholders (not
-// supplied) pending real data integration — see the "real data integration
-// plan" memory for how this file gets replaced by a live API call.
 export const mockUsers: OrgUser[] = [
   { id: "u1", name: "Chirag Patel", email: "chirag.patel@modusys.in", status: "active", role: "super-admin", lastActive: "2026-07-18T09:12:00Z" },
   { id: "u2", name: "Henil Patel", email: "henil.patel@modusys.in", status: "active", role: "super-admin", lastActive: "2026-07-17T14:30:00Z" },

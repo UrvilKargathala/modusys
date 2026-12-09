@@ -3,26 +3,10 @@ import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
 import bcrypt from "bcryptjs";
 
-// Same algorithm + cost factor as lib/server/password.ts (used by the real
-// sign-in flow) — not imported directly because that file is guarded with
-// `import "server-only"`, a Next.js build-time marker that only resolves
-// inside Next's bundler, not under a plain `tsx` script run.
 const SALT_ROUNDS = 12;
 function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS);
 }
-
-// Standalone script — run outside the Next.js server, so it builds its own
-// Prisma client directly (same pattern as prisma/seed.ts) rather than going
-// through lib/server/prisma.ts's request-scoped lazy proxy.
-//
-// Usage:
-//   npm run create-super-admin -- --email you@example.com --password 'Some$trongPass1' --name "Full Name"
-// or set env vars instead of flags:
-//   SUPER_ADMIN_EMAIL=... SUPER_ADMIN_PASSWORD=... SUPER_ADMIN_NAME=... npm run create-super-admin
-//
-// Never pass the password as a bare CLI arg on a shared machine if you can
-// avoid it — prefer the env var form so it doesn't land in shell history.
 
 function readArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);

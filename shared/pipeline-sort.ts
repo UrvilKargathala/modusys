@@ -1,6 +1,3 @@
-// How the CRM pipeline orders customers in a column or list section. Shared by the website's Kanban / List and the
-// phone's CRM board, so both show the same order. Plain TypeScript, no packages.
-
 export type CustomerSortOption = "offer-value" | "days-in-stage" | "last-activity";
 
 export const customerSortOptions: { label: string; value: CustomerSortOption }[] = [
@@ -9,7 +6,6 @@ export const customerSortOptions: { label: string; value: CustomerSortOption }[]
   { label: "Last activity", value: "last-activity" },
 ];
 
-/** Highest offer, longest in stage, or most recent activity first. Returns a new array. */
 export function sortCustomers<T extends { finalOfferLakh: number | null; daysInStage: number; lastActivity: string }>(customers: T[], sort: CustomerSortOption): T[] {
   const sorted = [...customers];
   switch (sort) {

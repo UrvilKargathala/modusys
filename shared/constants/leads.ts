@@ -1,5 +1,3 @@
-// Leads tab (docs/LEADS_PLAN.md). Shared by the website, the server and the
-// phone app, so every place uses the same keys, labels and colours.
 import type { PipelineStageColor } from "./pipelineStages";
 
 export type LeadStatus = "new" | "contacted" | "visit-booked" | "visited" | "quoted" | "advance-paid" | "lost";
@@ -53,10 +51,6 @@ export const leadLostReasons: { key: string; label: string }[] = [
 export const leadLostReasonKeys = leadLostReasons.map((r) => r.key);
 export const leadLostReasonLabel = (k: string) => leadLostReasons.find((r) => r.key === k)?.label ?? k;
 
-/**
- * Spec §3: strip spaces, dashes, brackets; drop a leading 0; add +91 to a
- * 10-digit Indian number. Returns "" when there is no usable number.
- */
 export function normalizeLeadPhone(raw: string): string {
   let d = raw.replace(/[^\d+]/g, "");
   if (!d) return "";
@@ -71,13 +65,11 @@ export function normalizeLeadPhone(raw: string): string {
   return d.length >= 8 ? `+${d}` : "";
 }
 
-/** Last 10 digits: the duplicate-check key. "" when fewer than 10 digits. */
 export function leadPhoneKey(raw: string): string {
   const d = raw.replace(/\D/g, "");
   return d.length >= 10 ? d.slice(-10) : "";
 }
 
-/** Map the website's "Looking for" choice to the What-they-want chips. */
 export function wantsFromInquiryType(type: string): string[] {
   const t = type.toLowerCase();
   if (!t) return [];

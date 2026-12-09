@@ -6,14 +6,9 @@ function findMaterialId(category: MaterialCategoryKey, name: string): string {
   return found.id;
 }
 
-// Each Component references Material Library for its Furniture Component
-// type + the same four-way Thickness/Raw Material Type/Internal/External
-// Colour combination Furniture Price List keys on — Rate is never stored
-// here, it's looked up live against Furniture Price List by that
-// combination (see furniture-line-item-row.tsx).
 export type CabinetComponent = {
   id: string;
-  componentTypeId: string; // Material Library → Furniture Component
+  componentTypeId: string;
   widthFormula: string;
   heightFormula: string;
   thicknessId: string;
@@ -29,7 +24,7 @@ export type CabinetType = {
   name: string;
   shortCode: string;
   active: boolean;
-  brandId: string; // Material Library → Brand
+  brandId: string;
   description: string;
   components: CabinetComponent[];
   deleted?: boolean;

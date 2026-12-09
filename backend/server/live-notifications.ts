@@ -5,11 +5,6 @@ import { getVirtualNotifications, type FeedTask, type VirtualNotification } from
 import type { StatusKey } from "@shared/status";
 import type { Customer } from "@shared/mock/pipeline";
 
-/**
- * The website bell's live items (stale quote, quote status, new lead, task assigned to you, your task done) for one
- * user, worked out with the website's own rules (shared/notifications-feed.ts) from the same data its stores load:
- * every quote and live customer (as /api/quotes and /api/customers give anyone signed in) and the user's tasks.
- */
 export async function liveNotifications(userId: string): Promise<VirtualNotification[]> {
   const [quotes, customers, tasks, users] = await Promise.all([
     prisma.quote.findMany({ select: { id: true, quoteNumber: true, status: true, updatedAt: true, customerId: true } }),

@@ -3,10 +3,8 @@ import type { DateRange } from "../types";
 export type CrmKpis = {
   totalCustomers: number;
   totalCustomersDeltaPct: number;
-  // Not wired to a backend yet — render as "Not tracked yet", never a fake 0.
   pipelineValue: null;
   conversionRate: number;
-  // Not wired to a backend yet — render as "Not tracked yet", never a fake 0.
   avgLeadScore: null;
 };
 

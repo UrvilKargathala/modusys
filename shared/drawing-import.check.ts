@@ -1,4 +1,3 @@
-// Run: npx tsx shared/drawing-import.check.ts   (free: no Claude call, checks the code-side arithmetic)
 import assert from "node:assert/strict";
 import { cutleryTray, draftSchema, finalizeDraft, variantMatches, type Draft, type ImportLists } from "./drawing-import";
 
@@ -9,7 +8,7 @@ const lists: ImportLists = {
     "Wall Unit With Lift Up Profile Shutter",
     "Niche Unit With Self",
     "Tall Unit Cabinet With Shutter & Shelf",
-    " Tall Unit Cabinate With Shutter, Shelf & Internal Tandem Drawer", // stored with a leading space in the DB
+    " Tall Unit Cabinate With Shutter, Shelf & Internal Tandem Drawer",
     "Kitchen Accessories",
     "Light Unit"
   ),
@@ -26,16 +25,14 @@ const lists: ImportLists = {
   ],
 };
 
-// Helpers
 assert.equal(cutleryTray(815), 800);
 assert.equal(cutleryTray(900), 900);
 assert.equal(cutleryTray(1200), 900);
 assert.equal(cutleryTray(450), 500);
-assert.deepEqual(variantMatches("18mm-bwp-ply-sfl-tb-2", lists.variants).map((v) => v.variantId), ["18MM-BWP-PLY-SFL-TB-2"]); // exact code, any case
-assert.equal(variantMatches("Technomatt-18mm-Birch", lists.variants).length, 2); // ambiguous by name
-assert.equal(variantMatches("LEMINATE-18MM-BWP", lists.variants).length, 0); // typo matches nothing
+assert.deepEqual(variantMatches("18mm-bwp-ply-sfl-tb-2", lists.variants).map((v) => v.variantId), ["18MM-BWP-PLY-SFL-TB-2"]);
+assert.equal(variantMatches("Technomatt-18mm-Birch", lists.variants).length, 2);
+assert.equal(variantMatches("LEMINATE-18MM-BWP", lists.variants).length, 0);
 
-// The schema accepts the shape and rejects a unit type that isn't in Templates (or is added by code).
 const schema = draftSchema(lists);
 const unit = (order: number, unitType: string, width: number, depth: number, height: number, sources = ["L1.01", "E1.01-B"]) => ({
   order, wall: "B", label: unitType, unitType, space: "Kitchen", width, depth, height, heightScaled: false, sources, note: "",
@@ -54,7 +51,7 @@ const draft: Draft = {
     { label: "Fridge", reason: "appliance" },
   ],
   ledStrips: [
-    { unitOrder: 2, orientation: "horizontal", lengthMm: 691 }, // counts the unit's width
+    { unitOrder: 2, orientation: "horizontal", lengthMm: 691 },
     { unitOrder: 3, orientation: "horizontal", lengthMm: 691 },
     { unitOrder: null, orientation: "vertical", lengthMm: 750 },
   ],
@@ -69,7 +66,7 @@ assert.equal(schema.safeParse({ ...draft, units: [unit(1, "Made Up Unit", 600, 6
 
 const final = finalizeDraft(draft, lists);
 const [base, niche, wall, tall, internal] = final.units;
-assert.equal(niche.width, 691); // widths are taken exactly as drawn, never rounded
+assert.equal(niche.width, 691);
 assert.ok(!niche.flags.some((f) => /rounded/.test(f)));
 assert.ok(wall.flags.includes("Height 375 read by scale"));
 assert.ok(tall.flags.some((f) => f.startsWith("Tall unit over 2400")));
@@ -89,7 +86,6 @@ assert.ok(final.flags.includes('Left out "WALL UNIT ABOVE fridge": only on the l
 assert.ok(!final.flags.some((f) => f.includes("Fridge")));
 assert.ok(final.flags.includes("Label says Single Lift Up Shutter, elevation shows glass"));
 
-// No hob unit, ambiguous variant, missing Light Unit type → flags, not crashes.
 const bare = finalizeDraft(
   { ...draft, hobDrawerUnitOrder: null, spec: { ...draft.spec, variantIdText: "Technomatt-18mm-Birch" } },
   { ...lists, unitTypes: lists.unitTypes.filter((t) => t.name !== "Light Unit") }

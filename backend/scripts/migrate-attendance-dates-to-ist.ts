@@ -3,20 +3,6 @@ import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
 import { istMidnight, istDateString } from "@shared/attendance-config";
 
-// One-shot rebucket:
-//   AttendanceRecord.date   → istMidnight(checkIn) — the wall-clock IST day
-//                              of the actual event.
-//   LeaveRequest.from/toDate → istMidnight(current value) — corrects any
-//                              row whose stored @db.Date drifted by a day
-//                              because the write happened in a non-IST tz.
-//
-// Idempotent: a row already on the right IST day maps to itself and is
-// skipped. Safe to re-run.
-//
-// Usage:
-//   npm run migrate-attendance-dates-to-ist -- [--apply]
-// Runs in dry-run mode by default (prints the changes) unless --apply is set.
-
 async function main() {
   const apply = process.argv.includes("--apply");
   if (!process.env.DATABASE_URL) {
@@ -34,8 +20,6 @@ async function main() {
 
   try {
     const records = await prisma.attendanceRecord.findMany({
-      // All fields so we can merge on collision. `select: *` isn't a thing in
-      // Prisma; leaving `select` off gives us the full row.
     });
     attRead = records.length;
     let merged = 0;
@@ -47,8 +31,6 @@ async function main() {
       if (attSamples.length < 20) attSamples.push(line);
       if (!apply) continue;
 
-      // Collision check — does an "already correct" row exist for this
-      // employee on the target IST day?
       const clash = await prisma.attendanceRecord.findUnique({
         where: { employeeId_date: { employeeId: r.employeeId, date: target } },
       });
@@ -56,8 +38,6 @@ async function main() {
         await prisma.attendanceRecord.update({ where: { id: r.id }, data: { date: target } });
         continue;
       }
-      // Merge: pick the earliest checkIn, latest checkOut, first-non-null on
-      // everything else, then delete the source row.
       const pickEarlier = (a: Date | null, b: Date | null) =>
         !a ? b : !b ? a : a < b ? a : b;
       const pickLater = (a: Date | null, b: Date | null) =>

@@ -1,18 +1,3 @@
-// Attendance + hourly salary, one engine for every screen (payroll dashboard, employee report, CSV, check-in/out).
-// Everything comes from the employee's saved schedule and rate and the attendance timestamps; nothing is assumed.
-//
-// Per scheduled working day with a check-in and check-out (IST wall clock):
-//   span     = check-out − check-in
-//   break    = the employee's unpaid break, taken off when the span is longer than half the required day
-//   actual   = span − break
-//   late     = check-in − scheduled start, when that is more than the late grace (else 0)
-//   early    = scheduled end − check-out, when positive
-//   payable  = min(actual, required daily minutes)  — late / early time is simply not worked, so it is never deducted twice
-//   overtime = actual − required daily minutes, when positive
-// Work on a weekly off or holiday is all overtime (paid unless unticked on the report, when overtime is enabled).
-// Expected minutes = scheduled working days in the period × required daily minutes (calendar based, no fixed 8 h, no "4 Sundays").
-// Salary: expected = expected h × rate · earned = payable h × rate · overtime pay = approved OT h × rate × multiplier
-//         final = earned + overtime pay + additions − deductions. No rate → no salary figures, a warning instead.
 import { istDateString, istParts } from "./attendance-config";
 
 export type PayrollEmployee = {
@@ -29,13 +14,9 @@ export type PayrollEmployee = {
   hourlyRate: number | null;
   overtimeEnabled: boolean;
   overtimeMultiplier: number | null;
-  // When set, each month's hourly rate is this ÷ (that month's working days × required hours); see rateForMonth.
   monthlySalary?: number | null;
-  // First day this employee is tracked (YYYY-MM-DD). Earlier days are neither scheduled nor absent.
   trackFrom?: string | null;
 };
-// checkIn/checkOut are the times pay is counted on (the super-admin edit when set, else the real time).
-// The real* and edit* fields only carry what the Payroll history shows beside them.
 export type PayrollRecord = { id: string; date: string; checkIn: Date; checkOut: Date | null; overtimeApproved: boolean; realCheckIn?: Date; realCheckOut?: Date | null; editCheckIn?: Date | null; editCheckOut?: Date | null };
 export type PayrollLeave = { from: string; to: string; isHalfDay: boolean; label: string };
 export type PayrollAdjustment = { kind: "ADDITION" | "DEDUCTION"; amount: number };
@@ -50,24 +31,22 @@ export type PayrollDay = {
   status: DayStatus;
   leaveLabel: string | null;
   recordId: string | null;
-  checkIn: Date | null; // counted for pay (edited if a super admin edited it)
+  checkIn: Date | null;
   checkOut: Date | null;
-  realCheckIn: Date | null; // as clocked
+  realCheckIn: Date | null;
   realCheckOut: Date | null;
-  editCheckIn: Date | null; // super-admin edit, null = none
+  editCheckIn: Date | null;
   editCheckOut: Date | null;
-  actualMinutes: number; // check-in to check-out, nothing taken off
-  breakMinutes: number; // unpaid break taken off payable / overtime that day
+  actualMinutes: number;
+  breakMinutes: number;
   payableMinutes: number;
   lateMinutes: number;
   earlyMinutes: number;
   overtimeMinutes: number;
   overtimeApproved: boolean;
-  // That day's pay (null without a schedule or rate): payable hours × rate, and approved overtime × rate × multiplier.
-  // Not rounded, so the days add up exactly to the month's totals.
   rate: number | null;
   earned: number | null;
-  realEarned: number | null; // the same pay worked out on the real (as clocked) times, for comparing with an edit
+  realEarned: number | null;
   overtimePay: number | null;
 };
 export type PayrollIssue = "NO_SCHEDULE" | "NO_RATE";
@@ -95,13 +74,11 @@ export type PayrollSummary = {
   deductions: number;
   finalSalary: number | null;
   issues: PayrollIssue[];
-  // Set when these totals are a finalized month read back as frozen.
   finalized?: { at: string; by: string | null };
 };
 
 const DAY = 86_400_000;
 const money = (n: number) => Math.round(n * 100) / 100;
-// "HH:MM" -> minutes after midnight, or null when not a valid time.
 export function parseClock(s: string | null | undefined): number | null {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec((s ?? "").trim());
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -110,7 +87,6 @@ export const istMinuteOfDay = (d: Date) => {
   const { hour, minute } = istParts(d);
   return hour * 60 + minute;
 };
-// All YYYY-MM-DD dates from `from` to `to` inclusive (UTC date arithmetic, no timezone drift).
 export function eachDate(from: string, to: string): string[] {
   const out: string[] = [];
   for (let t = Date.parse(`${from}T00:00:00Z`), end = Date.parse(`${to}T00:00:00Z`); t <= end; t += DAY) out.push(new Date(t).toISOString().slice(0, 10));
@@ -118,7 +94,6 @@ export function eachDate(from: string, to: string): string[] {
 }
 const weekdayOf = (ymd: string) => new Date(`${ymd}T00:00:00Z`).getUTCDay();
 
-// The unpaid break only comes off a day long enough to have had one.
 const breakSplit = (e: PayrollEmployee, sch: { required: number } | null, span: number) => {
   const brk = Math.max(0, e.breakMinutes ?? 0);
   const deduct = brk > 0 && span > (sch ? sch.required / 2 : brk) ? Math.min(brk, span) : 0;
@@ -132,7 +107,6 @@ export function scheduleOf(e: PayrollEmployee) {
   return start != null && end != null && end > start && required ? { start, end, required } : null;
 }
 
-// Late / early minutes for one check-in / check-out on the employee's schedule (used by check-in/out to store the day's flags).
 export function lateEarly(e: PayrollEmployee, checkIn: Date | null, checkOut: Date | null): { lateMinutes: number; earlyMinutes: number } | null {
   const sch = scheduleOf(e);
   if (!sch) return null;
@@ -173,7 +147,7 @@ export function computePayroll(
     else if (!beforeStart) s.offDays++;
 
     if (r && r.checkOut && r.checkOut.getTime() <= r.checkIn.getTime()) {
-      day.status = "INVALID"; // check-out not after check-in: never paid, shown for correction
+      day.status = "INVALID";
     } else if (r && !r.checkOut) {
       day.status = date === today ? "IN_PROGRESS" : "MISSING_CHECKOUT";
       if (scheduled && sch) {
@@ -181,7 +155,6 @@ export function computePayroll(
         day.lateMinutes = le.lateMinutes;
       }
     } else if (r && r.checkOut) {
-      // Actual is the plain check-in to check-out time. The unpaid break only comes off what is paid (payable and overtime).
       const span = Math.floor((r.checkOut.getTime() - r.checkIn.getTime()) / 60_000);
       const { deduct, net } = breakSplit(e, sch, span);
       day.actualMinutes = Math.max(0, span);
@@ -212,7 +185,6 @@ export function computePayroll(
     if (day.status === "PRESENT" || day.status === "IN_PROGRESS" || day.status === "MISSING_CHECKOUT" || day.status === "INVALID") if (scheduled) s.presentDays++;
     if (day.status === "ABSENT") s.absentDays++;
     if (day.status === "LEAVE") s.leaveDays += leave?.isHalfDay ? 0.5 : 1;
-    // A half-day leave on a day with a check-in still counts the half.
     if (r && leave?.isHalfDay) s.leaveDays += 0.5;
     s.actualMinutes += day.actualMinutes;
     s.payableMinutes += day.payableMinutes;
@@ -225,7 +197,6 @@ export function computePayroll(
     const paid = rate != null && sch != null;
     day.rate = paid ? rate : null;
     day.earned = paid ? (day.payableMinutes / 60) * rate! : null;
-    // Same rule on the real times: only a scheduled day with both times counts, and overtime is paid separately.
     const realSpan = day.realCheckIn && day.realCheckOut && day.realCheckOut > day.realCheckIn ? Math.floor((day.realCheckOut.getTime() - day.realCheckIn.getTime()) / 60_000) : 0;
     day.realEarned = paid ? ((scheduled && sch && realSpan ? Math.min(breakSplit(e, sch, realSpan).net, sch.required) : 0) / 60) * rate! : null;
     day.overtimePay = paid ? (e.overtimeEnabled && day.overtimeApproved ? (day.overtimeMinutes / 60) * rate! * multiplier : 0) : null;
@@ -255,9 +226,6 @@ export function computePayroll(
   };
 }
 
-// Adds month (or any period) totals together for a yearly view or the workforce total. Salary stays null if any part is null.
-// Working days in one calendar month on this employee's schedule: weekly offs and the holidays they observe are left out
-// (e.g. 27 in October 2026 with Sunday off, 26 with one holiday).
 export function workingDaysInMonth(e: PayrollEmployee, period: string, holidays: { date: string }[]): number {
   const { from, to } = monthRange(period);
   const off = new Set(e.weeklyOffDays);
@@ -265,8 +233,6 @@ export function workingDaysInMonth(e: PayrollEmployee, period: string, holidays:
   return eachDate(from, to).filter((d) => !off.has(weekdayOf(d)) && !hol.has(d)).length;
 }
 
-// The hourly rate for a month: from the monthly salary when one is set, so a full month's attendance pays exactly the salary;
-// otherwise the fixed hourly rate.
 export function rateForMonth(e: PayrollEmployee, period: string, holidays: { date: string }[]): number | null {
   if (e.monthlySalary == null || e.monthlySalary <= 0) return e.hourlyRate;
   const sch = scheduleOf(e);
@@ -292,7 +258,6 @@ export function sumSummaries(list: PayrollSummary[]): PayrollSummary {
   };
 }
 
-// The calendar months a range touches, as YYYY-MM.
 export function monthsIn(from: string, to: string): string[] {
   const out: string[] = [];
   for (let [y, m] = from.slice(0, 7).split("-").map(Number); `${y}-${String(m).padStart(2, "0")}` <= to.slice(0, 7); m === 12 ? ((m = 1), y++) : m++) out.push(`${y}-${String(m).padStart(2, "0")}`);
@@ -303,7 +268,6 @@ export function monthRange(period: string): { from: string; to: string } {
   return { from: `${period}-01`, to: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
 }
 
-// The payroll dashboard's period: a day (YYYY-MM-DD), a month (YYYY-MM) or a year (YYYY). Bad input falls back to the current one.
 export type PayrollView = "day" | "month" | "year";
 export function periodRange(view: string | undefined, value: string | undefined, today = istDateString()): { view: PayrollView; value: string; from: string; to: string } {
   if (view === "day") {
@@ -318,8 +282,6 @@ export function periodRange(view: string | undefined, value: string | undefined,
   return { view: "month", value: v, ...monthRange(v) };
 }
 
-// The Payroll page's period: From and To dates (YYYY-MM-DD, up to 13 months), or the whole month of an old link's ?date= / ?value=.
-// `month` is set when the range is exactly one whole month (the only period that can be finalized); `error` says why a bad range fell back.
 export function payrollRange(sp: { from?: string; to?: string; date?: string; value?: string }, today = istDateString()): { from: string; to: string; month: string | null; error?: string } {
   const day = (v?: string) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v ?? "");
@@ -344,7 +306,6 @@ export function payrollRange(sp: { from?: string; to?: string; date?: string; va
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 export const hoursText = (mins: number | null | undefined) => (mins == null ? "—" : `${Math.floor(mins / 60)}h ${String(Math.round(mins % 60)).padStart(2, "0")}m`);
 
-// Days in a row with the same description are one holiday (Start Date – End Date). Rows come sorted by date.
 export function holidayRanges(rows: { id: string; date: string; name: string }[]) {
   const out: { ids: string[]; start: string; end: string; name: string }[] = [];
   for (const h of rows) {

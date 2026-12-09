@@ -6,26 +6,6 @@ import { mkdir, writeFile, readFile, appendFile, stat } from "fs/promises";
 
 const pexec = promisify(execFile);
 
-// Full Neon → office-Postgres snapshot clone (migration doc §9, §14 handoff).
-// Creates role + `modusys-production` database, restores an exact pg_dump snapshot,
-// verifies table-by-table, and records the snapshot timestamp the delta script
-// (scripts/sync-neon-delta.ts) later uses as its cutoff.
-//
-// Reads config from the process environment ONLY (never .env):
-//   NEON_URL  ADMIN_URL (superuser, used ONLY in phase 2, never logged)
-//   [TARGET_DB=modusys-production] [APP_ROLE=modusys_app] [DUMP_DIR=.migration/dumps] [JOBS=4]
-//
-// Usage:
-//   NEON_URL=... ADMIN_URL=... npx tsx backend/scripts/clone-neon-to-production.ts --db-host neon.tech   # dry-run
-//   ... --apply                         # execute end-to-end
-//   ... --apply --use-dump <file>        # skip re-dump, restore from a verified dump file
-//   ... --preflight-only | --dump-only   # subsets (dump-only still writes state + SHA)
-//
-// Exit codes: 0 clean · 1 blocked/failed · 2 completed with items needing review.
-// Power-cut contract (drop-and-restart): a state file records the last completed phase.
-// Any start finding an incomplete state drops + recreates the target DB and re-runs from the
-// kept (SHA-verified) dump file. Mid-dump cuts discard the partial file and re-dump.
-
 const LOCAL_DIR = ".migration";
 const DUMP_SUBDIR = "dumps";
 const STATE_FILE = `${LOCAL_DIR}/clone-state.json`;
@@ -45,7 +25,6 @@ type State = {
 
 type Failure = { phase: string; code: string; message: string; reason: string };
 
-// Physical table names for the verify count pass (CustomPipelineStage keeps its capital).
 const TABLES = [
   "Customer", "MediaAttachment", "Message", "MessageReadReceipt", "MessageReaction",
   "Architect", "ArchitectPartner", "User", "MaterialItem", "PanelCalcSpec", "PanelCalcHistory",
@@ -55,7 +34,6 @@ const TABLES = [
 ];
 
 const argv = process.argv.slice(2);
-// Callers pass the full flag ("--apply"); the helpers used to prepend "--" again, so no flag ever matched.
 const flag = (n: string) => argv.includes(n);
 const opt = (n: string) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
 
@@ -68,7 +46,6 @@ function redact(url: string): string {
   }
 }
 
-// Same server/credentials, different database — for pointing an admin URL at the new DB.
 function withDb(url: string, db: string): string {
   const u = new URL(url);
   u.pathname = `/${db}`;
@@ -77,7 +54,6 @@ function withDb(url: string, db: string): string {
 
 function classify(tool: string, e: unknown): Failure {
   const err = e as { message?: string; stderr?: string; code?: number | string; stdout?: string };
-  // Never let a connection string (with its password) reach the console or the log.
   const out = String(err?.stderr ?? err?.message ?? e ?? "").replace(/postgres(?:ql)?:\/\/[^@\s"']*@/gi, "postgresql://<redacted>@");
   const first = out.split("\n").filter(Boolean).slice(0, 4).join(" | ");
   if (/could not connect|connection refused|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|getaddrinfo/i.test(out)) {
@@ -116,8 +92,6 @@ async function run(tool: string, cmd: string, args: string[], extraEnv?: Record<
 }
 
 async function psql(url: string, sql: string, db?: string): Promise<string> {
-  // Pick the database inside the URL. Passing both a URL and `-d` makes psql read the URL as a
-  // USER name and fall back to the local socket (and echo the whole URL, password included, in the error).
   const args = [db ? withDb(url, db) : url, "-v", "ON_ERROR_STOP=1", "-tA", "-c", sql];
   return run("psql", "psql", args);
 }
@@ -170,7 +144,6 @@ async function main() {
   console.log(`Source:  ${redact(neonUrl)}\nAdmin:   ${adminHost} (used in phase 2 only, never logged)\nTarget:  ${targetDb} (role ${appRole})\nMode:    ${apply ? "APPLY" : "DRY-RUN"}`);
   let state = await loadState();
 
-  // ---- Phase 0: preflight. Refuse to go on if anything is off.
   console.log("\n[0/5] preflight…");
   for (const t of ["pg_dump", "pg_restore", "psql"]) {
     try {
@@ -185,7 +158,6 @@ async function main() {
   } catch (e) {
     fail(classify("preflight", e), logPath);
   }
-  // Disk headroom: estimate from source size (pg_total_relation_size over our tables).
   try {
     const est = await run("preflight", "psql", [neonUrl, "-tA", "-c",
       `SELECT COALESCE(SUM(pg_total_relation_size(format('%I.%I', schemaname, tablename))),0) FROM pg_tables WHERE schemaname='public';`]);
@@ -193,8 +165,6 @@ async function main() {
   } catch (e) {
     fail(classify("preflight", e), logPath);
   }
-  // Power-cut recovery point: incomplete state + existing target DB → drop + recreate later.
-  // Detect here so dry-run reports it honestly.
   let targetExists = false;
   if (apply && adminUrl) {
     try {
@@ -213,7 +183,6 @@ async function main() {
     return;
   }
 
-  // ---- Phase 1: dump (consistent snapshot; live Neon writes cannot half-state it).
   console.log("\n[1/5] pg_dump…");
   const dumpPath = useDump ?? `${LOCAL_DIR}/${DUMP_SUBDIR}/neon-${runId}.dump`;
   const snapshotAt = new Date().toISOString();
@@ -247,7 +216,6 @@ async function main() {
     return;
   }
 
-  // ---- Phase 2: create role + database (ADMIN_URL only, seconds of privilege).
   console.log("\n[2/5] create role + database…");
   const q = (s: string) => s.replace(/'/g, "''");
   try {
@@ -267,10 +235,7 @@ async function main() {
   await saveState(state, logPath);
   console.log("  role + database ready");
 
-  // ---- Phase 3: restore into the fresh, empty database (no conflicts possible).
   console.log("\n[3/5] pg_restore…");
-  // Target connection: explicit TARGET_DATABASE_URL wins; otherwise reuse ADMIN_URL's
-  // host/credentials pointed at the new database (peer-socket servers: run as postgres OS user).
   const targetUrl = process.env.TARGET_DATABASE_URL ?? withDb(adminUrl!, targetDb);
   try {
     await run("pg_restore", "pg_restore", ["-j", jobs, "--no-owner", "--no-privileges", `--role=${appRole}`, "-d", targetUrl, dumpPath]);
@@ -282,11 +247,9 @@ async function main() {
   await log({ phase: "restored" });
   console.log("  restore done");
 
-  // ---- Phase 4: verify — counts, migrations, smoke reads (all through the target DB).
   console.log("\n[4/5] verify…");
   const counts: Record<string, { source: number; target: number }> = {};
   let mismatches = 0;
-  // targetUrl was resolved in phase 3 (explicit TARGET_DATABASE_URL or admin URL repointed).
   for (const t of TABLES) {
     try {
       const [s, g] = await Promise.all([
@@ -314,10 +277,6 @@ async function main() {
     console.log(`  VERIFY-FAILED migrations: code=${c.code} error="${c.message}"`);
     mismatches++;
   }
-  // App users (including super-admins) ride along inside the dump — no separate creation step.
-  // But a clone with zero active super-admins would lock everyone out, so assert at least one.
-  // Fix path (deliberately manual, passwords must never flow through this script):
-  //   TARGET_DATABASE_URL=<new-db> npx tsx backend/scripts/create-super-admin.ts
   try {
     const sa = await run("verify", "psql", [withDb(adminUrl!, targetDb), "-tA", "-c",
       `SELECT COUNT(*) FROM "User" WHERE role='super-admin' AND status='active';`]);
@@ -340,7 +299,6 @@ async function main() {
   }
   console.log("  all counts match");
 
-  // ---- Phase 5: handoff.
   state.phase = "complete";
   await saveState(state, logPath);
   const handoff = { snapshotAt, dumpPath, dumpSha256: state.dumpSha256, targetDb, appRole };
@@ -353,7 +311,6 @@ async function main() {
   Handoff: ${LOCAL_DIR}/clone-handoff.json   Log: ${logPath}`);
 }
 
-// Run only when executed directly, so helpers stay importable by tests.
 if (process.argv[1] && /clone-neon-to-production\.(ts|js)$/.test(process.argv[1])) {
   main().catch((e) => {
     console.error(`FATAL error="${String((e as Error)?.message ?? e)}" — no state was advanced past the last saved phase; re-run resumes per the drop-and-restart contract.`);
