@@ -11,6 +11,7 @@ import { PasswordRequirements } from "@/components/auth/password-requirements";
 import { withPasswordFields } from "@/lib/password-schema";
 import { setSessionUser, useCurrentUser } from "@/lib/session";
 import { toastStore } from "@/lib/store/toast-store";
+import { SignOutEverywhere } from "@/components/auth/sign-out-everywhere";
 
 const changePasswordSchema = withPasswordFields({
   currentPassword: z.string().min(1, "Current password is required"),
@@ -113,6 +114,8 @@ export default function ChangePasswordPage() {
           )}
         </Button>
       </form>
+
+      <SignOutEverywhere />
     </div>
   );
 }

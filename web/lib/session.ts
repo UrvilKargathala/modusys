@@ -63,6 +63,14 @@ export async function signOut() {
   setUser(null);
 }
 
+export async function signOutEverywhere(): Promise<boolean> {
+  const res = await fetch("/api/auth/sign-out-everywhere", { method: "POST" }).catch(() => null);
+  if (!res?.ok) return false;
+  navigator.serviceWorker?.controller?.postMessage("clear-private");
+  setUser(null);
+  return true;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

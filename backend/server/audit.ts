@@ -8,6 +8,7 @@ export type AuditAction =
   | "LEAD_API_KEY_REVOKED"
   | "SIGN_IN_FAILURE"
   | "SIGN_OUT"
+  | "SIGN_OUT_ALL_DEVICES"
   | "SESSION_EXPIRED"
   | "USER_INVITED"
   | "USER_ROLE_CHANGED"
