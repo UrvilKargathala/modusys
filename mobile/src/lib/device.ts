@@ -105,7 +105,7 @@ export async function pickPdf(): Promise<{ ok: true; pdf: PickedPdf } | { ok: fa
   try {
     const [file] = await pick({ type: [types.pdf] });
     if (!file?.uri) return { ok: false, reason: 'failed' };
-    if (file.size && file.size > MAX_CHAT_FILE_BYTES) return { ok: false, reason: 'too-big' };
+    if (file.size && file.size > MAX_CHAT_PDF_BYTES) return { ok: false, reason: 'too-big' };
     const name = file.name || `document-${Date.now()}.pdf`;
     const [copy] = await keepLocalCopy({ files: [{ uri: file.uri, fileName: name }], destination: 'cachesDirectory' });
     if (copy.status !== 'success') return { ok: false, reason: 'failed' };
@@ -117,3 +117,4 @@ export async function pickPdf(): Promise<{ ok: true; pdf: PickedPdf } | { ok: fa
 }
 
 export const MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_CHAT_PDF_BYTES = 50 * 1024 * 1024;
