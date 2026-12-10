@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockUsers } from "@shared/seed/users";
 import type { OrgUser } from "@shared/models/user";
 import type { RoleKey } from "@shared/constants/roles";
 
-let users: OrgUser[] = mockUsers;
+const EMPTY_USERS: OrgUser[] = [];
+let users: OrgUser[] = EMPTY_USERS;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -39,7 +39,7 @@ export const usersStore = {
     return users;
   },
   getServerSnapshot() {
-    return mockUsers;
+    return EMPTY_USERS;
   },
   async inviteUser(input: { name: string; email: string; role: RoleKey; password: string }): Promise<string | null> {
     ensureHydrated();

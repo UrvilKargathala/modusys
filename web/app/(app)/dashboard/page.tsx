@@ -27,11 +27,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { StatusKey } from "@shared/status";
 import { formatInr, formatPercent } from "@/lib/format";
 import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
-import { useCustomers } from "@/lib/store/customers-store";
 import { TaskFormDialog } from "@/components/crm/tasks/task-form-dialog";
 import { getCurrentUser } from "@/lib/session";
 import { useNavAttention } from "@/lib/nav-badges";
 import { useQuotes } from "@/lib/store/quotes-store";
+import { useLeads } from "@/lib/store/leads-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import {
   getDashboardKpis,
@@ -58,7 +58,6 @@ export default function DashboardPage() {
   const currentUser = getCurrentUser();
   const canSeeAll = currentUser.role === "super-admin" || currentUser.role === "admin";
   const allTasks = useTasks();
-  const customers = useCustomers();
   const scopedTasks = visibleTasks(
     allTasks,
     currentUser.id,
@@ -89,9 +88,10 @@ export default function DashboardPage() {
       lastMonth: getDashboardKpis(quotes, furnitureItems, hardwareItems, { from: lmStart, to: lmEnd }),
     };
   }, [quotes, furnitureItems, hardwareItems]);
+  const leads = useLeads();
   const convKpis = useMemo(
-    () => getConversionKpis(quotes, customers, scopedTasks, furnitureItems, hardwareItems, range),
-    [quotes, customers, scopedTasks, furnitureItems, hardwareItems, range]
+    () => getConversionKpis(quotes, leads, scopedTasks, furnitureItems, hardwareItems, range),
+    [quotes, leads, scopedTasks, furnitureItems, hardwareItems, range]
   );
   const distribution = useMemo(() => getStatusDistribution(quotes, range), [quotes, range]);
   const trends = useMemo(
@@ -102,7 +102,7 @@ export default function DashboardPage() {
   const trendData = trends.map((t) => ({ label: t.label, volume: t.quotes, value: t.revenue }));
   const attention = useNavAttention();
   const summary = [
-    `${formatInr(today.totalRevenue)} quoted today`,
+    `${formatInr(today.quotedValue)} quoted today`,
     `${attention.pendingPos} PO${attention.pendingPos === 1 ? "" : "s"} pending`,
     `${attention.overdueTasks} task${attention.overdueTasks === 1 ? "" : "s"} overdue`,
     `${attention.draftQuotes} draft quote${attention.draftQuotes === 1 ? "" : "s"}`,
@@ -163,7 +163,7 @@ export default function DashboardPage() {
         <div className="flex flex-col lg:col-span-2">
           <RevenueByMonthPanel range={range} />
         </div>
-        <ConversionPanel ratePct={convKpis.conversionRatePct} distribution={dist} />
+        <ConversionPanel ratePct={convKpis.conversionRatePct} leads={convKpis.leadsInPeriod} converted={convKpis.convertedLeads} distribution={dist} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockArchitects } from "@shared/seed/architects";
 import type { Architect } from "@shared/models/architect";
 
-let architects: Architect[] = mockArchitects;
-let visible: Architect[] = mockArchitects.filter((a) => !a.deleted);
+const EMPTY_ARCHITECTS: Architect[] = [];
+let architects: Architect[] = EMPTY_ARCHITECTS;
+let visible: Architect[] = EMPTY_ARCHITECTS;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -46,7 +46,7 @@ export const architectsStore = {
     return visible;
   },
   getServerSnapshot() {
-    return mockArchitects;
+    return EMPTY_ARCHITECTS;
   },
   async createArchitect(input: NewArchitectInput): Promise<Architect> {
     ensureHydrated();
