@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
+import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import { formatInr } from "@/lib/format";
 import { statusConfig, type StatusKey } from "@shared/status";
 import { cn } from "@/lib/utils";

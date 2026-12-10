@@ -7,7 +7,7 @@ import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { OrgUser } from "@shared/models/user";
 import { cn } from "@/lib/utils";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 
 export function RoleCell({ user }: { user: OrgUser }) {
   const isNoRole = user.role === "no-role";

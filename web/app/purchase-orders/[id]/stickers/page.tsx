@@ -4,7 +4,7 @@ import { use, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Printer } from "lucide-react";
 import { Nums } from "@/components/purchase-orders/purchase-order-sheet";
-import { cutListRows, psLabel } from "@/lib/purchase-order-export";
+import { cutListRows, psLabel } from "@/lib/purchase-orders/purchase-order-export";
 import { usePurchaseOrders, purchaseOrdersStore } from "@/lib/store/purchase-orders-store";
 import { useAllVendors } from "@/lib/store/vendors-store";
 import { AuthGuard } from "@/components/layout/auth-guard";

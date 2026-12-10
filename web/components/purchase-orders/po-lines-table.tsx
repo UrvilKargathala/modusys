@@ -14,10 +14,10 @@ import { PoHardwareSelect } from "@/components/purchase-orders/po-hardware-selec
 import { PoRawMaterialSelect } from "@/components/purchase-orders/po-raw-material-select";
 import { useConfirmChange } from "@/components/purchase-orders/po-confirm-change";
 import { PoFinishSelect } from "@/components/purchase-orders/po-finish-select";
-import { evaluateFormula, formulaWorking } from "@/lib/quote-pricing";
+import { evaluateFormula, formulaWorking } from "@/lib/quotes/quote-pricing";
 import { toastStore } from "@/lib/store/toast-store";
 import { PurchaseFurniturePriceFormDialog } from "@/components/templates/purchase-furniture-price-form-dialog";
-import { purchasePriceFieldsFor } from "@/lib/purchase-order-rate";
+import { purchasePriceFieldsFor } from "@/lib/purchase-orders/purchase-order-rate";
 import { useVendors } from "@/lib/store/vendors-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { purchaseFurnitureStore, type NewPurchaseFurnitureInput } from "@/lib/store/purchase-furniture-store";

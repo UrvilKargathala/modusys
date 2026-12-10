@@ -3,7 +3,7 @@ import type { MaterialItem } from "@shared/models/material";
 import type { HardwarePriceItem } from "@shared/models/pricing";
 import type { UnitType, FurnitureLineItem } from "@shared/models/unit-type";
 import type { CabinetType } from "@shared/models/cabinet-type";
-import { carcassUnitFor, evaluateFormula, unitQtyFactor } from "@/lib/quote-pricing";
+import { carcassUnitFor, evaluateFormula, unitQtyFactor } from "@/lib/quotes/quote-pricing";
 import { panelSqft, type PoCabinet, type PoGroup, type PoMaterial, type PurchaseOrderLine } from "@shared/purchase-order";
 
 export type PoLineDraft = Omit<PurchaseOrderLine, "id"> & { sourceId?: string };

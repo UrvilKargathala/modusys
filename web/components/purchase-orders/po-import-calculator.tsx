@@ -13,7 +13,7 @@ import { newBlankLine } from "@/components/purchase-orders/po-lines-table";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { usePanelCalcTickets, panelCalcTicketStore, ticketTime } from "@/lib/store/panel-calc-ticket-store";
 import { toastStore } from "@/lib/store/toast-store";
-import { evaluateFormula } from "@/lib/quote-pricing";
+import { evaluateFormula } from "@/lib/quotes/quote-pricing";
 import { panelSqft, type PurchaseOrderLine } from "@shared/purchase-order";
 import type { FurnitureLineItem } from "@shared/models/unit-type";
 

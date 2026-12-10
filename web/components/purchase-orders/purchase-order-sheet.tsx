@@ -2,7 +2,7 @@ import { hardwareKey } from "@/components/purchase-orders/po-hardware-tab";
 import type { Customer } from "@shared/models/customer";
 import { Fragment } from "react";
 import type { QuoteTemplateSettings } from "@shared/models/quote-template";
-import { LEDGER_HEADERS, ledgerItems, cutListHeaders, HW_HEADERS, cabinetTitle, PANEL_HEADERS, cutListRows, byCabinet, carcassHeadingCells, groupsFor, poDetailSections, psLabel, edgeBandByLine, EDGE_SIDES, type EdgeBand, type PoExportPart } from "@/lib/purchase-order-export";
+import { LEDGER_HEADERS, ledgerItems, cutListHeaders, HW_HEADERS, cabinetTitle, PANEL_HEADERS, cutListRows, byCabinet, carcassHeadingCells, groupsFor, poDetailSections, psLabel, edgeBandByLine, EDGE_SIDES, type EdgeBand, type PoExportPart } from "@/lib/purchase-orders/purchase-order-export";
 import { COMPANY_GST, PO_GROUPS, brandVendorName, highlightFor, highlightInternal, lineAmount, poTotals, sortOtherPanel, mostUsed, type PoGroup, type PurchaseOrder, type PurchaseOrderLine, type Vendor } from "@shared/purchase-order";
 
 type Branding = { companyName: string; address: string; email: string; phone: string; logoDataUrl?: string | null };

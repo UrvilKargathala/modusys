@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { signOutEverywhere } from "@/lib/session";
+import { signOutEverywhere } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 
 export function SignOutEverywhere() {

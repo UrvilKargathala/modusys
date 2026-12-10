@@ -9,8 +9,8 @@ import { useProcurementQuotes, procurementStore } from "@/lib/store/procurement-
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
-import { requirementState, useBuildCtx } from "@/lib/requirement-state";
-import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_STYLE, type RequirementStatus } from "@/lib/requirement-progress";
+import { requirementState, useBuildCtx } from "@/lib/purchase-orders/requirement-state";
+import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_STYLE, type RequirementStatus } from "@/lib/purchase-orders/requirement-progress";
 import { cn } from "@/lib/utils";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 

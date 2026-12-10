@@ -11,7 +11,7 @@ import { useConfirmChange } from "@/components/purchase-orders/po-confirm-change
 import { cabinetRowGrid, selectOnClick, PoCabinetVendorSelect, PoUnitNameCell } from "@/components/purchase-orders/po-cabinet-card";
 import { PoLibraryContext } from "@/components/purchase-orders/po-library-context";
 import { formatInr } from "@/lib/format";
-import { recalcCarcass } from "@/lib/purchase-order-from-quote";
+import { recalcCarcass } from "@/lib/purchase-orders/purchase-order-from-quote";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";

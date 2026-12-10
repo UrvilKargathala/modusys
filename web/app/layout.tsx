@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
+import { THEME_BOOT_SCRIPT } from "@/lib/layout/theme-boot";
 import "./globals.css";
 import { fontClassName, fontStyle } from "./app-fonts";
 import { Providers } from "@/components/providers";

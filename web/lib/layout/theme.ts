@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { applyPalette, loadPalette } from "@/lib/palette";
+import { applyPalette, loadPalette } from "@/lib/layout/palette";
 
-import { THEME_KEY as KEY } from "@/lib/theme-boot";
+import { THEME_KEY as KEY } from "@/lib/layout/theme-boot";
 const EVENT = "modusys-theme-change";
 export type Theme = "light" | "dark";
 

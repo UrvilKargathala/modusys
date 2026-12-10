@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { SelectField } from "@/components/shared/select-field";
 import { addDaysIso } from "@/components/purchase-orders/po-dates";
 import { asPoStatus, gstModeFor, type PurchaseOrder } from "@shared/purchase-order";
-import { pisOf } from "@/lib/pi-progress";
+import { pisOf } from "@/lib/purchase-orders/pi-progress";
 import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useDealers } from "@/lib/store/vendors-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";

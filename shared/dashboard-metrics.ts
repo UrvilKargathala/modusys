@@ -131,7 +131,7 @@ export function getConversionKpis(
   return { conversionRatePct, leadsInPeriod: periodLeads.length, convertedLeads, avgDealSize, approvalRatePct, overdueTaskCount };
 }
 
-export type TopCustomerDatum = { name: string; revenue: number };
+export type TopCustomerDatum = { id: string; name: string; revenue: number };
 
 export function getTopCustomersByRevenue(
   quotes: Quote[],
@@ -150,7 +150,7 @@ export function getTopCustomersByRevenue(
   const nameMap = new Map(customers.map((c) => [c.id, c.name]));
   return [...byCustomer.entries()]
     .filter(([, revenue]) => revenue > 0)
-    .map(([id, revenue]) => ({ name: nameMap.get(id) ?? "Unknown customer", revenue }))
+    .map(([id, revenue]) => ({ id, name: nameMap.get(id) ?? "Unknown customer", revenue }))
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, limit);
 }

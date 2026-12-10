@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { notificationPanelStore, useNotificationPanelOpen } from "@/lib/store/notification-panel-store";
 import { Bell, Check, CheckCheck, BellOff, type LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { isToday } from "@/lib/notification-style";
+import { isToday } from "@/lib/layout/notification-style";
 import { cn } from "@/lib/utils";
 
 export type NotificationRow = {

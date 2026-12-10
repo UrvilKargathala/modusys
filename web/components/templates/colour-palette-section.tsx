@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
-import { DEFAULT_PALETTE, loadPalette, resetPalette, savePalette, TOKENS, paletteVars, type Palette, type SectionKey, type Token } from "@/lib/palette";
+import { DEFAULT_PALETTE, loadPalette, resetPalette, savePalette, TOKENS, paletteVars, type Palette, type SectionKey, type Token } from "@/lib/layout/palette";
 
 type Slot = { key: "primary" | "tableHead" | "sidebar" | "page"; title: string; used: string[]; preview: React.ReactNode };
 

@@ -7,19 +7,19 @@ import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, AlertTriangle, Moon,
 import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
 import { MOCK_CREDITS_BALANCE, MOCK_CREDITS_TOTAL } from "@shared/seed/credits";
-import { navigationItems, administrationItems, attendanceItems, payrollItems, canSeeNav, navActive, type NavItem } from "@/lib/nav";
+import { navigationItems, administrationItems, attendanceItems, payrollItems, canSeeNav, navActive, type NavItem } from "@/lib/layout/nav";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getRole } from "@shared/constants/roles";
 import { pwaInstallStore, usePwaInstall, isStandalone } from "@/lib/store/pwa-install-store";
-import { useCurrentUser, signOut } from "@/lib/session";
+import { useCurrentUser, signOut } from "@/lib/auth/session";
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { NotificationPanel } from "@/components/layout/notification-panel";
 import { BrandLogo, BrandSymbol } from "@/components/shared/brand-logo";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
-import { useNavAttention, badgeFor } from "@/lib/nav-badges";
-import { useTheme } from "@/lib/theme";
+import { useNavAttention, badgeFor } from "@/lib/layout/nav-badges";
+import { useTheme } from "@/lib/layout/theme";
 import { NavPill } from "@/components/layout/nav-pill";
 
 type Entry = { kind: "link"; item: NavItem } | { kind: "group"; label: string; icon: LucideIcon; items: NavItem[] };

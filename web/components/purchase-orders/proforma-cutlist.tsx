@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Tag } from "lucide-react";
-import { printStickers } from "@/lib/cut-stickers";
+import { printStickers } from "@/lib/production/cut-stickers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { packSheets, placedEdges, type Part } from "@/lib/cutlist";
+import { packSheets, placedEdges, type Part } from "@/lib/production/cutlist";
 
 export type CutRow = { id: string; sr: string; name: string; info: string; w: number; h: number; fw: number; fh: number; grain?: "h" | "v"; extra?: Record<string, string>; qty: number; thk: string; material: string; internal: string; external: string; sides: Part["sides"] };
 

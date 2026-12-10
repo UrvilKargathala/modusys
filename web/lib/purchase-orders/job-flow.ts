@@ -1,8 +1,8 @@
 "use client";
 
 import { asPoStatus, type PurchaseOrder } from "@shared/purchase-order";
-import { requirementState } from "@/lib/requirement-state";
-import { poDoneByPis } from "@/lib/pi-progress";
+import { requirementState } from "@/lib/purchase-orders/requirement-state";
+import { poDoneByPis } from "@/lib/purchase-orders/pi-progress";
 import { jobMoveFor, remarkWithStatusNote, statusConfig } from "@shared/status";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { pricingListStore } from "@/lib/store/pricing-list-store";

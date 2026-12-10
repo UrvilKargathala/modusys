@@ -9,9 +9,9 @@ import { ArchitectFormDialog } from "@/components/architects/architect-form-dial
 import { DeleteArchitectDialog } from "@/components/architects/delete-architect-dialog";
 import { useOpenArchitectId, architectPanelStore } from "@/lib/store/architect-panel-store";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
-import { lakh, useLinkedQuotes } from "@/lib/linked-quotes";
+import { lakh, useLinkedQuotes } from "@/lib/quotes/linked-quotes";
 import { fullName, partnerFullName } from "@shared/models/architect";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 
 export function ArchitectPanel() {

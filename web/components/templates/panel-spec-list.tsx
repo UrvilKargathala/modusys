@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PanelSpecFormDialog } from "@/components/templates/panel-spec-form-dialog";
 import { usePanelCalcSpecs, panelCalcSpecStore } from "@/lib/store/panel-calc-spec-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import type { PanelCalcSpec } from "@shared/models/panel-calc";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";

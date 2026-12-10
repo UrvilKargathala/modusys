@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 export function ArchitectPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {

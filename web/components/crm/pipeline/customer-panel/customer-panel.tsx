@@ -12,7 +12,7 @@ import { useOpenCustomerId, usePanelShowActivity, customerPanelStore } from "@/l
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-profile-overrides-store";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
-import { getCurrentUser, CURRENT_USER_ID } from "@/lib/session";
+import { getCurrentUser, CURRENT_USER_ID } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 
 function PanelSkeleton() {

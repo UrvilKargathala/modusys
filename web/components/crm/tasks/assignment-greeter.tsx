@@ -11,7 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { useTasks } from "@/lib/store/tasks-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 

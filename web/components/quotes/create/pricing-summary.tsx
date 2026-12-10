@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
+import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import type { Quote } from "@shared/models/quote";
 
 function formatInr(value: number) {

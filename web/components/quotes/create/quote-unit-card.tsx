@@ -23,8 +23,8 @@ import { UnitTypeFormDialog } from "@/components/templates/unit-type-form-dialog
 import { useUnitTypes, unitTypeStore } from "@/lib/store/unit-type-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { cabinetTotal, unitTotal, unitSqFt } from "@/lib/quote-pricing";
-import { autoPopulateCabinets, cloneHardware, cloneLineItem } from "@/lib/auto-populate";
+import { cabinetTotal, unitTotal, unitSqFt } from "@/lib/quotes/quote-pricing";
+import { autoPopulateCabinets, cloneHardware, cloneLineItem } from "@/lib/quotes/auto-populate";
 import type { QuoteUnit, QuoteCabinet } from "@shared/models/quote";
 import type { UnitType } from "@shared/models/unit-type";
 import { cn } from "@/lib/utils";

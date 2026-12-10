@@ -12,7 +12,7 @@ import { useDealers, useVendors, vendorsStore } from "@/lib/store/vendors-store"
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { cn } from "@/lib/utils";
 import { toastStore } from "@/lib/store/toast-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import type { Vendor } from "@shared/purchase-order";
 
 export function VendorsTable({ dealers = false }: { dealers?: boolean }) {

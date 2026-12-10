@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { EditableField } from "@/components/crm/pipeline/customer-panel/editable-field";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { lakh, useLinkedQuotes } from "@/lib/linked-quotes";
+import { lakh, useLinkedQuotes } from "@/lib/quotes/linked-quotes";
 import { customersStore } from "@/lib/store/customers-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useArchitects } from "@/lib/store/architects-store";

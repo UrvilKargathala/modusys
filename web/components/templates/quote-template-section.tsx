@@ -15,7 +15,7 @@ import { SignatureTab } from "@/components/templates/quote-template/signature-ta
 import { PreviewModal } from "@/components/templates/quote-template/preview-modal";
 import { purchaseTemplateStore, quoteTemplateStore } from "@/lib/store/quote-template-store";
 import { TemplateStoreContext, useTemplateSettings } from "@/components/templates/quote-template/template-store-context";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 
 const subTabs = [
   { value: "layout", label: "Layout" },

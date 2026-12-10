@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
+import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import type { Quote } from "@shared/models/quote";
 import type { StatusKey } from "@shared/status";
 

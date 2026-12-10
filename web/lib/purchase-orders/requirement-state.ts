@@ -3,8 +3,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { Quote } from "@shared/models/quote";
 import type { PurchaseOrder } from "@shared/purchase-order";
-import { buildPoFromQuote } from "@/lib/purchase-order-from-quote";
-import { requirementProgress, sentLines } from "@/lib/requirement-progress";
+import { buildPoFromQuote } from "@/lib/purchase-orders/purchase-order-from-quote";
+import { requirementProgress, sentLines } from "@/lib/purchase-orders/requirement-progress";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useHardwarePriceItems } from "@/lib/store/pricing-list-store";

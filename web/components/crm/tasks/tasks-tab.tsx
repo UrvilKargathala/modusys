@@ -9,7 +9,7 @@ import { TaskFormDialog } from "@/components/crm/tasks/task-form-dialog";
 import { TaskKanbanColumn, type TaskColumnKey } from "@/components/crm/tasks/task-kanban-column";
 import { TaskCard } from "@/components/crm/tasks/task-card";
 import { useTasks, visibleTasks, tasksStore, type Task, type TaskScope } from "@/lib/store/tasks-store";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
 

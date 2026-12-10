@@ -11,8 +11,8 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { fullName } from "@shared/models/architect";
-import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
-import { quoteChanges } from "@/lib/quote-changes";
+import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
+import { quoteChanges } from "@/lib/quotes/quote-changes";
 import type { Quote } from "@shared/models/quote";
 
 export function QuoteSaveRemarksDialog({

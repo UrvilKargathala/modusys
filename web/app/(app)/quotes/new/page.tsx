@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { QuoteSaveRemarksDialog } from "@/components/quotes/quote-save-remarks-dialog";
 import { ImportDrawingDialog } from "@/components/quotes/import-drawing-dialog";
-import { quoteChanges } from "@/lib/quote-changes";
+import { quoteChanges } from "@/lib/quotes/quote-changes";
 import { QuotePoActions } from "@/components/purchase-orders/quote-po-actions";
 import { ClientDetailsSection } from "@/components/quotes/create/client-details-section";
 import { MaterialSpecificationSection } from "@/components/quotes/create/material-specification-section";
@@ -26,7 +26,7 @@ import { PanelCalculatorForm } from "@/components/templates/panel-calculator-for
 import { QuoteSummarySection } from "@/components/quotes/create/quote-summary-section";
 import { RemarkAndFinishesSection } from "@/components/quotes/create/remark-and-finishes-section";
 import { blankQuote, blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/models/quote";
-import { applyShutterFinishToUnits } from "@/lib/quote-pricing";
+import { applyShutterFinishToUnits } from "@/lib/quotes/quote-pricing";
 import { quotesStore, useQuotes } from "@/lib/store/quotes-store";
 import { quoteTemplateStore } from "@/lib/store/quote-template-store";
 import { FollowPriceListContext } from "@/components/templates/furniture-line-item-row";

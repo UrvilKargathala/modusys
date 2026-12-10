@@ -15,7 +15,7 @@ import {
   effectiveHardwareRate,
   evaluateFormula,
   SQMM_PER_SQFT,
-} from "@/lib/quote-pricing";
+} from "@/lib/quotes/quote-pricing";
 
 const CUT_LIST_HEADER = [
   "NO", "NAME", "Width", "Depth", "Height", "QTY", "DESIGN TYPE", "MATERIAL", "REMARK",

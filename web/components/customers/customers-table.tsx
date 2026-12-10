@@ -23,7 +23,7 @@ import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-profile-overrides-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { toastStore } from "@/lib/store/toast-store";
-import { getCurrentUser, CURRENT_USER_ID } from "@/lib/session";
+import { getCurrentUser, CURRENT_USER_ID } from "@/lib/auth/session";
 import { pipelineStages, stageColorTokens } from "@shared/constants/pipelineStages";
 import type { Customer } from "@shared/models/customer";
 import { Plus, Users } from "lucide-react";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { hardwareQtyHint, resolveHardwareForUnit, unitQtyFactor } from "@/lib/quote-pricing";
+import { hardwareQtyHint, resolveHardwareForUnit, unitQtyFactor } from "@/lib/quotes/quote-pricing";
 import type { UnitTypeHardware } from "@shared/models/unit-type";
 
 const unit = { width: 900, depth: 600, height: 750, qty: 1 };

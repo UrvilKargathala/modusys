@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
-import { generateSecurePassword } from "@/lib/generate-password";
+import { generateSecurePassword } from "@/lib/auth/generate-password";
 
 export function PasswordFields<T extends FieldValues & { password: string; confirmPassword: string }>({
   register,

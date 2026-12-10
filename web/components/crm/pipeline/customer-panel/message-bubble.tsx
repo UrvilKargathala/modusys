@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageText } from "@/components/crm/pipeline/customer-panel/message-text";
 import { customerMessagesStore, useReadSummary, type CustomerMessage } from "@/lib/store/customer-messages-store";
 import { useOrgUsers } from "@/lib/store/users-store";
-import { CURRENT_USER_ID } from "@/lib/session";
+import { CURRENT_USER_ID } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { ForwardDialog } from "@/components/crm/pipeline/customer-panel/forward-dialog";
 import { cn } from "@/lib/utils";
