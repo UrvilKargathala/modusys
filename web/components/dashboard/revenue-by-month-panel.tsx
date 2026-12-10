@@ -7,7 +7,7 @@ import { PillBars } from "@/components/charts/pill-bars";
 import { compactInr } from "@/components/charts/chart-theme";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { getRevenueByMonth, type DateRange } from "@/lib/dashboard-metrics";
+import { getRevenueByMonth, type DateRange } from "@shared/dashboard-metrics";
 
 export function RevenueByMonthPanel({ range }: { range: DateRange }) {
   const quotes = useQuotes();

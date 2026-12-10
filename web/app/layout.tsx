@@ -3,7 +3,6 @@ import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import "./globals.css";
 import { fontClassName, fontStyle } from "./app-fonts";
 import { Providers } from "@/components/providers";
-import { Analytics } from "@vercel/analytics/react";
 import { PWAInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { ToastViewport } from "@/components/shared/toast-viewport";
 import { GlassToaster } from "@/components/liquid-glass/glass-toast";
@@ -63,7 +62,6 @@ export default function RootLayout({
         <AskDialogHost />
         <PWAInstallPrompt />
         <ServiceWorkerRegister />
-        <Analytics />
       </body>
     </html>
   );

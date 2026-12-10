@@ -1,8 +1,0 @@
-{
-  "crons": [
-    {
-      "path": "/api/cron/cleanup-old-photos",
-      "schedule": "0 3 * * 0"
-    }
-  ]
-}

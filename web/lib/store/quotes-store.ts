@@ -71,7 +71,7 @@ function uniqueQuoteNumber(desired: string, existing: { id: string; quoteNumber:
   return candidate;
 }
 
-import { parseQuoteNumber } from "@/lib/quote-number";
+import { parseQuoteNumber } from "@shared/quote-number";
 export { parseQuoteNumber };
 
 export function subQuoteNumbers(siblingNumbers: string[]): { number: string; renameOldestTo?: string } | null {

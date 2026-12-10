@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
 import { MOCK_CREDITS_BALANCE, MOCK_CREDITS_TOTAL } from "@shared/mock/credits";
 import { navigationItems, administrationItems, attendanceItems, payrollItems, canSeeNav, navActive, type NavItem } from "@/lib/nav";
-import { AttendanceHealthDot } from "@/components/attendance/health-dot";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getRole } from "@shared/constants/roles";
@@ -130,7 +129,6 @@ export function Sidebar() {
     }
     const Icon = e.icon;
     const groupActive = e.items.some((m) => isActive(m.href));
-    const dot = e.label === "Attendance" && user.role === "super-admin" ? <AttendanceHealthDot /> : null;
     if (collapsed) {
       return (
         <DropdownMenu key={e.label}>
@@ -159,7 +157,6 @@ export function Sidebar() {
           <Icon className="h-[18px] w-[18px] shrink-0" />
           <span className="flex flex-1 items-center gap-1.5 truncate text-left">
             {e.label}
-            {dot}
           </span>
           {!open && badge(entryBadge(e), groupActive)}
           <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", open && "rotate-180")} />
