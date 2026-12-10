@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockMaterialItems } from "@shared/seed/materials";
 import type { MaterialItem, MaterialCategoryKey } from "@shared/models/material";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-let items: MaterialItem[] = mockMaterialItems;
+const EMPTY_ITEMS: MaterialItem[] = [];
+let items: MaterialItem[] = EMPTY_ITEMS;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -28,7 +28,7 @@ function ensureHydrated() {
       loaded = true;
       putAll.markLoaded();
     }
-    if (data && data.length > 0) {
+    if (data) {
       items = data;
       emit();
     }
@@ -51,7 +51,7 @@ export const materialSpecStore = {
     return items;
   },
   getServerSnapshot() {
-    return mockMaterialItems;
+    return EMPTY_ITEMS;
   },
   async seedDefaults(category: MaterialCategoryKey, defaults: { name: string; description: string }[]) {
     ensureHydrated();

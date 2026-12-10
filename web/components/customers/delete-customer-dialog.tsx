@@ -11,7 +11,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { getCustomerQuotes } from "@shared/seed/customer-detail";
+import { useLinkedQuotes } from "@/lib/linked-quotes";
 import type { Customer } from "@shared/models/customer";
 
 const ACTIVE_STAGES = new Set(["production", "material-requirement-slip", "ready-to-dispatch", "installation"]);
@@ -27,8 +27,8 @@ export function DeleteCustomerDialog({
   customer: Customer | null;
   onConfirm: () => void;
 }) {
+  const quotes = useLinkedQuotes({ customerId: customer?.id });
   if (!customer) return null;
-  const quotes = getCustomerQuotes(customer);
   const hasActiveOrder = ACTIVE_STAGES.has(customer.stage);
 
   return (

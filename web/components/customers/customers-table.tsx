@@ -21,7 +21,6 @@ import { CustomersCsvPanel } from "@/components/customers/customers-csv-panel";
 import { DeleteCustomerDialog } from "@/components/customers/delete-customer-dialog";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-profile-overrides-store";
-import { getCustomerProfile } from "@shared/seed/customer-detail";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser, CURRENT_USER_ID } from "@/lib/session";
@@ -149,7 +148,6 @@ export function CustomersTable() {
   const allRows = table.getRowModel().rows;
   const { page, setPage, pageCount, paged: pagedRows, totalItems, pageSize } = usePagination(allRows);
 
-  const editProfile = editTarget ? getCustomerProfile(editTarget) : undefined;
 
   const handleDelete = () => {
     if (!deleteTarget) return;
@@ -268,12 +266,11 @@ export function CustomersTable() {
         }}
       />
 
-      {editTarget && editProfile && (
+      {editTarget && (
         <CustomerFormDialog
           open={!!editTarget}
           onOpenChange={(open) => !open && setEditTarget(null)}
           customer={editTarget}
-          profile={editProfile}
           override={editOverride}
           onSubmit={(values) => {
             customersStore.updateCustomer(editTarget.id, {

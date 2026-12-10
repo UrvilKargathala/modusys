@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockCabinetTypes } from "@shared/seed/cabinet-types";
 import type { CabinetType } from "@shared/models/cabinet-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-let items: CabinetType[] = mockCabinetTypes;
+const EMPTY_ITEMS: CabinetType[] = [];
+let items: CabinetType[] = EMPTY_ITEMS;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -23,7 +23,7 @@ function ensureHydrated() {
   hydrated = true;
   void fetchJson<CabinetType[]>("/api/cabinet-types").then((data) => {
     if (data) putAll.markLoaded();
-    if (data && data.length > 0) {
+    if (data) {
       items = data;
       emit();
     }
@@ -42,7 +42,7 @@ export const cabinetTypeStore = {
     return items;
   },
   getServerSnapshot() {
-    return mockCabinetTypes;
+    return EMPTY_ITEMS;
   },
   isShortCodeTaken(shortCode: string, excludeId?: string) {
     ensureHydrated();

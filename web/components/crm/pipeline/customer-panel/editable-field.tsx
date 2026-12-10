@@ -17,6 +17,11 @@ export function EditableField({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
+  const start = () => {
+    setDraft(value);
+    setEditing(true);
+  };
+
   const save = () => {
     onSave(draft);
     setEditing(false);
@@ -57,10 +62,10 @@ export function EditableField({
         </div>
       ) : (
         <div className="group flex min-w-0 items-start gap-1.5">
-          <span className={`min-w-0 break-words text-sm ${numeric ? "font-number" : "font-body"} text-grey-900`}>{value}</span>
+          <span className={`min-w-0 break-words text-sm ${numeric ? "font-number" : "font-body"} ${value ? "text-grey-900" : "text-grey-300"}`}>{value || "—"}</span>
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={start}
             aria-label={`Edit ${label}`}
             className="shrink-0 rounded p-0.5 text-grey-300 opacity-0 transition-opacity hover:text-primary group-hover:opacity-100"
           >

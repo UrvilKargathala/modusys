@@ -9,7 +9,7 @@ import { ArchitectFormDialog } from "@/components/architects/architect-form-dial
 import { DeleteArchitectDialog } from "@/components/architects/delete-architect-dialog";
 import { useOpenArchitectId, architectPanelStore } from "@/lib/store/architect-panel-store";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
-import { getArchitectLinkedQuotes } from "@shared/seed/customer-detail";
+import { lakh, useLinkedQuotes } from "@/lib/linked-quotes";
 import { fullName, partnerFullName } from "@shared/models/architect";
 import { getCurrentUser } from "@/lib/session";
 import { toastStore } from "@/lib/store/toast-store";
@@ -25,7 +25,7 @@ export function ArchitectPanel() {
   const canEdit = currentUser.role === "super-admin" || currentUser.role === "admin";
   const canDelete = currentUser.role === "super-admin";
 
-  const quotes = architect ? getArchitectLinkedQuotes(architect) : [];
+  const quotes = useLinkedQuotes({ architectId: architect?.id });
 
   const handleDelete = () => {
     if (!architect) return;
@@ -174,7 +174,7 @@ export function ArchitectPanel() {
                     quotes.map((quote) => (
                       <Link
                         key={quote.id}
-                        href="/quotes"
+                        href={`/quotes/new?id=${quote.id}&mode=view`}
                         className="flex items-center justify-between gap-2 rounded-lg border border-grey-100 bg-light-600/60 px-3 py-2 transition-colors hover:bg-light-600"
                       >
                         <div className="flex flex-col gap-0.5">
@@ -184,7 +184,7 @@ export function ArchitectPanel() {
                         <div className="flex items-center gap-2">
                           <StatusBadge status={quote.status} />
                           <span className="text-sm font-number font-semibold text-grey-800">
-                            ₹{quote.finalOfferLakh.toFixed(1)}L
+                            {lakh(quote.finalOffer)}
                           </span>
                           <ExternalLink className="h-3.5 w-3.5 text-grey-300" />
                         </div>

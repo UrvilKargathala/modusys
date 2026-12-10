@@ -11,7 +11,6 @@ import { DeleteCustomerDialog } from "@/components/customers/delete-customer-dia
 import { useOpenCustomerId, usePanelShowActivity, customerPanelStore } from "@/lib/store/customer-panel-store";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-profile-overrides-store";
-import { getCustomerProfile } from "@shared/seed/customer-detail";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { getCurrentUser, CURRENT_USER_ID } from "@/lib/session";
 import { toastStore } from "@/lib/store/toast-store";
@@ -55,7 +54,6 @@ export function CustomerPanel() {
   const customer = customerId ? customers.find((c) => c.id === customerId) : undefined;
   const stage = customer ? effectiveStages.find((s) => s.key === customer.stage) : undefined;
   const override = useProfileOverride(customerId ?? "");
-  const profile = customer ? getCustomerProfile(customer) : undefined;
 
   const handleDelete = () => {
     if (!customer) return;
@@ -108,12 +106,11 @@ export function CustomerPanel() {
         </SheetContent>
       </Sheet>
 
-      {customer && profile && (
+      {customer && (
         <CustomerFormDialog
           open={editOpen}
           onOpenChange={setEditOpen}
           customer={customer}
-          profile={profile}
           override={override}
           onSubmit={(values) => {
             customersStore.updateCustomer(customer.id, {

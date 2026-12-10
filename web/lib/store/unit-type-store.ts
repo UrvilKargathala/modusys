@@ -1,11 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockUnitTypes } from "@shared/seed/unit-types";
 import type { UnitType } from "@shared/models/unit-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
-let items: UnitType[] = mockUnitTypes;
+const EMPTY_ITEMS: UnitType[] = [];
+let items: UnitType[] = EMPTY_ITEMS;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
@@ -23,7 +23,7 @@ function ensureHydrated() {
   hydrated = true;
   void fetchJson<UnitType[]>("/api/unit-types").then((data) => {
     if (data) putAll.markLoaded();
-    if (data && data.length > 0) {
+    if (data) {
       items = data;
       emit();
     }
@@ -42,7 +42,7 @@ export const unitTypeStore = {
     return items;
   },
   getServerSnapshot() {
-    return mockUnitTypes;
+    return EMPTY_ITEMS;
   },
   isShortCodeTaken(shortCode: string, excludeId?: string) {
     ensureHydrated();

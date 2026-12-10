@@ -1,13 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockFurniturePriceItems, mockHardwarePriceItems } from "@shared/seed/pricing";
 import type { FurniturePriceItem, HardwarePriceItem } from "@shared/models/pricing";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
 
-let furnitureItems: FurniturePriceItem[] = mockFurniturePriceItems;
-let hardwareItems: HardwarePriceItem[] = mockHardwarePriceItems;
+const EMPTY_FURNITURE: FurniturePriceItem[] = [];
+let furnitureItems: FurniturePriceItem[] = EMPTY_FURNITURE;
+const EMPTY_HARDWARE: HardwarePriceItem[] = [];
+let hardwareItems: HardwarePriceItem[] = EMPTY_HARDWARE;
 let hydrated = false;
 let idCounter = 0;
 const listeners = new Set<() => void>();
@@ -33,7 +34,7 @@ function ensureHydrated() {
       furnitureLoaded = true;
       putFurniture.markLoaded();
     }
-    if (data && data.length > 0) {
+    if (data) {
       furnitureItems = data;
       emit();
     }
@@ -43,7 +44,7 @@ function ensureHydrated() {
       hardwareLoaded = true;
       putHardware.markLoaded();
     }
-    if (data && data.length > 0) {
+    if (data) {
       hardwareItems = data;
       emit();
     }
@@ -63,14 +64,14 @@ export const pricingListStore = {
     return furnitureItems;
   },
   getFurnitureServerSnapshot() {
-    return mockFurniturePriceItems;
+    return EMPTY_FURNITURE;
   },
   getHardwareSnapshot() {
     ensureHydrated();
     return hardwareItems;
   },
   getHardwareServerSnapshot() {
-    return mockHardwarePriceItems;
+    return EMPTY_HARDWARE;
   },
 
   findDuplicateFurniture(input: NewFurniturePriceInput, excludeId?: string): FurniturePriceItem | null {
