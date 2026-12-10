@@ -18,8 +18,8 @@ import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/prici
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { groupTotal, groupSqFt, hardwareLineTotal, hardwareQtyHint, evaluateFormula, SQMM_PER_SQFT, resolveLineItemDimensions, carcassUnitFor } from "@/lib/quote-pricing";
-import type { QuoteCabinet } from "@shared/mock/quote";
-import type { FurnitureLineItem, UnitTypeHardware } from "@shared/mock/unit-type";
+import type { QuoteCabinet } from "@shared/models/quote";
+import type { FurnitureLineItem, UnitTypeHardware } from "@shared/models/unit-type";
 import { cn } from "@/lib/utils";
 
 export function blankLineItem(): FurnitureLineItem {

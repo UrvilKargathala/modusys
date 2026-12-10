@@ -7,7 +7,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { parseCsv, downloadCsv } from "@/lib/csv";
 import { customersStore, type NewCustomerInput } from "@/lib/store/customers-store";
 import { CURRENT_USER_ID } from "@/lib/session";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 const HEADER = [
   "Prefix", "First Name", "Last Name", "Customer Code", "Mobile", "Email", "GST",

@@ -8,7 +8,7 @@ import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/prici
 import { quoteRawTotal, quoteWaterfall, unitSqFt } from "@/lib/quote-pricing";
 import { formatInr } from "@/lib/format";
 import { statusConfig, type StatusKey } from "@shared/status";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 
 function formatDate(d: string) {

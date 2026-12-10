@@ -17,8 +17,8 @@ import { evaluateFormula } from "@/lib/quote-pricing";
 import { findPanelSpec } from "@/lib/panel-spec-match";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { PANEL_CALCULATOR_ROWS_KEY } from "@/components/shared/panel-calculator-context";
-import type { PanelFormula } from "@shared/mock/panel-calc-spec";
-import type { FurnitureLineItem } from "@shared/mock/unit-type";
+import type { PanelFormula } from "@shared/models/panel-calc";
+import type { FurnitureLineItem } from "@shared/models/unit-type";
 import { FurnitureGroup, blankLineItem } from "@/components/quotes/create/quote-cabinet-group";
 
 type ResultRow = { id: string; label: string; thickness: number; width: number; height: number; qty: number };

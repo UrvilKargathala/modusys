@@ -25,8 +25,8 @@ import { Label } from "@/components/ui/label";
 import { PlaceSelect } from "@/components/shared/place-select";
 import { Input } from "@/components/ui/input";
 import { months } from "@shared/constants/months";
-import { mockUsers } from "@shared/mock/users";
-import type { Architect } from "@shared/mock/architects";
+import { mockUsers } from "@shared/seed/users";
+import type { Architect } from "@shared/models/architect";
 
 const phonePattern = /^(\+91[\s-]?)?[6-9]\d{9}$/;
 

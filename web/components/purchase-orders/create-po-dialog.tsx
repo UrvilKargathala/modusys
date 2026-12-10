@@ -20,7 +20,7 @@ import { buildPoNumber, customerCode, gstModeFor } from "@shared/purchase-order"
 import { useCustomers } from "@/lib/store/customers-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { addDaysIso } from "@/components/purchase-orders/po-dates";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 const today = () => new Date().toISOString().slice(0, 10);
 

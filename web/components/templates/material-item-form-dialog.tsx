@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
-import { parseFinishRule, type MaterialCategory, type MaterialCategoryKey, type MaterialItem } from "@shared/mock/material-spec";
+import { parseFinishRule, type MaterialCategory, type MaterialCategoryKey, type MaterialItem } from "@shared/models/material";
 
 const itemSchema = z.object({
   name: z.string().min(1, "Name is required"),

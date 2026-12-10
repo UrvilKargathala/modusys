@@ -1,4 +1,4 @@
-import { mockUsers } from "@shared/mock/users";
+import { mockUsers } from "@shared/seed/users";
 import { cn } from "@/lib/utils";
 
 const urlPattern = /(https?:\/\/[^\s]+)/g;

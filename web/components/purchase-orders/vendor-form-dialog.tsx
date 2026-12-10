@@ -14,7 +14,7 @@ import type { Vendor } from "@shared/purchase-order";
 import { SelectField } from "@/components/shared/select-field";
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
-import { materialCategories, type MaterialCategoryKey } from "@shared/mock/material-spec";
+import { materialCategories, type MaterialCategoryKey } from "@shared/models/material";
 import type { VendorInput } from "@/lib/store/vendors-store";
 
 const gstPattern = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;

@@ -19,7 +19,7 @@ import { customerMessagesStore } from "@/lib/store/customer-messages-store";
 import { useChatPresence } from "@/lib/store/chat-presence-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 import { customerWhatsAppLink } from "@shared/constants/websiteInquiries";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 

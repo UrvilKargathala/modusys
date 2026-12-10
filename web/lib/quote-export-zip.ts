@@ -2,12 +2,12 @@
 
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
-import type { Quote, QuoteUnit, QuoteCabinet } from "@shared/mock/quote";
-import type { FurnitureLineItem, UnitTypeHardware, UnitType } from "@shared/mock/unit-type";
-import type { CabinetType } from "@shared/mock/cabinet-type";
-import type { FurniturePriceItem, HardwarePriceItem } from "@shared/mock/pricing-list";
-import type { MaterialItem } from "@shared/mock/material-spec";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Quote, QuoteUnit, QuoteCabinet } from "@shared/models/quote";
+import type { FurnitureLineItem, UnitTypeHardware, UnitType } from "@shared/models/unit-type";
+import type { CabinetType } from "@shared/models/cabinet-type";
+import type { FurniturePriceItem, HardwarePriceItem } from "@shared/models/pricing";
+import type { MaterialItem } from "@shared/models/material";
+import type { Customer } from "@shared/models/customer";
 import {
   carcassUnitFor,
   furnitureLineTotal,

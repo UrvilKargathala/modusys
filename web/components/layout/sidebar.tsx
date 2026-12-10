@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, AlertTriangle, Moon, Sun, Contact, Download, DraftingCompass, Factory, FileText, IndianRupee, KeyRound, Landmark, LogOut, UserRound, ScanLine, ShoppingCart, UserCog, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
-import { MOCK_CREDITS_BALANCE, MOCK_CREDITS_TOTAL } from "@shared/mock/credits";
+import { MOCK_CREDITS_BALANCE, MOCK_CREDITS_TOTAL } from "@shared/seed/credits";
 import { navigationItems, administrationItems, attendanceItems, payrollItems, canSeeNav, navActive, type NavItem } from "@/lib/nav";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

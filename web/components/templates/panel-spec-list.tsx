@@ -12,7 +12,7 @@ import { PanelSpecFormDialog } from "@/components/templates/panel-spec-form-dial
 import { usePanelCalcSpecs, panelCalcSpecStore } from "@/lib/store/panel-calc-spec-store";
 import { getCurrentUser } from "@/lib/session";
 import { toastStore } from "@/lib/store/toast-store";
-import type { PanelCalcSpec } from "@shared/mock/panel-calc-spec";
+import type { PanelCalcSpec } from "@shared/models/panel-calc";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
 export function PanelSpecList() {

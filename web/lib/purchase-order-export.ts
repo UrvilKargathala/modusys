@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx";
 import { COMPANY_GST, PO_GROUPS, highlightFor, poStatusLabel, lineAmount, poTotals, type PurchaseOrder, type Vendor } from "@shared/purchase-order";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 export type PoBranding = { companyName: string; address: string; email: string; phone: string };
 export type PoExportContext = { vendor?: Vendor; vendors?: Vendor[]; customer?: Customer; quoteNumber?: string; branding: PoBranding };

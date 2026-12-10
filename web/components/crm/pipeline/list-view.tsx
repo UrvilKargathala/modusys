@@ -2,7 +2,7 @@
 
 import { pipelineStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { ListSection } from "@/components/crm/pipeline/list-section";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 const CLOSED_STAGES = new Set<PipelineStageKey>(["site-completed", "cancel-order"]);
 

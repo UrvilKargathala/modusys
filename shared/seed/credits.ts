@@ -1,2 +1,3 @@
 export const MOCK_CREDITS_BALANCE = 12500;
+
 export const MOCK_CREDITS_TOTAL = 25000;

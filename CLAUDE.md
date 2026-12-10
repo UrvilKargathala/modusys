@@ -170,7 +170,7 @@ One repo, four folders. It is still one website, one server and one Coolify app.
 |---|---|---|---|
 | `web/` | Next.js website: `app/` pages and the `app/api` route files, `components/`, browser stores and hooks in `lib/`, `public/` | `@/…` (web itself), `@backend/…`, `@shared/…` | `npm run check` |
 | `backend/` | Everything that touches the database or the server: `prisma/` (schema, migrations, seed), `server/` (auth, roles, S3, audit, Prisma client…), `scripts/` | `@shared/…` only (never `web/`) | `npm run check` |
-| `shared/` | Plain TypeScript used by more than one side: the status map, attendance config, accounts, payroll, purchase orders, schemas, constants, seed/mock data | nothing outside `shared/` (no React, Next, Prisma) | `npm run check` (+ `check:mobile`) |
+| `shared/` | Plain TypeScript used by more than one side: the status map, attendance config, accounts, payroll, purchase orders, schemas, constants, data types and their helpers (`shared/models/`), fake sample data for a fresh dev database (`shared/seed/`, never shown as real data) | nothing outside `shared/` (no React, Next, Prisma) | `npm run check` (+ `check:mobile`) |
 | `mobile/` | The React Native phone app, with its own `package.json`, `node_modules` and `mobile/CLAUDE.md` | `@shared/…` only; talks to the website through `/api` | `npm run check:mobile` |
 
 - ESLint enforces the "May import" column (`npm run lint`), so a wrong import fails instead of slipping in.

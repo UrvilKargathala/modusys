@@ -1,5 +1,5 @@
-import type { MaterialItem } from "@shared/mock/material-spec";
-import type { HardwarePriceItem, PurchaseFurniturePriceItem } from "@shared/mock/pricing-list";
+import type { MaterialItem } from "@shared/models/material";
+import type { HardwarePriceItem, PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import type { PurchaseOrderLine } from "@shared/purchase-order";
 
 const norm = (s: string) => s.trim().toLowerCase();

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { EditableField } from "@/components/crm/pipeline/customer-panel/editable-field";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { getCustomerProfile, getCustomerQuotes } from "@shared/mock/customer-detail";
+import { getCustomerProfile, getCustomerQuotes } from "@shared/seed/customer-detail";
 import { customersStore } from "@/lib/store/customers-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useArchitects } from "@/lib/store/architects-store";
-import { fullName } from "@shared/mock/architects";
+import { fullName } from "@shared/models/architect";
 import { toastStore } from "@/lib/store/toast-store";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 const FIELD_MAP = {
   area: "address",

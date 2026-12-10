@@ -1,23 +1,4 @@
-import type { RoleKey } from "../constants/roles";
-
-export type UserStatus = "active" | "invited" | "inactive";
-
-export type OrgUser = {
-  id: string;
-  name: string;
-  email: string;
-  status: UserStatus;
-  role: RoleKey | "no-role";
-  lastActive: string;
-  mustChangePassword?: boolean;
-  passwordUpdatedAt?: string;
-};
-
-export const orgDetails = {
-  name: "The Furn Enterprise",
-  type: "Retailer" as const,
-  creditsBalance: 12500,
-};
+import type { OrgUser } from "../models/user";
 
 export const mockUsers: OrgUser[] = [
   { id: "u1", name: "Chirag Patel", email: "chirag.patel@modusys.in", status: "active", role: "super-admin", lastActive: "2026-07-18T09:12:00Z" },
@@ -30,11 +11,3 @@ export const mockUsers: OrgUser[] = [
   { id: "u8", name: "Brijesh Mendapara", email: "brijesh.mendapara@modusys.in", status: "active", role: "staff", lastActive: "2026-07-13T09:30:00Z" },
   { id: "u9", name: "Mihir Patel", email: "mihir.patel@modusys.in", status: "active", role: "staff", lastActive: "2026-07-15T16:15:00Z" },
 ];
-
-export function getUsers(): OrgUser[] {
-  return mockUsers;
-}
-
-export function getTotalMembers() {
-  return mockUsers.length;
-}

@@ -6,7 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, ListPlus, Mail, MessageSquareText, Navigation, Pencil, Phone } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { fullName } from '@shared/mock/architects';
+import { fullName } from '@shared/models/architect';
 import { listCustomerQuotes } from '../../api/business';
 import { changeStage, deleteCustomer, getCustomer, setStageDone, listArchitects, listCustomers, listUsers, type Customer } from '../../api/customers';
 import { listMedia } from '../../api/media';

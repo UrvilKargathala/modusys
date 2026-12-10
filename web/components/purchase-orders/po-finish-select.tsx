@@ -5,7 +5,7 @@ import { useLibKey } from "@/components/purchase-orders/po-library-context";
 import { ColourPopover } from "@/components/shared/colour-popover";
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
-import type { MaterialItem } from "@shared/mock/material-spec";
+import type { MaterialItem } from "@shared/models/material";
 
 export const DEFAULT_HIGHLIGHT = "#fde68a";
 export const finishLabel = (i: Pick<MaterialItem, "name" | "description">) => `${i.description} — ${i.name}`;

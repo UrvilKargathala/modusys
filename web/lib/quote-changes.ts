@@ -1,4 +1,4 @@
-import type { Quote, QuoteUnit } from "@shared/mock/quote";
+import type { Quote, QuoteUnit } from "@shared/models/quote";
 import { statusConfig, type StatusKey } from "@shared/status";
 
 const FIELDS: [keyof Quote, string][] = [

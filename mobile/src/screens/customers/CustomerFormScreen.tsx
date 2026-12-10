@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CUSTOMER_RULE_MESSAGES, isEmail, isIndianMobile, isPostcode } from '@shared/customer-rules';
 import { customerCodeFrom } from '@shared/purchase-order';
-import { fullName } from '@shared/mock/architects';
+import { fullName } from '@shared/models/architect';
 import { months } from '@shared/constants/months';
 import { createCustomer, getCustomer, listArchitects, listPlaces, updateCustomer, type Customer, type CustomerInput } from '../../api/customers';
 import { useUser } from '../../auth/AuthProvider';

@@ -3,7 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { readBulkRows, replaceCollection, toDate } from "@backend/server/bulk";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
-import type { PanelFormula } from "@shared/mock/panel-calc-spec";
+import type { PanelFormula } from "@shared/models/panel-calc";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

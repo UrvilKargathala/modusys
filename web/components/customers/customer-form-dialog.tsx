@@ -21,13 +21,13 @@ import { Label } from "@/components/ui/label";
 import { PlaceSelect } from "@/components/shared/place-select";
 import { Input } from "@/components/ui/input";
 import { months } from "@shared/constants/months";
-import { mockUsers } from "@shared/mock/users";
-import type { Customer } from "@shared/mock/pipeline";
-import type { CustomerProfile } from "@shared/mock/customer-detail";
+import { mockUsers } from "@shared/seed/users";
+import type { Customer } from "@shared/models/customer";
+import type { CustomerProfile } from "@shared/seed/customer-detail";
 import type { ProfileOverride } from "@/lib/store/customer-profile-overrides-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
-import { fullName as architectFullName } from "@shared/mock/architects";
+import { fullName as architectFullName } from "@shared/models/architect";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { CURRENT_USER_ID } from "@/lib/session";
 

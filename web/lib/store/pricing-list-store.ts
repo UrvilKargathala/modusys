@@ -1,12 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import {
-  mockFurniturePriceItems,
-  mockHardwarePriceItems,
-  type FurniturePriceItem,
-  type HardwarePriceItem,
-} from "@shared/mock/pricing-list";
+import { mockFurniturePriceItems, mockHardwarePriceItems } from "@shared/seed/pricing";
+import type { FurniturePriceItem, HardwarePriceItem } from "@shared/models/pricing";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
 

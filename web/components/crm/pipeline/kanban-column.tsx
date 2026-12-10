@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CustomerCard } from "@/components/crm/pipeline/customer-card";
 import { SortMenu } from "@/components/crm/pipeline/sort-menu";
-import { sortCustomers, type Customer, type CustomerSortOption } from "@shared/mock/pipeline";
+import { sortCustomers, type CustomerSortOption } from "@shared/pipeline-sort";
+import type { Customer } from "@shared/models/customer";
 import { stageColorTokens, type PipelineStage } from "@shared/constants/pipelineStages";
 
 export function KanbanColumn({

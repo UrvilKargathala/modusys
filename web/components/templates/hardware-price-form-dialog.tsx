@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { pricingListStore } from "@/lib/store/pricing-list-store";
-import { rateAfterDiscount, type HardwarePriceItem } from "@shared/mock/pricing-list";
+import { rateAfterDiscount, type HardwarePriceItem } from "@shared/models/pricing";
 
 type FormValues = {
   articleNo: string;

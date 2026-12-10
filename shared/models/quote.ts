@@ -1,5 +1,5 @@
-import type { StatusKey } from "../status";
 import type { FurnitureLineItem, UnitTypeHardware } from "./unit-type";
+import type { StatusKey } from "../status";
 
 export type QuoteCabinet = {
   id: string;
@@ -127,5 +127,3 @@ export function blankQuote(quoteNumber: string, defaultMarkup: number): Quote {
     updatedAt: now,
   };
 }
-
-export const mockQuotes: Quote[] = [];

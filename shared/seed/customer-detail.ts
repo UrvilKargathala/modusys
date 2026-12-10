@@ -1,8 +1,10 @@
-import { mockCustomers, type Customer } from "./pipeline";
-import { statusConfig, type StatusKey } from "../status";
-import { mockUsers } from "./users";
 import { months } from "../constants/months";
-import { mockArchitects, fullName, type Architect } from "./architects";
+import { type Architect, fullName } from "../models/architect";
+import type { Customer } from "../models/customer";
+import { mockArchitects } from "./architects";
+import { mockCustomers } from "./customers";
+import { mockUsers } from "./users";
+import type { StatusKey } from "../status";
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -14,6 +16,7 @@ function mulberry32(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
 const rand = mulberry32(7);
 
 const cityStateMap: Record<string, string> = {
@@ -97,10 +100,6 @@ export function getCustomerQuotes(customer: Customer): CustomerQuote[] {
     },
   ];
 }
-
-export { statusConfig };
-
-export const SEEDED_CUSTOMER_IDS = mockCustomers.slice(0, 4).map((c) => c.id);
 
 export type ArchitectLinkedQuote = CustomerQuote & { customerId: string; customerName: string };
 

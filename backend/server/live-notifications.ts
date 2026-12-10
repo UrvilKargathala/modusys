@@ -3,7 +3,7 @@ import { prisma } from "./prisma";
 import { serializeCustomer } from "./serialize";
 import { getVirtualNotifications, type FeedTask, type VirtualNotification } from "@shared/notifications-feed";
 import type { StatusKey } from "@shared/status";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 export async function liveNotifications(userId: string): Promise<VirtualNotification[]> {
   const [quotes, customers, tasks, users] = await Promise.all([

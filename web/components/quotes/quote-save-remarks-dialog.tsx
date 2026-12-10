@@ -10,10 +10,10 @@ import { useArchitects } from "@/lib/store/architects-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { fullName } from "@shared/mock/architects";
+import { fullName } from "@shared/models/architect";
 import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
 import { quoteChanges } from "@/lib/quote-changes";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 export function QuoteSaveRemarksDialog({
   before,

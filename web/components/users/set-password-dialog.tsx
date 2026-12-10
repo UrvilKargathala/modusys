@@ -16,7 +16,7 @@ import { PasswordFields } from "@/components/users/password-fields";
 import { withPasswordFields } from "@/lib/password-schema";
 import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
-import type { OrgUser } from "@shared/mock/users";
+import type { OrgUser } from "@shared/models/user";
 
 const setPasswordSchema = withPasswordFields({ requirePasswordChange: z.boolean() });
 type SetPasswordValues = z.infer<typeof setPasswordSchema>;

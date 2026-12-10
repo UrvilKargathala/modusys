@@ -7,7 +7,7 @@ import { customerMessagesStore, type CustomerMessage } from "@/lib/store/custome
 import { customerMediaStore } from "@/lib/store/customer-media-store";
 import { chatPresenceStore } from "@/lib/store/chat-presence-store";
 import { useOrgUsers } from "@/lib/store/users-store";
-import type { OrgUser } from "@shared/mock/users";
+import type { OrgUser } from "@shared/models/user";
 import { CURRENT_USER_ID } from "@/lib/session";
 import { cn } from "@/lib/utils";
 

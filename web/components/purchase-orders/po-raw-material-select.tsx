@@ -2,7 +2,7 @@
 
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
-import type { MaterialCategoryKey } from "@shared/mock/material-spec";
+import type { MaterialCategoryKey } from "@shared/models/material";
 
 export function PoRawMaterialSelect({ value, onChange, compact = false, category = "raw-material-type" }: { value: string; onChange: (name: string) => void; compact?: boolean; category?: MaterialCategoryKey }) {
   const items = useMaterialItems(category);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockPanelCalcSpecs, type PanelCalcSpec, type PanelFormula } from "@shared/mock/panel-calc-spec";
+import { mockPanelCalcSpecs } from "@shared/seed/panel-calc";
+import type { PanelCalcSpec, PanelFormula } from "@shared/models/panel-calc";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
 let specs: PanelCalcSpec[] = mockPanelCalcSpecs;

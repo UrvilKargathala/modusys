@@ -9,8 +9,8 @@ import { ArchitectFormDialog } from "@/components/architects/architect-form-dial
 import { DeleteArchitectDialog } from "@/components/architects/delete-architect-dialog";
 import { useOpenArchitectId, architectPanelStore } from "@/lib/store/architect-panel-store";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
-import { getArchitectLinkedQuotes } from "@shared/mock/customer-detail";
-import { fullName, partnerFullName } from "@shared/mock/architects";
+import { getArchitectLinkedQuotes } from "@shared/seed/customer-detail";
+import { fullName, partnerFullName } from "@shared/models/architect";
 import { getCurrentUser } from "@/lib/session";
 import { toastStore } from "@/lib/store/toast-store";
 

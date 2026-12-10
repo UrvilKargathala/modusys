@@ -10,8 +10,8 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { getArchitectLinkedQuotes } from "@shared/mock/customer-detail";
-import { fullName, type Architect } from "@shared/mock/architects";
+import { getArchitectLinkedQuotes } from "@shared/seed/customer-detail";
+import { fullName, type Architect } from "@shared/models/architect";
 
 export function DeleteArchitectDialog({
   open,

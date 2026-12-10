@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "crypto";
 import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, MessageReaction, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
 import { asPoStatus, type VendorContact, type PoGroup, type GstMode, type PoMaterial } from "@shared/purchase-order";
-import type { ArchitectSiteEngineer } from "@shared/mock/architects";
+import type { ArchitectSiteEngineer } from "@shared/models/architect";
 
 export function serializeUser(u: User) {
   return {

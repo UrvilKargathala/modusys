@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { hardwareQtyHint, resolveHardwareForUnit, unitQtyFactor } from "@/lib/quote-pricing";
-import type { UnitTypeHardware } from "@shared/mock/unit-type";
+import type { UnitTypeHardware } from "@shared/models/unit-type";
 
 const unit = { width: 900, depth: 600, height: 750, qty: 1 };
 const hw = (qtyFormula: string, extra: Partial<UnitTypeHardware> = {}): UnitTypeHardware => ({ id: "h", categoryId: "", hardwareItemId: "hi-1", qtyFormula, ...extra });

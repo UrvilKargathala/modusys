@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockUsers, type OrgUser } from "@shared/mock/users";
+import { mockUsers } from "@shared/seed/users";
+import type { OrgUser } from "@shared/models/user";
 import type { RoleKey } from "@shared/constants/roles";
 
 let users: OrgUser[] = mockUsers;

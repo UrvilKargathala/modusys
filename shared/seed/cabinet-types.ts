@@ -1,4 +1,6 @@
-import { mockMaterialItems, type MaterialCategoryKey } from "./material-spec";
+import type { CabinetComponent, CabinetType } from "../models/cabinet-type";
+import type { MaterialCategoryKey } from "../models/material";
+import { mockMaterialItems } from "./materials";
 
 function findMaterialId(category: MaterialCategoryKey, name: string): string {
   const found = mockMaterialItems.find((m) => m.category === category && m.name === name);
@@ -6,38 +8,15 @@ function findMaterialId(category: MaterialCategoryKey, name: string): string {
   return found.id;
 }
 
-export type CabinetComponent = {
-  id: string;
-  componentTypeId: string;
-  widthFormula: string;
-  heightFormula: string;
-  thicknessId: string;
-  rawMaterialTypeId: string;
-  internalColourId: string;
-  externalColourId: string;
-  qty: number;
-  remarks?: string;
-};
-
-export type CabinetType = {
-  id: string;
-  name: string;
-  shortCode: string;
-  active: boolean;
-  brandId: string;
-  description: string;
-  components: CabinetComponent[];
-  deleted?: boolean;
-  createdAt: string;
-};
-
 let componentSeedId = 0;
+
 function component(input: Omit<CabinetComponent, "id">): CabinetComponent {
   componentSeedId += 1;
   return { ...input, id: `cc-${componentSeedId}` };
 }
 
 let cabinetSeedId = 0;
+
 function cabinetType(input: Omit<CabinetType, "id" | "createdAt">): CabinetType {
   cabinetSeedId += 1;
   return { ...input, id: `ct-${cabinetSeedId}`, createdAt: new Date(Date.now() - cabinetSeedId * 86_400_000).toISOString() };

@@ -17,7 +17,7 @@ import { useFurniturePriceItems, pricingListStore } from "@/lib/store/pricing-li
 import { cn } from "@/lib/utils";
 import { useSentPo } from "@/components/shared/sent-lines-context";
 import { SortLabel, type LineSort } from "@/components/templates/line-sort";
-import type { FurnitureLineItem } from "@shared/mock/unit-type";
+import type { FurnitureLineItem } from "@shared/models/unit-type";
 
 export const FollowPriceListContext = createContext(false);
 

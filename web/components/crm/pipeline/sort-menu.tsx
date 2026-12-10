@@ -7,7 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/shared/glass-dropdown";
-import { customerSortOptions, type CustomerSortOption } from "@shared/mock/pipeline";
+import { customerSortOptions, type CustomerSortOption } from "@shared/pipeline-sort";
 import { cn } from "@/lib/utils";
 
 export function SortMenu({

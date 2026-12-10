@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockArchitects, type Architect } from "@shared/mock/architects";
+import { mockArchitects } from "@shared/seed/architects";
+import type { Architect } from "@shared/models/architect";
 
 let architects: Architect[] = mockArchitects;
 let visible: Architect[] = mockArchitects.filter((a) => !a.deleted);

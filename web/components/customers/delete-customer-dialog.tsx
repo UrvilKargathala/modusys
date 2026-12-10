@@ -11,8 +11,8 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { getCustomerQuotes } from "@shared/mock/customer-detail";
-import type { Customer } from "@shared/mock/pipeline";
+import { getCustomerQuotes } from "@shared/seed/customer-detail";
+import type { Customer } from "@shared/models/customer";
 
 const ACTIVE_STAGES = new Set(["production", "material-requirement-slip", "ready-to-dispatch", "installation"]);
 

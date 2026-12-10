@@ -5,7 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import { roles, type RoleKey } from "@shared/constants/roles";
 import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
-import type { OrgUser } from "@shared/mock/users";
+import type { OrgUser } from "@shared/models/user";
 import { cn } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/session";
 

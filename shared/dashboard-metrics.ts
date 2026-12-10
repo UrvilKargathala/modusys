@@ -1,7 +1,7 @@
 import type { StatusKey } from "./status";
-import type { DateRange, TrendGranularity } from "./types";
-import type { Quote } from "./mock/quote";
-import type { FurniturePriceItem, HardwarePriceItem } from "./mock/pricing-list";
+import type { DateRange, TrendGranularity } from "./models/date-range";
+import type { Quote } from "./models/quote";
+import type { FurniturePriceItem, HardwarePriceItem } from "./models/pricing";
 import { quoteRawTotal, quoteWaterfall } from "./quote-pricing";
 import { supersededSubQuoteIds } from "./quote-number";
 

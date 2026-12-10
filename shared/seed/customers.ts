@@ -1,33 +1,5 @@
-import { pipelineStages, type PipelineStageKey } from "../constants/pipelineStages";
-
-export type Customer = {
-  id: string;
-  name: string;
-  prefix: string;
-  firstName: string;
-  lastName: string;
-  srNo: number;
-  customerCode: string;
-  birthdayYear: string;
-  mobile?: string;
-  email?: string;
-  gst?: string;
-  city?: string;
-  state?: string;
-  postcode?: string;
-  birthdayMonth?: string;
-  birthdayDay?: string;
-  architectId?: string;
-  siteManagerId?: string;
-  address: string;
-  companyName?: string;
-  stage: PipelineStageKey;
-  completedStages?: string[];
-  finalOfferLakh: number | null;
-  assignee: string;
-  lastActivity: string;
-  daysInStage: number;
-};
+import { type PipelineStageKey, pipelineStages } from "../constants/pipelineStages";
+import type { Customer } from "../models/customer";
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -41,6 +13,7 @@ function mulberry32(seed: number) {
 }
 
 const rand = mulberry32(42);
+
 const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)];
 
 const surnames = [
@@ -48,14 +21,17 @@ const surnames = [
   "Gupta", "Malhotra", "Chatterjee", "Bose", "Desai", "Shah", "Patel",
   "Agarwal", "Singh", "Joshi", "Mehta", "Pillai",
 ];
+
 const clientSuffix = ["Residence", "Interiors", "Apartment", "Villa", "Home"];
+
 const cities = [
   "Bandra West, Mumbai", "Koramangala, Bengaluru", "Jubilee Hills, Hyderabad",
   "Anna Nagar, Chennai", "Salt Lake, Kolkata", "Baner, Pune",
   "Vasant Kunj, Delhi", "Satellite, Ahmedabad", "Indiranagar, Bengaluru",
   "Powai, Mumbai",
 ];
-export const assignees = ["Priya Nair", "Rahul Verma", "Ananya Iyer", "Vikram Singh", "Karan Mehta"];
+
+const assignees = ["Priya Nair", "Rahul Verma", "Ananya Iyer", "Vikram Singh", "Karan Mehta"];
 
 const stageCounts: Record<PipelineStageKey, number> = {
   "website-inquiry": 0,
@@ -116,25 +92,3 @@ function generateCustomers(): Customer[] {
 }
 
 export const mockCustomers: Customer[] = generateCustomers();
-
-export function getPipelineCustomers(): Customer[] {
-  return mockCustomers;
-}
-
-export { customerSortOptions, sortCustomers, type CustomerSortOption } from "../pipeline-sort";
-
-export async function updateCustomerStage(
-  customerId: string,
-  nextStage: PipelineStageKey
-): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 400));
-
-  const customer = mockCustomers.find((c) => c.id === customerId);
-  if (!customer) throw new Error("Customer not found");
-
-  if (rand() < 0.1) {
-    throw new Error("Failed to move customer — please try again.");
-  }
-
-  customer.stage = nextStage;
-}

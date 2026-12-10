@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
-import { fullName } from "@shared/mock/architects";
+import { fullName } from "@shared/models/architect";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",

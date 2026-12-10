@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { QuotePdfSheet } from "@/components/templates/quote-template/quote-pdf-sheet";
 import { toastStore } from "@/lib/store/toast-store";
-import type { QuoteTemplateSettings } from "@shared/mock/quote-template";
+import type { QuoteTemplateSettings } from "@shared/models/quote-template";
 
 export function PreviewModal({
   open,

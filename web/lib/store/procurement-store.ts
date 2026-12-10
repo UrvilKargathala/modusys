@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 export type ProcurementQuote = { id: string; quoteId: string; data: Quote; createdAt: string; updatedAt: string; number?: string };
 

@@ -13,10 +13,10 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useQuoteTemplateSettings } from "@/lib/store/quote-template-store";
 import { applyPdfColours } from "@/lib/palette";
 import { quoteRawTotal, quoteWaterfall, unitTotal, evaluateFormula, carcassUnitFor } from "@/lib/quote-pricing";
-import { fullName } from "@shared/mock/architects";
-import type { MaterialItem } from "@shared/mock/material-spec";
-import type { FurnitureLineItem, UnitTypeHardware } from "@shared/mock/unit-type";
-import type { QuoteUnit } from "@shared/mock/quote";
+import { fullName } from "@shared/models/architect";
+import type { MaterialItem } from "@shared/models/material";
+import type { FurnitureLineItem, UnitTypeHardware } from "@shared/models/unit-type";
+import type { QuoteUnit } from "@shared/models/quote";
 import { AuthGuard } from "@/components/layout/auth-guard";
 
 function formatInr(value: number) {

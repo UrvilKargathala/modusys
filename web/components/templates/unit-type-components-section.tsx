@@ -13,7 +13,7 @@ import { BulkActionConfirmDialog } from "@/components/templates/bulk-action-conf
 import { CabinetTypeFormDialog } from "@/components/templates/cabinet-type-form-dialog";
 import { useCabinetTypes, cabinetTypeStore } from "@/lib/store/cabinet-type-store";
 import { cn } from "@/lib/utils";
-import type { FurnitureLineItem, UnitTypeCabinetTypeLink } from "@shared/mock/unit-type";
+import type { FurnitureLineItem, UnitTypeCabinetTypeLink } from "@shared/models/unit-type";
 
 let seq = 0;
 function blankLineItem(sourceLinkId?: string): FurnitureLineItem {

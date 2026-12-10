@@ -7,7 +7,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { parseCsv, downloadCsv } from "@/lib/csv";
 import { architectsStore, type NewArchitectInput } from "@/lib/store/architects-store";
 import { CURRENT_USER_ID } from "@/lib/session";
-import { fullName, partnerFullName, type Architect, type ArchitectPartner, type ArchitectSiteEngineer } from "@shared/mock/architects";
+import { fullName, partnerFullName, type Architect, type ArchitectPartner, type ArchitectSiteEngineer } from "@shared/models/architect";
 
 function parsePersonName(text: string): ArchitectPartner & ArchitectSiteEngineer {
   const parts = text.trim().split(/\s+/);
