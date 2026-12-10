@@ -108,12 +108,12 @@ function upcomingBirthdays(
 }
 
 export async function dashboardSummary(range: DateRange = defaultDashboardRange(), granularity: TrendGranularity = "month") {
-  const [quotes, pricing, customers, tasks, users, architects] = await Promise.all([
+  const [quotes, pricing, customers, tasks, users, architects, leads] = await Promise.all([
     loadQuotes(),
     loadPricing(),
     prisma.customer.findMany({
       where: { deletedAt: null },
-      select: { id: true, name: true, stage: true, finalOfferLakh: true, lastActivity: true, mobile: true, birthdayMonth: true, birthdayDay: true },
+      select: { id: true, name: true, stage: true, finalOfferLakh: true, lastActivity: true, createdAt: true, mobile: true, birthdayMonth: true, birthdayDay: true },
     }),
     prisma.task.findMany({ select: { status: true, dueDate: true } }),
     prisma.user.findMany({ select: { id: true, name: true } }),
@@ -121,10 +121,18 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
       where: { deletedAt: null },
       select: { id: true, prefix: true, firstName: true, lastName: true, mobile: true, birthdayMonth: true, birthdayDay: true },
     }),
+    prisma.lead.findMany({ where: { deletedAt: null }, select: { receivedAt: true, customerId: true } }),
   ]);
   const { furniture, hardware } = pricing;
   const kpis = getDashboardKpis(quotes, furniture, hardware, range);
-  const conv = getConversionKpis(quotes, customers, tasks.map((t) => ({ completed: t.status === "completed", dueDate: t.dueDate })), furniture, hardware, range);
+  const conv = getConversionKpis(
+    quotes,
+    leads.map((l) => ({ receivedAt: l.receivedAt.toISOString(), customerId: l.customerId })),
+    tasks.map((t) => ({ completed: t.status === "completed", dueDate: t.dueDate })),
+    furniture,
+    hardware,
+    range
+  );
   const today = todayIst();
   const heroToday = getDashboardKpis(quotes, furniture, hardware, { from: today, to: today });
   const heroMonth = getDashboardKpis(quotes, furniture, hardware, { from: `${today.slice(0, 7)}-01`, to: today });
@@ -154,7 +162,7 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
     pipelineByStage: byStage,
     customerCount: customers.length,
     topCustomers: getTopCustomersByRevenue(quotes, customers, furniture, hardware, range, 7),
-    customerAcquisition: getCustomerAcquisition(customers.map((c) => ({ lastActivity: c.lastActivity.toISOString() })), range),
+    customerAcquisition: getCustomerAcquisition(customers.map((c) => ({ createdAt: c.createdAt.toISOString() })), range),
     teamPerformance: getTeamPerformance(quotes, users, furniture, hardware, range),
     staleQuotes: stale,
     recentQuotes: recent.map((q) => summarise(q, pricing, names)),

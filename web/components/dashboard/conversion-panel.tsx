@@ -5,7 +5,17 @@ import { Gauge } from "@/components/charts/gauge";
 
 const WON: StatusKey[] = ["approved", "in-procurement", "in-production", "manufacturing", "dispatched", "installation", "completed"];
 
-export function ConversionPanel({ ratePct, distribution }: { ratePct: number; distribution: { status: StatusKey; count: number }[] }) {
+export function ConversionPanel({
+  ratePct,
+  leads,
+  converted,
+  distribution,
+}: {
+  ratePct: number;
+  leads: number;
+  converted: number;
+  distribution: { status: StatusKey; count: number }[];
+}) {
   const won = distribution.filter((d) => WON.includes(d.status)).reduce((s, d) => s + d.count, 0);
   const open = distribution.find((d) => d.status === "draft")?.count ?? 0;
   const wonPct = won + open ? (won / (won + open)) * 100 : 0;
@@ -14,10 +24,19 @@ export function ConversionPanel({ ratePct, distribution }: { ratePct: number; di
       <div className="flex flex-col gap-6 py-1">
         <div className="flex flex-col gap-2">
           <Gauge pct={ratePct} label={`${ratePct.toFixed(1)}%`} sub="leads converted" />
-          <p className="text-center text-sm font-body text-grey-500">Leads converted to customers in this period.</p>
+          <p className="text-center text-sm font-body text-grey-500">
+            {leads > 0 ? (
+              <>
+                <span className="font-number">{converted}</span> of <span className="font-number">{leads}</span> leads received in this period became customers.
+              </>
+            ) : (
+              "No leads received in this period."
+            )}
+          </p>
         </div>
 
         <div className="flex flex-col gap-2">
+          <p className="text-xs font-body font-medium text-grey-500">Quotes in this period</p>
           <div className="relative flex h-10 gap-1.5">
             <span className="h-full rounded-lg bg-gradient-to-r from-warning-200 to-success-400" style={{ width: `${wonPct}%` }} />
             <span

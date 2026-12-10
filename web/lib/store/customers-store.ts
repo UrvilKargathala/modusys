@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { mockCustomers } from "@shared/seed/customers";
 import type { Customer } from "@shared/models/customer";
 
-let all: Customer[] = mockCustomers;
+const EMPTY_CUSTOMERS: Customer[] = [];
+let all: Customer[] = EMPTY_CUSTOMERS;
 let hydrated = false;
 let hydratedOnce = false;
 const listeners = new Set<() => void>();
@@ -75,7 +75,7 @@ export const customersStore = {
     return all;
   },
   getServerSnapshot() {
-    return mockCustomers;
+    return EMPTY_CUSTOMERS;
   },
   async createCustomer(input: NewCustomerInput): Promise<Customer> {
     ensureHydrated();

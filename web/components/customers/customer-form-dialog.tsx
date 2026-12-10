@@ -23,7 +23,6 @@ import { Input } from "@/components/ui/input";
 import { months } from "@shared/constants/months";
 import { mockUsers } from "@shared/seed/users";
 import type { Customer } from "@shared/models/customer";
-import type { CustomerProfile } from "@shared/seed/customer-detail";
 import type { ProfileOverride } from "@/lib/store/customer-profile-overrides-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
@@ -102,14 +101,12 @@ export function CustomerFormDialog({
   open,
   onOpenChange,
   customer,
-  profile,
   override,
   onSubmit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   customer?: Customer;
-  profile?: CustomerProfile;
   override?: ProfileOverride;
   onSubmit: (values: CustomerFormOutput) => void;
 }) {

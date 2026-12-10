@@ -2,14 +2,14 @@
 
 import { createProcurementCopy } from "@/lib/purchase-order-auto";
 import { useSyncExternalStore } from "react";
-import { mockQuotes } from "@shared/seed/quotes";
 import type { Quote } from "@shared/models/quote";
 import { fetchJson } from "@/lib/store/api-sync";
 import { toastStore } from "@/lib/store/toast-store";
 
 type ReservedQuote = { id: string; quoteNumber: string; customerId: string | null; createdAt: string; date: string };
 
-let quotes: Quote[] = mockQuotes;
+const EMPTY_QUOTES: Quote[] = [];
+let quotes: Quote[] = EMPTY_QUOTES;
 let reserved: ReservedQuote[] = [];
 let hydrated = false;
 let loading: Promise<unknown> = Promise.resolve();
@@ -24,7 +24,7 @@ function ensureHydrated() {
   hydrated = true;
   loading = Promise.all([
     fetchJson<Quote[]>("/api/quotes").then((data) => {
-      if (data && data.length > 0) {
+      if (data) {
         quotes = data;
         emit();
       }
@@ -100,7 +100,7 @@ export const quotesStore = {
     return quotes;
   },
   getServerSnapshot() {
-    return mockQuotes;
+    return EMPTY_QUOTES;
   },
   nextQuoteNumber() {
     ensureHydrated();

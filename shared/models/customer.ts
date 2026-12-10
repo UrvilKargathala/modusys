@@ -26,5 +26,6 @@ export type Customer = {
   finalOfferLakh: number | null;
   assignee: string;
   lastActivity: string;
+  createdAt?: string;
   daysInStage: number;
 };

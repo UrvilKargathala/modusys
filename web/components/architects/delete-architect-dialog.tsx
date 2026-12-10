@@ -10,7 +10,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { getArchitectLinkedQuotes } from "@shared/seed/customer-detail";
+import { useLinkedQuotes } from "@/lib/linked-quotes";
 import { fullName, type Architect } from "@shared/models/architect";
 
 export function DeleteArchitectDialog({
@@ -24,8 +24,8 @@ export function DeleteArchitectDialog({
   architect: Architect | null;
   onConfirm: () => void;
 }) {
+  const quotes = useLinkedQuotes({ architectId: architect?.id });
   if (!architect) return null;
-  const quotes = getArchitectLinkedQuotes(architect);
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

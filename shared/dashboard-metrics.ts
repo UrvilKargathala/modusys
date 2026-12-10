@@ -9,6 +9,7 @@ export type { DateRange, TrendGranularity };
 
 export type DashboardKpis = {
   totalRevenue: number;
+  quotedValue: number;
   totalRevenueDeltaPct: number;
   totalQuotes: number;
   activeQuotes: number;
@@ -36,9 +37,16 @@ function quoteRevenue(q: Quote, furnitureItems: FurniturePriceItem[], hardwareIt
   ).finalOffer;
 }
 
-function revenueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[], hardwareItems: HardwarePriceItem[]) {
+export const REVENUE_STATUS: StatusKey = "completed";
+
+function quotedValueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[], hardwareItems: HardwarePriceItem[]) {
   const superseded = supersededSubQuoteIds(quotes);
   return (q: Quote) => (superseded.has(q.id) ? 0 : quoteRevenue(q, furnitureItems, hardwareItems));
+}
+
+function revenueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[], hardwareItems: HardwarePriceItem[]) {
+  const quoted = quotedValueCounter(quotes, furnitureItems, hardwareItems);
+  return (q: Quote) => (q.status === REVENUE_STATUS ? quoted(q) : 0);
 }
 
 export function getDashboardKpis(
@@ -48,8 +56,10 @@ export function getDashboardKpis(
   range: DateRange
 ): DashboardKpis {
   const rev = revenueCounter(quotes, furnitureItems, hardwareItems);
+  const quoted = quotedValueCounter(quotes, furnitureItems, hardwareItems);
   const filtered = quotes.filter((q) => inRange(q.date, range));
   const totalRevenue = filtered.reduce((sum, q) => sum + rev(q), 0);
+  const quotedValue = filtered.reduce((sum, q) => sum + quoted(q), 0);
   const activeQuotes = filtered.filter((q) => ACTIVE_STATUSES.includes(q.status as StatusKey)).length;
   const completedQuotes = filtered.filter((q) => q.status === "completed").length;
 
@@ -67,6 +77,7 @@ export function getDashboardKpis(
 
   return {
     totalRevenue,
+    quotedValue,
     totalRevenueDeltaPct,
     totalQuotes: filtered.length,
     activeQuotes,
@@ -84,6 +95,8 @@ export function getStatusDistribution(quotes: Quote[], range: DateRange): Status
 
 export type ConversionKpis = {
   conversionRatePct: number;
+  leadsInPeriod: number;
+  convertedLeads: number;
   avgDealSize: number;
   approvalRatePct: number;
   overdueTaskCount: number;
@@ -91,18 +104,18 @@ export type ConversionKpis = {
 
 export function getConversionKpis(
   quotes: Quote[],
-  customers: { stage: string; finalOfferLakh: number | null }[],
+  leads: { receivedAt: string; customerId: string | null }[],
   tasks: { completed: boolean; dueDate: string }[],
   furnitureItems: FurniturePriceItem[],
   hardwareItems: HardwarePriceItem[],
   range: DateRange
 ): ConversionKpis {
-  const totalCustomers = customers.length || 1;
-  const completedCustomers = customers.filter((c) => c.stage === "site-completed").length;
-  const conversionRatePct = (completedCustomers / totalCustomers) * 100;
+  const periodLeads = leads.filter((l) => !!l.receivedAt && inRange(l.receivedAt.slice(0, 10), range));
+  const convertedLeads = periodLeads.filter((l) => !!l.customerId).length;
+  const conversionRatePct = periodLeads.length > 0 ? (convertedLeads / periodLeads.length) * 100 : 0;
 
   const superseded = supersededSubQuoteIds(quotes);
-  const completedQuotes = quotes.filter((q) => q.status === "completed" && inRange(q.date, range) && !superseded.has(q.id));
+  const completedQuotes = quotes.filter((q) => q.status === REVENUE_STATUS && inRange(q.date, range) && !superseded.has(q.id));
   const avgDealSize =
     completedQuotes.length > 0
       ? completedQuotes.reduce((sum, q) => sum + quoteRevenue(q, furnitureItems, hardwareItems), 0) / completedQuotes.length
@@ -115,7 +128,7 @@ export function getConversionKpis(
   const today = new Date().toISOString().slice(0, 10);
   const overdueTaskCount = tasks.filter((t) => !t.completed && !!t.dueDate && t.dueDate < today).length;
 
-  return { conversionRatePct, avgDealSize, approvalRatePct, overdueTaskCount };
+  return { conversionRatePct, leadsInPeriod: periodLeads.length, convertedLeads, avgDealSize, approvalRatePct, overdueTaskCount };
 }
 
 export type TopCustomerDatum = { name: string; revenue: number };
@@ -136,7 +149,8 @@ export function getTopCustomersByRevenue(
   }
   const nameMap = new Map(customers.map((c) => [c.id, c.name]));
   return [...byCustomer.entries()]
-    .map(([id, revenue]) => ({ name: nameMap.get(id) ?? id, revenue }))
+    .filter(([, revenue]) => revenue > 0)
+    .map(([id, revenue]) => ({ name: nameMap.get(id) ?? "Unknown customer", revenue }))
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, limit);
 }
@@ -154,24 +168,25 @@ export function getTeamPerformance(
   const filtered = quotes.filter((q) => inRange(q.date, range));
   const nameMap = new Map(users.map((u) => [u.id, u.name]));
   const UNASSIGNED = "unassigned";
+  const UNKNOWN = "unknown";
   const byUser = new Map<string, { quotes: number; revenue: number }>();
   for (const q of filtered) {
     const rawId = q.salesExecutiveId || ((q as Record<string, unknown>).createdById as string) || "";
-    const key = nameMap.has(rawId) ? rawId : UNASSIGNED;
+    const key = !rawId ? UNASSIGNED : nameMap.has(rawId) ? rawId : UNKNOWN;
     const existing = byUser.get(key) ?? { quotes: 0, revenue: 0 };
     existing.quotes += 1;
     existing.revenue += rev(q);
     byUser.set(key, existing);
   }
   return [...byUser.entries()]
-    .map(([id, data]) => ({ name: id === UNASSIGNED ? "Unassigned" : nameMap.get(id)!, ...data }))
+    .map(([id, data]) => ({ name: id === UNASSIGNED ? "Unassigned" : id === UNKNOWN ? "Not a current user" : nameMap.get(id)!, ...data }))
     .sort((a, b) => b.revenue - a.revenue);
 }
 
 export type CustomerAcquisitionDatum = { label: string; count: number };
 
 export function getCustomerAcquisition(
-  customers: { lastActivity: string }[],
+  customers: { createdAt?: string }[],
   range: DateRange
 ): CustomerAcquisitionDatum[] {
   const from = new Date(range.from);
@@ -179,8 +194,9 @@ export function getCustomerAcquisition(
   const buckets = new Map<string, number>();
 
   for (const c of customers) {
-    if (c.lastActivity >= range.from && c.lastActivity <= range.to) {
-      const d = new Date(c.lastActivity);
+    const created = c.createdAt?.slice(0, 10);
+    if (created && created >= range.from && created <= range.to) {
+      const d = new Date(c.createdAt!);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       buckets.set(key, (buckets.get(key) ?? 0) + 1);
     }
@@ -235,7 +251,7 @@ export function getQuoteTrends(
   range: DateRange,
   granularity: TrendGranularity
 ): TrendDatum[] {
-  const rev = revenueCounter(quotes, furnitureItems, hardwareItems);
+  const rev = quotedValueCounter(quotes, furnitureItems, hardwareItems);
   const from = new Date(range.from);
   const to = new Date(range.to);
   const filtered = quotes.filter((q) => inRange(q.date, range));
