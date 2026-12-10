@@ -37,7 +37,7 @@ function quoteRevenue(q: Quote, furnitureItems: FurniturePriceItem[], hardwareIt
   ).finalOffer;
 }
 
-export const REVENUE_STATUS: StatusKey = "completed";
+export const REVENUE_STATUSES: StatusKey[] = ["in-procurement", "in-production", "manufacturing", "dispatched", "installation", "completed"];
 
 function quotedValueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[], hardwareItems: HardwarePriceItem[]) {
   const superseded = supersededSubQuoteIds(quotes);
@@ -46,7 +46,7 @@ function quotedValueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[
 
 function revenueCounter(quotes: Quote[], furnitureItems: FurniturePriceItem[], hardwareItems: HardwarePriceItem[]) {
   const quoted = quotedValueCounter(quotes, furnitureItems, hardwareItems);
-  return (q: Quote) => (q.status === REVENUE_STATUS ? quoted(q) : 0);
+  return (q: Quote) => (REVENUE_STATUSES.includes(q.status) ? quoted(q) : 0);
 }
 
 export function getDashboardKpis(
@@ -115,10 +115,10 @@ export function getConversionKpis(
   const conversionRatePct = periodLeads.length > 0 ? (convertedLeads / periodLeads.length) * 100 : 0;
 
   const superseded = supersededSubQuoteIds(quotes);
-  const completedQuotes = quotes.filter((q) => q.status === REVENUE_STATUS && inRange(q.date, range) && !superseded.has(q.id));
+  const revenueQuotes = quotes.filter((q) => REVENUE_STATUSES.includes(q.status) && inRange(q.date, range) && !superseded.has(q.id));
   const avgDealSize =
-    completedQuotes.length > 0
-      ? completedQuotes.reduce((sum, q) => sum + quoteRevenue(q, furnitureItems, hardwareItems), 0) / completedQuotes.length
+    revenueQuotes.length > 0
+      ? revenueQuotes.reduce((sum, q) => sum + quoteRevenue(q, furnitureItems, hardwareItems), 0) / revenueQuotes.length
       : 0;
 
   const filtered = quotes.filter((q) => inRange(q.date, range));
