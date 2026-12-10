@@ -12,7 +12,7 @@ import { MaterialSpecificationSection } from "@/components/quotes/create/materia
 import { UnitsSection } from "@/components/quotes/create/units-section";
 import { QuoteSummarySection } from "@/components/quotes/create/quote-summary-section";
 import { RemarkAndFinishesSection } from "@/components/quotes/create/remark-and-finishes-section";
-import { blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/mock/quote";
+import { blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/models/quote";
 import { applyShutterFinishToUnits } from "@/lib/quote-pricing";
 import { procurementStore, useProcurementQuotes } from "@/lib/store/procurement-store";
 import { toastStore } from "@/lib/store/toast-store";

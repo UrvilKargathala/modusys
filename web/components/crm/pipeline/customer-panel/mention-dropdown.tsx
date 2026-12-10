@@ -1,4 +1,4 @@
-import type { OrgUser } from "@shared/mock/users";
+import type { OrgUser } from "@shared/models/user";
 
 export function MentionDropdown({
   users,

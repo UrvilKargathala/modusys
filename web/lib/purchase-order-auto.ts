@@ -1,4 +1,4 @@
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 import { toastStore } from "@/lib/store/toast-store";
 import { procurementStore } from "@/lib/store/procurement-store";
 

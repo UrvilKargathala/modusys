@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { fetchJson } from "@/lib/store/api-sync";
-import type { FurnitureLineItem } from "@shared/mock/unit-type";
+import type { FurnitureLineItem } from "@shared/models/unit-type";
 
 export type PanelCalcTicket = { id: string; no: number; rows: FurnitureLineItem[]; createdBy: string; createdAt: string };
 

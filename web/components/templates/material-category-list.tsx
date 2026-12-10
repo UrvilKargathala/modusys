@@ -1,5 +1,5 @@
 "use client";
-import { statusColourStyle } from "@shared/mock/material-spec";
+import { statusColourStyle } from "@shared/models/material";
 import { Nums } from "@/components/shared/nums";
 
 import { useEffect, useMemo, useState } from "react";
@@ -13,7 +13,7 @@ import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-s
 import { useMaterialDependencies } from "@/lib/hooks/use-material-dependencies";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/session";
-import { DEFAULT_PO_STATUSES, materialCategories, parseFinishRule, type MaterialCategory, type MaterialItem } from "@shared/mock/material-spec";
+import { DEFAULT_PO_STATUSES, materialCategories, parseFinishRule, type MaterialCategory, type MaterialItem } from "@shared/models/material";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
 export function MaterialCategoryList({ category }: { category: MaterialCategory }) {

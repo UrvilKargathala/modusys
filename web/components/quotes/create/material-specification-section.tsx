@@ -9,8 +9,8 @@ import { SpecTable, L, V, SectionRow } from "@/components/quotes/create/spec-tab
 import { VariantIdSelect } from "@/components/quotes/create/variant-id-select";
 import { useFinishColours } from "@/components/templates/finish-colours";
 import { useFurniturePriceItems } from "@/lib/store/pricing-list-store";
-import type { FurniturePriceItem } from "@shared/mock/pricing-list";
-import type { Quote } from "@shared/mock/quote";
+import type { FurniturePriceItem } from "@shared/models/pricing";
+import type { Quote } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {

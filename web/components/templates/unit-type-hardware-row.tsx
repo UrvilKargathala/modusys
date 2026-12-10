@@ -14,11 +14,11 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
-import { rateAfterDiscount } from "@shared/mock/pricing-list";
+import { rateAfterDiscount } from "@shared/models/pricing";
 import { cn } from "@/lib/utils";
 import { useSentPo } from "@/components/shared/sent-lines-context";
 import { SortLabel, type LineSort } from "@/components/templates/line-sort";
-import type { UnitTypeHardware } from "@shared/mock/unit-type";
+import type { UnitTypeHardware } from "@shared/models/unit-type";
 
 export const HARDWARE_TABLE_COLUMNS = "20px 104px minmax(100px,0.9fr) minmax(90px,0.8fr) minmax(140px,1.6fr) minmax(90px,0.8fr) 56px 44px 76px 84px 76px";
 export const hardwareTableColumns = (withNo = false, withTick = false) => withNo ? HARDWARE_TABLE_COLUMNS.replace("20px", "44px") : withTick ? HARDWARE_TABLE_COLUMNS.replace("20px", "36px") : HARDWARE_TABLE_COLUMNS;

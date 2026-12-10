@@ -15,7 +15,7 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { CabinetType } from "@shared/mock/cabinet-type";
+import type { CabinetType } from "@shared/models/cabinet-type";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
 export function CabinetTypeTable() {

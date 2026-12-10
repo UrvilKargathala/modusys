@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { mockCustomers, type Customer } from "@shared/mock/pipeline";
+import { mockCustomers } from "@shared/seed/customers";
+import type { Customer } from "@shared/models/customer";
 
 let all: Customer[] = mockCustomers;
 let hydrated = false;

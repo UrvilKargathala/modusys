@@ -12,7 +12,7 @@ import { componentRows } from "@/components/purchase-orders/mfg-history-dialog";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
-import { fullName } from "@shared/mock/architects";
+import { fullName } from "@shared/models/architect";
 import { useProcurementQuotes } from "@/lib/store/procurement-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
@@ -24,7 +24,7 @@ import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
 import { statusConfig, statusRemarkOf, type StatusKey } from "@shared/status";
 import { formatInr } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 type Stage = { key: string; label: string; state: "done" | "current" | "todo"; date?: string };
 const dmy = (iso?: string) => (iso ? formatPoDate(iso.slice(0, 10)) : "");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 export function RemarkSection({
   quote,

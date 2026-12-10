@@ -15,7 +15,7 @@ import { useQuotes } from "@/lib/store/quotes-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { UnitType } from "@shared/mock/unit-type";
+import type { UnitType } from "@shared/models/unit-type";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
 export function UnitTypeTable() {

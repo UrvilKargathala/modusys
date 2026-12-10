@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { OrgUser } from "@shared/mock/users";
+import type { OrgUser } from "@shared/models/user";
 
 export let CURRENT_USER_ID = "";
 

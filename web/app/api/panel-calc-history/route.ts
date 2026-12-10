@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
 import { readBulkRows, replaceCollection, toDate } from "@backend/server/bulk";
 import { requireUser } from "@backend/server/require-user";
-import type { PanelCalcHistoryPanel } from "@shared/mock/panel-calc-history";
+import type { PanelCalcHistoryPanel } from "@shared/models/panel-calc";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

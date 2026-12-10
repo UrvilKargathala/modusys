@@ -11,7 +11,7 @@ import { purchaseFurnitureStore, type NewPurchaseFurnitureInput } from "@/lib/st
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useVendors } from "@/lib/store/vendors-store";
 import { normalizeVariantId, sanitizeVariantIdInput, suggestVariantId, makeUniqueVariantId, variantIdFormatError, VARIANT_ID_MAX } from "@shared/variant-id";
-import type { PurchaseFurniturePriceItem } from "@shared/mock/pricing-list";
+import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 
 const emptyValues = (): NewPurchaseFurnitureInput => ({ thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", vendorId: "" });
 

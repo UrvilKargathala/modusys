@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
-import type { OrgUser } from "@shared/mock/users";
+import type { OrgUser } from "@shared/models/user";
 
 const editUserSchema = z.object({
   name: z.string().min(1, "Name is required"),

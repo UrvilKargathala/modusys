@@ -20,7 +20,7 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { FurnitureLineItemRow, FurnitureTable } from "@/components/templates/furniture-line-item-row";
 import { EmptyState } from "@/components/shared/empty-state";
 import { cabinetTypeStore, type NewCabinetTypeInput } from "@/lib/store/cabinet-type-store";
-import type { CabinetType, CabinetComponent } from "@shared/mock/cabinet-type";
+import type { CabinetType, CabinetComponent } from "@shared/models/cabinet-type";
 
 function emptyValues(): NewCabinetTypeInput {
   return { name: "", shortCode: "", active: true, brandId: "", description: "", components: [] };

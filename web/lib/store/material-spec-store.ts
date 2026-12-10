@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockMaterialItems, type MaterialItem, type MaterialCategoryKey } from "@shared/mock/material-spec";
+import { mockMaterialItems } from "@shared/seed/materials";
+import type { MaterialItem, MaterialCategoryKey } from "@shared/models/material";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
 let items: MaterialItem[] = mockMaterialItems;

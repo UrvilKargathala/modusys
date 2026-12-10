@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useCustomers } from "@/lib/store/customers-store";
 import { profileOverridesStore } from "@/lib/store/customer-profile-overrides-store";
 import { remarkWithStatusNote, type StatusKey } from "@shared/status";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 
 function Field({

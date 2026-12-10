@@ -5,7 +5,7 @@ import { StatusMenu } from "@/components/shared/status-menu";
 import { useProformaStatusChange } from "@/components/purchase-orders/proforma-status-change";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
-import { statusColourStyle } from "@shared/mock/material-spec";
+import { statusColourStyle } from "@shared/models/material";
 import { asPoStatus, poStatusLabel, poStatusList, type PurchaseOrder } from "@shared/purchase-order";
 
 export function ProformaStatusCell({ po }: { po: PurchaseOrder }) {

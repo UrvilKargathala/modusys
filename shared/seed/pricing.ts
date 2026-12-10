@@ -1,4 +1,6 @@
-import { mockMaterialItems, type MaterialCategoryKey } from "./material-spec";
+import type { MaterialCategoryKey } from "../models/material";
+import type { FurniturePriceItem, HardwarePriceItem } from "../models/pricing";
+import { mockMaterialItems } from "./materials";
 import { suggestVariantId } from "../variant-id";
 
 function findMaterialId(category: MaterialCategoryKey, name: string): string {
@@ -7,22 +9,8 @@ function findMaterialId(category: MaterialCategoryKey, name: string): string {
   return found.id;
 }
 
-export type FurniturePriceItem = {
-  id: string;
-  thicknessId: string;
-  rawMaterialTypeId: string;
-  internalColourId: string;
-  externalColourId: string;
-  rate: number;
-  variantId: string;
-  description?: string;
-  deleted?: boolean;
-  createdAt: string;
-};
-
-export type PurchaseFurniturePriceItem = FurniturePriceItem & { vendorId?: string };
-
 let furnitureSeedId = 0;
+
 function furnitureItem(thickness: string, rawMaterialType: string, internalColour: string, externalColour: string, rate: number): FurniturePriceItem {
   furnitureSeedId += 1;
   return {
@@ -44,25 +32,8 @@ export const mockFurniturePriceItems: FurniturePriceItem[] = [
   furnitureItem("25mm", "Particle Board", "White", "Glossy White", 95),
 ];
 
-export type HardwarePriceItem = {
-  id: string;
-  articleNo: string;
-  categoryId: string;
-  brandId: string;
-  unitId: string;
-  levelTypeId?: string;
-  description: string;
-  mrp: number;
-  discountPct: number;
-  deleted?: boolean;
-  createdAt: string;
-};
-
-export function rateAfterDiscount(item: Pick<HardwarePriceItem, "mrp" | "discountPct">) {
-  return item.mrp * (1 - item.discountPct / 100);
-}
-
 let hardwareSeedId = 0;
+
 function hardwareItem(input: Omit<HardwarePriceItem, "id" | "createdAt">): HardwarePriceItem {
   hardwareSeedId += 1;
   return { ...input, id: `hpl-${hardwareSeedId}`, createdAt: new Date(Date.now() - hardwareSeedId * 86_400_000).toISOString() };

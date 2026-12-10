@@ -1,15 +1,15 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { makeDbAdapter } from "../server/db-adapter";
-import { mockCustomers } from "@shared/mock/pipeline";
-import { getCustomerProfile } from "@shared/mock/customer-detail";
-import { mockArchitects } from "@shared/mock/architects";
-import { mockUsers } from "@shared/mock/users";
-import { mockMaterialItems } from "@shared/mock/material-spec";
-import { mockFurniturePriceItems, mockHardwarePriceItems } from "@shared/mock/pricing-list";
-import { mockCabinetTypes } from "@shared/mock/cabinet-type";
-import { mockUnitTypes } from "@shared/mock/unit-type";
-import { mockQuoteTemplateSettings } from "@shared/mock/quote-template";
+import { mockCustomers } from "@shared/seed/customers";
+import { getCustomerProfile } from "@shared/seed/customer-detail";
+import { mockArchitects } from "@shared/seed/architects";
+import { mockUsers } from "@shared/seed/users";
+import { mockMaterialItems } from "@shared/seed/materials";
+import { mockFurniturePriceItems, mockHardwarePriceItems } from "@shared/seed/pricing";
+import { mockCabinetTypes } from "@shared/seed/cabinet-types";
+import { mockUnitTypes } from "@shared/seed/unit-types";
+import { mockQuoteTemplateSettings } from "@shared/seed/quote-template";
 
 const adapter = makeDbAdapter(process.env.DATABASE_URL!);
 const prisma = new PrismaClient({ adapter });

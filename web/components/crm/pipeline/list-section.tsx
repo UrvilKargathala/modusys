@@ -19,7 +19,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/shared/glass-dropdown";
-import { sortCustomers, type Customer, type CustomerSortOption } from "@shared/mock/pipeline";
+import { sortCustomers, type CustomerSortOption } from "@shared/pipeline-sort";
+import type { Customer } from "@shared/models/customer";
 import { stageColorTokens, type PipelineStage } from "@shared/constants/pipelineStages";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";

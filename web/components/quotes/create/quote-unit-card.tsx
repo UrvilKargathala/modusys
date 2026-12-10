@@ -25,8 +25,8 @@ import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { cabinetTotal, unitTotal, unitSqFt } from "@/lib/quote-pricing";
 import { autoPopulateCabinets, cloneHardware, cloneLineItem } from "@/lib/auto-populate";
-import type { QuoteUnit, QuoteCabinet } from "@shared/mock/quote";
-import type { UnitType } from "@shared/mock/unit-type";
+import type { QuoteUnit, QuoteCabinet } from "@shared/models/quote";
+import type { UnitType } from "@shared/models/unit-type";
 import { cn } from "@/lib/utils";
 
 export const UNIT_ROW_GRID = "grid grid-cols-[20px_28px_28px_112px_minmax(160px,1fr)_52px_52px_52px_44px_52px_84px_84px_150px] items-center gap-x-1.5";

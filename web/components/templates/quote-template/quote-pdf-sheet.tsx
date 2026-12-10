@@ -1,6 +1,6 @@
 "use client";
 
-import type { QuoteTemplateSettings } from "@shared/mock/quote-template";
+import type { QuoteTemplateSettings } from "@shared/models/quote-template";
 
 const SAMPLE_UNITS = [
   { name: "Base Unit — U1", cost: 42500 },

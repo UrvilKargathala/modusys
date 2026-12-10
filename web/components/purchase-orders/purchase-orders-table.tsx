@@ -32,7 +32,7 @@ import Link from "next/link";
 import { formatInr } from "@/lib/format";
 import { formatPoDate } from "@/components/purchase-orders/po-dates";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
-import { DEFAULT_PO_STATUSES, statusColourStyle } from "@shared/mock/material-spec";
+import { DEFAULT_PO_STATUSES, statusColourStyle } from "@shared/models/material";
 import { asPoStatus, isDeliveryDone, isFixedPoStatus, PO_STATUS_LABEL, poStatusLabel, poStatusList, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
 
 const PO_TO_QUOTE_TONE: Record<string, StatusKey> = { pending: "in-production", confirmed: "in-procurement", "in-production": "in-production", delivered: "completed" };

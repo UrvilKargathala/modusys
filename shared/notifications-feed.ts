@@ -1,5 +1,5 @@
-import type { Quote } from "./mock/quote";
-import type { Customer } from "./mock/pipeline";
+import type { Quote } from "./models/quote";
+import type { Customer } from "./models/customer";
 import { statusConfig, type StatusKey } from "./status";
 
 export type FeedTask = {

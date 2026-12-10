@@ -10,7 +10,7 @@ import { useArchitects } from "@/lib/store/architects-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { architectPanelStore } from "@/lib/store/architect-panel-store";
-import { fullName } from "@shared/mock/architects";
+import { fullName } from "@shared/models/architect";
 
 export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?: "icon" | "row"; collapsed?: boolean }) {
   const [open, setOpen] = useState(false);

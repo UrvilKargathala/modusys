@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockPanelCalcHistory, type PanelCalcHistoryEntry, type PanelCalcHistoryPanel } from "@shared/mock/panel-calc-history";
+import { mockPanelCalcHistory } from "@shared/seed/panel-calc";
+import type { PanelCalcHistoryEntry, PanelCalcHistoryPanel } from "@shared/models/panel-calc";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
 let entries: PanelCalcHistoryEntry[] = mockPanelCalcHistory;

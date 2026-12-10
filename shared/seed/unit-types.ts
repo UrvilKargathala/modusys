@@ -1,6 +1,8 @@
-import { mockMaterialItems, type MaterialCategoryKey } from "./material-spec";
-import { mockCabinetTypes } from "./cabinet-type";
-import { mockHardwarePriceItems } from "./pricing-list";
+import type { MaterialCategoryKey } from "../models/material";
+import type { FurnitureLineItem, UnitType, UnitTypeHardware } from "../models/unit-type";
+import { mockCabinetTypes } from "./cabinet-types";
+import { mockMaterialItems } from "./materials";
+import { mockHardwarePriceItems } from "./pricing";
 
 function findMaterialId(category: MaterialCategoryKey, name: string): string {
   const found = mockMaterialItems.find((m) => m.category === category && m.name === name);
@@ -20,73 +22,22 @@ function findHardwareItemId(articleNo: string): string {
   return found.id;
 }
 
-export type FurnitureLineItem = {
-  id: string;
-  componentTypeId?: string;
-  sourceLinkId?: string;
-  isExtra?: boolean;
-  isCustomized?: boolean;
-  widthFormula: string;
-  heightFormula: string;
-  widthNote?: string;
-  heightNote?: string;
-  thicknessId: string;
-  rawMaterialTypeId: string;
-  internalColourId: string;
-  externalColourId: string;
-  levelTypeId?: string;
-  qty: number;
-  rateOverride?: number;
-};
-
-export type UnitTypeCabinetTypeLink = {
-  id: string;
-  cabinetTypeId: string;
-};
-
-export type UnitTypeHardware = {
-  id: string;
-  categoryId: string;
-  hardwareItemId: string;
-  qtyFormula: string;
-  qtyNote?: string;
-  articleNo?: string;
-  brandId?: string;
-  description?: string;
-  levelTypeId?: string;
-  rateOverride?: number;
-};
-
-export type UnitType = {
-  id: string;
-  name: string;
-  shortCode: string;
-  active: boolean;
-  brandId: string;
-  description: string;
-  cabinetTypeLinks: UnitTypeCabinetTypeLink[];
-  components: FurnitureLineItem[];
-  externalFinishes: FurnitureLineItem[];
-  otherPanels: FurnitureLineItem[];
-  hardware: UnitTypeHardware[];
-  countComponents?: boolean;
-  deleted?: boolean;
-  createdAt: string;
-};
-
 let lineSeedId = 0;
+
 function lineItem(input: Omit<FurnitureLineItem, "id">): FurnitureLineItem {
   lineSeedId += 1;
   return { ...input, id: `utc-${lineSeedId}` };
 }
 
 let hardwareSeedId = 0;
+
 function hardwareLine(input: Omit<UnitTypeHardware, "id">): UnitTypeHardware {
   hardwareSeedId += 1;
   return { ...input, id: `uth-${hardwareSeedId}` };
 }
 
 let unitTypeSeedId = 0;
+
 function unitType(input: Omit<UnitType, "id" | "createdAt">): UnitType {
   unitTypeSeedId += 1;
   return { ...input, id: `ut-${unitTypeSeedId}`, createdAt: new Date(Date.now() - unitTypeSeedId * 86_400_000).toISOString() };

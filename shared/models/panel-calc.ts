@@ -1,3 +1,22 @@
+export type PanelCalcHistoryPanel = {
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+  thickness: number;
+};
+
+export type PanelCalcHistoryEntry = {
+  id: string;
+  brand: string;
+  product: string;
+  width: number;
+  length: number;
+  height: number;
+  panels: PanelCalcHistoryPanel[];
+  createdAt: string;
+};
+
 export type PanelFormula = {
   id: string;
   label: string;
@@ -17,5 +36,3 @@ export type PanelCalcSpec = {
   panels: PanelFormula[];
   createdAt: string;
 };
-
-export const mockPanelCalcSpecs: PanelCalcSpec[] = [];

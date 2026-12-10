@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { useFurniturePriceItems } from "@/lib/store/pricing-list-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
-import type { FurniturePriceItem } from "@shared/mock/pricing-list";
+import type { FurniturePriceItem } from "@shared/models/pricing";
 import { cn } from "@/lib/utils";
 
 export function VariantIdSelect({

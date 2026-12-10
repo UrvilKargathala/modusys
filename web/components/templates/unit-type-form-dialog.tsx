@@ -24,7 +24,7 @@ import { UnitTypeHardwareRow, HardwareTable } from "@/components/templates/unit-
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { unitTypeStore, type NewUnitTypeInput } from "@/lib/store/unit-type-store";
-import type { UnitType, FurnitureLineItem, UnitTypeHardware } from "@shared/mock/unit-type";
+import type { UnitType, FurnitureLineItem, UnitTypeHardware } from "@shared/models/unit-type";
 
 function emptyValues(): NewUnitTypeInput {
   return {

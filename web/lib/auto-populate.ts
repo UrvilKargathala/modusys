@@ -1,7 +1,7 @@
 import { findFurnitureMatch, isAluminiumProfileRawMaterial, resolveHardwareForUnit, resolveLineItemDimensions, type ShutterFinishOverrides } from "@/lib/quote-pricing";
-import type { QuoteCabinet } from "@shared/mock/quote";
-import type { FurnitureLineItem, UnitType, UnitTypeHardware } from "@shared/mock/unit-type";
-import { rateAfterDiscount, type FurniturePriceItem, type HardwarePriceItem } from "@shared/mock/pricing-list";
+import type { QuoteCabinet } from "@shared/models/quote";
+import type { FurnitureLineItem, UnitType, UnitTypeHardware } from "@shared/models/unit-type";
+import { rateAfterDiscount, type FurniturePriceItem, type HardwarePriceItem } from "@shared/models/pricing";
 
 export function cloneLineItem(item: FurnitureLineItem): FurnitureLineItem {
   return { ...item, id: `qli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` };

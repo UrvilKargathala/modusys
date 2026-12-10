@@ -1,7 +1,7 @@
 "use client";
 
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
-import type { TrendGranularity } from "@shared/types";
+import type { TrendGranularity } from "@shared/models/date-range";
 
 const options: { label: string; value: TrendGranularity }[] = [
   { label: "Day", value: "day" },

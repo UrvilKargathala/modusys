@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
-import { getMaterialCategory, type MaterialCategoryKey } from "@shared/mock/material-spec";
+import { getMaterialCategory, type MaterialCategoryKey } from "@shared/models/material";
 import { cn } from "@/lib/utils";
 
 export function MaterialReferenceSelect({

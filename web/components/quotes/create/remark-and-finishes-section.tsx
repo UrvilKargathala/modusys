@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { FinishOptionsTable } from "@/components/quotes/create/finish-options-table";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
-import type { Quote, FinishOption } from "@shared/mock/quote";
+import type { Quote, FinishOption } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 
 export function RemarkAndFinishesSection({

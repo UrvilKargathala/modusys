@@ -8,7 +8,7 @@ import { FiltersSheet, type PipelineFilters } from "@/components/crm/pipeline/fi
 import { KanbanBoard } from "@/components/crm/pipeline/kanban-board";
 import { ListView } from "@/components/crm/pipeline/list-view";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
-import { type Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 import { pipelineStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customerMessagesStore } from "@/lib/store/customer-messages-store";

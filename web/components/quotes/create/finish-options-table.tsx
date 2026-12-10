@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import type { FinishOption } from "@shared/mock/quote";
+import type { FinishOption } from "@shared/models/quote";
 
 const letterAt = (idx: number) => String.fromCharCode(65 + (idx % 26));
 

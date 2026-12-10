@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { MaterialCategoryKey } from "@shared/mock/material-spec";
+import type { MaterialCategoryKey } from "@shared/models/material";
 
 export const PoLibraryContext = createContext<"purchase" | "proforma">("purchase");
 

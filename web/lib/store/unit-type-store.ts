@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockUnitTypes, type UnitType } from "@shared/mock/unit-type";
+import { mockUnitTypes } from "@shared/seed/unit-types";
+import type { UnitType } from "@shared/models/unit-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
 let items: UnitType[] = mockUnitTypes;

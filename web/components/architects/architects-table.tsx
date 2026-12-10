@@ -22,7 +22,7 @@ import { useArchitects, architectsStore } from "@/lib/store/architects-store";
 import { architectPanelStore } from "@/lib/store/architect-panel-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser, CURRENT_USER_ID } from "@/lib/session";
-import { fullName, partnerFullName, type Architect } from "@shared/mock/architects";
+import { fullName, partnerFullName, type Architect } from "@shared/models/architect";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
 function NameCell({ architect, isDuplicate }: { architect: Architect; isDuplicate: boolean }) {

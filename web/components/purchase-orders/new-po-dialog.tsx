@@ -12,7 +12,7 @@ import { VendorFormDialog } from "@/components/purchase-orders/vendor-form-dialo
 import { useCustomers } from "@/lib/store/customers-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
-import { materialCategories } from "@shared/mock/material-spec";
+import { materialCategories } from "@shared/models/material";
 import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { blankMaterial, buildPoNumber, customerCode, gstModeFor, type PurchaseOrder } from "@shared/purchase-order";

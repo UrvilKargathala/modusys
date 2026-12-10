@@ -14,7 +14,7 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useVendors } from "@/lib/store/vendors-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/session";
-import type { PurchaseFurniturePriceItem } from "@shared/mock/pricing-list";
+import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
 const th = "whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900";

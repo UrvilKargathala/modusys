@@ -1,6 +1,6 @@
 "use client";
 
-import type { DateRange } from "@shared/types";
+import type { DateRange } from "@shared/models/date-range";
 
 export function DateRangeControl({
   value,

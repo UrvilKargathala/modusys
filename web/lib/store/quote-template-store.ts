@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockQuoteTemplateSettings, type QuoteTemplateSettings } from "@shared/mock/quote-template";
+import { mockQuoteTemplateSettings } from "@shared/seed/quote-template";
+import type { QuoteTemplateSettings } from "@shared/models/quote-template";
 import { makeDebouncedPut } from "@/lib/store/api-sync";
 import { setPoStatusSettings } from "@shared/purchase-order";
 

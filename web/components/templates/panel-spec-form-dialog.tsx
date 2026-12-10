@@ -21,7 +21,7 @@ import { TextReferenceSelect } from "@/components/shared/text-reference-select";
 import { panelCalcSpecStore, usePanelCalcSpecs } from "@/lib/store/panel-calc-spec-store";
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
-import type { PanelCalcSpec } from "@shared/mock/panel-calc-spec";
+import type { PanelCalcSpec } from "@shared/models/panel-calc";
 
 const formulaPattern = /^[\d\s+\-*/().WLHwlh]+$/;
 const panelSchema = z.object({

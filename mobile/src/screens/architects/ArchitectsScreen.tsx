@@ -4,7 +4,7 @@ import { Text } from '../../components/Text';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Plus } from 'lucide-react-native';
-import { fullName } from '@shared/mock/architects';
+import { fullName } from '@shared/models/architect';
 import { listArchitects, listCustomers, type Architect } from '../../api/customers';
 import { Card, EmptyState, IconButton, ListRow, Notice, SearchField, SkeletonRow } from '../../components/ui';
 import { usePullRefresh } from '../../lib/usePullRefresh';

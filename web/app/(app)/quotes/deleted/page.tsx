@@ -12,7 +12,7 @@ import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
 import { formatInr } from "@/lib/format";
 import { toastStore } from "@/lib/store/toast-store";
 import { statusConfig, type StatusKey } from "@shared/status";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 type DeletedQuote = Quote & { deletedAt: string; deletedByName: string };
 type BinResponse = { quotes: DeletedQuote[]; olderCount: number };

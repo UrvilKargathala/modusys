@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { PurchaseFurniturePriceItem } from "@shared/mock/pricing-list";
+import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
 

@@ -8,9 +8,9 @@ import { toastStore } from "@/lib/store/toast-store";
 import { parseCsv, downloadCsv } from "@/lib/csv";
 import { pricingListStore, type NewFurniturePriceInput, type NewHardwarePriceInput } from "@/lib/store/pricing-list-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
-import { rateAfterDiscount } from "@shared/mock/pricing-list";
+import { rateAfterDiscount } from "@shared/models/pricing";
 import { normalizeVariantId, suggestVariantId, variantIdFormatError } from "@shared/variant-id";
-import type { MaterialItem, MaterialCategoryKey } from "@shared/mock/material-spec";
+import type { MaterialItem, MaterialCategoryKey } from "@shared/models/material";
 
 type ImportMode = "upsert" | "insert-only" | "update-only";
 

@@ -8,9 +8,9 @@ import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { autoPopulateCabinets } from "@/lib/auto-populate";
-import { blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/mock/quote";
-import type { UnitTypeHardware } from "@shared/mock/unit-type";
-import { rateAfterDiscount } from "@shared/mock/pricing-list";
+import { blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/models/quote";
+import type { UnitTypeHardware } from "@shared/models/unit-type";
+import { rateAfterDiscount } from "@shared/models/pricing";
 import { normalizeVariantId } from "@shared/variant-id";
 import { KITCHEN_ACCESSORIES, LIGHT_UNIT, type Draft, type FinalDraft } from "@shared/drawing-import";
 

@@ -1,7 +1,7 @@
-import type { FurnitureLineItem, UnitTypeHardware } from "./mock/unit-type";
-import type { FurniturePriceItem, HardwarePriceItem } from "./mock/pricing-list";
-import { rateAfterDiscount } from "./mock/pricing-list";
-import type { QuoteCabinet, QuoteUnit } from "./mock/quote";
+import type { FurnitureLineItem, UnitTypeHardware } from "./models/unit-type";
+import type { FurniturePriceItem, HardwarePriceItem } from "./models/pricing";
+import { rateAfterDiscount } from "./models/pricing";
+import type { QuoteCabinet, QuoteUnit } from "./models/quote";
 
 export const SQMM_PER_SQFT = 92_903.04;
 

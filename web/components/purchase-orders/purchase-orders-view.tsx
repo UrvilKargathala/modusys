@@ -10,7 +10,7 @@ import { PurchaseOrdersTable } from "@/components/purchase-orders/purchase-order
 import { NewPoDialog } from "@/components/purchase-orders/new-po-dialog";
 import { CreateFromProcurementDialog } from "@/components/purchase-orders/create-from-procurement-dialog";
 import { CreatePoDialog } from "@/components/purchase-orders/create-po-dialog";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 import { ProformaStatusProvider } from "@/components/purchase-orders/proforma-status-change";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useVendors } from "@/lib/store/vendors-store";

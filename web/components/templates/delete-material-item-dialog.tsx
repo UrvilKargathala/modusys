@@ -11,7 +11,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import type { MaterialCategory, MaterialItem } from "@shared/mock/material-spec";
+import type { MaterialCategory, MaterialItem } from "@shared/models/material";
 import type { MaterialDependency } from "@/lib/hooks/use-material-dependencies";
 
 export function DeleteMaterialItemDialog({

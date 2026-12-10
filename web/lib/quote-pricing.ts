@@ -1,4 +1,4 @@
-import type { QuoteUnit } from "@shared/mock/quote";
+import type { QuoteUnit } from "@shared/models/quote";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 
 export function isAluminiumProfileRawMaterial(rawMaterialTypeId?: string): boolean {

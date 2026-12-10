@@ -2,7 +2,8 @@
 
 import { createProcurementCopy } from "@/lib/purchase-order-auto";
 import { useSyncExternalStore } from "react";
-import { mockQuotes, type Quote } from "@shared/mock/quote";
+import { mockQuotes } from "@shared/seed/quotes";
+import type { Quote } from "@shared/models/quote";
 import { fetchJson } from "@/lib/store/api-sync";
 import { toastStore } from "@/lib/store/toast-store";
 

@@ -15,7 +15,7 @@ import { usePanelCalcTickets, panelCalcTicketStore, ticketTime } from "@/lib/sto
 import { toastStore } from "@/lib/store/toast-store";
 import { evaluateFormula } from "@/lib/quote-pricing";
 import { panelSqft, type PurchaseOrderLine } from "@shared/purchase-order";
-import type { FurnitureLineItem } from "@shared/mock/unit-type";
+import type { FurnitureLineItem } from "@shared/models/unit-type";
 
 export function PoImportFromCalculator({
   cabinets,

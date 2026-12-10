@@ -7,7 +7,7 @@ import { stageColorTokens, type PipelineStageColor } from "@shared/constants/pip
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { stageCompletionStore, useIsStageDone } from "@/lib/store/stage-completion-store";
 import { toastStore } from "@/lib/store/toast-store";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 function withNumberFont(text: string) {
   return text.split(/(\d[\d,./\-:]*)/g).map((chunk, i) =>

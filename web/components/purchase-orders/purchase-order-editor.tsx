@@ -46,7 +46,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { formatInr } from "@/lib/format";
 import { useConfirmChange } from "@/components/purchase-orders/po-confirm-change";
 import { PoLibraryContext, libKey } from "@/components/purchase-orders/po-library-context";
-import { materialCategories, parseFinishRule, statusColourStyle } from "@shared/mock/material-spec";
+import { materialCategories, parseFinishRule, statusColourStyle } from "@shared/models/material";
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
 import { PO_GROUPS, asPoStatus, buildPoNumber, poStatusLabel, poStatusList, poStatusStyle, customerCode, lineAmount, mostUsed, gstModeFor, poTotals, brandKey, type GstMode, type PoCabinet, type PurchaseOrder, type PurchaseOrderLine, type WorkOrder } from "@shared/purchase-order";
 

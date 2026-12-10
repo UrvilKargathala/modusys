@@ -10,8 +10,8 @@ import {
   unitQtyFactor,
 } from "@/lib/quote-pricing";
 import { formatInr } from "@/lib/format";
-import type { Quote } from "@shared/mock/quote";
-import type { FurnitureLineItem } from "@shared/mock/unit-type";
+import type { Quote } from "@shared/models/quote";
+import type { FurnitureLineItem } from "@shared/models/unit-type";
 
 function computeTotals(
   quote: Quote,

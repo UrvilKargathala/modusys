@@ -18,7 +18,7 @@ import {
 import { columnGroups } from "@shared/constants/pipelineGroups";
 import { pipelineStages, type PipelineStage, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { useCustomPipelineStages } from "@/lib/store/custom-pipeline-stages-store";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 
 export function KanbanBoard({
   customers,

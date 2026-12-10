@@ -1,0 +1,30 @@
+import type { PipelineStageKey } from "../constants/pipelineStages";
+
+export type Customer = {
+  id: string;
+  name: string;
+  prefix: string;
+  firstName: string;
+  lastName: string;
+  srNo: number;
+  customerCode: string;
+  birthdayYear: string;
+  mobile?: string;
+  email?: string;
+  gst?: string;
+  city?: string;
+  state?: string;
+  postcode?: string;
+  birthdayMonth?: string;
+  birthdayDay?: string;
+  architectId?: string;
+  siteManagerId?: string;
+  address: string;
+  companyName?: string;
+  stage: PipelineStageKey;
+  completedStages?: string[];
+  finalOfferLakh: number | null;
+  assignee: string;
+  lastActivity: string;
+  daysInStage: number;
+};

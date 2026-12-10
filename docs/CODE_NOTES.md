@@ -168,7 +168,6 @@ The reasons and rules that used to live in code comments. All comments were remo
 - **Customer form rules** — The web and phone use the same rules. Mobile: 10 digits starting 6–9, with +91 optional. Email uses zod's pattern. Empty is allowed because the fields are optional. (`shared/customer-rules.ts`)
 - **Soft delete with Undo** — Customers, architects and vendors use soft delete with Undo. Only a super admin can set or clear `deletedAt`, through DELETE or through PATCH (Undo); anyone else gets 403. POs keep their `vendorId`, and vendor names are looked up on the server so a soft-deleted vendor still shows its name. (`web/app/api/customers/[id]/route.ts`, `architects/[id]/route.ts`, `vendors/[id]/route.ts`; `shared/purchase-order.ts`)
 - **Old salesExecutiveId values** — Older quotes may hold a material-library id instead of a User.id. These are grouped under "Unassigned". (`shared/dashboard-metrics.ts`)
-- **Unwired CRM metrics** — Show "Not tracked yet" for metrics with no backend, never a fake 0. (`shared/mock/crm.ts`)
 
 ### Chat, media & file storage (Garage)
 
@@ -201,22 +200,22 @@ The reasons and rules that used to live in code comments. All comments were remo
 - **Waterfall order** — Markup applies to raw cost first, then Special Discount applies to the marked-up figure. This order was confirmed with the business. Installation/freight marked "Included" adds 0; otherwise it is added as its own line before rounding. (`shared/quote-pricing.ts`, `quoteWaterfall`)
 - **Auto Populate bakes in numbers** — Formulas ("W-36") become millimetres, and qty is multiplied by the Unit's Qty, so totals never multiply by Unit Qty again. A unit built by hand counts Qty times. (`shared/quote-pricing.ts`, `resolveLineItemDimensions`, `unitQtyFactor`)
 - **Formula eval is whitelisted** — Formulas only use W/D/H, numbers and + − * / ( ), so a whitelist-filtered `Function` eval is safe. (`shared/quote-pricing.ts`, `formulaWorking`)
-- **Carcass override** — The Carcass W/D/H/Qty override never resizes Shutter, Other Panel or Hardware, which stay on the Unit's dimensions. (`shared/quote-pricing.ts`, `carcassUnitFor`; `shared/mock/quote.ts`)
+- **Carcass override** — The Carcass W/D/H/Qty override never resizes Shutter, Other Panel or Hardware, which stay on the Unit's dimensions. (`shared/quote-pricing.ts`, `carcassUnitFor`; `shared/models/quote.ts`)
 - **Manual rate override** — The override wins everywhere a rate is used, so row, group and quote totals never disagree. (`shared/quote-pricing.ts`, `effectiveFurnitureRate`)
-- **Rates are never stored on templates** — Rates, and hardware brand, unit and article no., are looked up live from the price lists, so a price fix shows everywhere. (`shared/mock/unit-type.ts`, `shared/mock/cabinet-type.ts`)
-- **Snapshots** — Cabinet Type components are copied into the Unit Type at attach time, not linked live. The same Cabinet Type can be attached more than once. (`shared/mock/unit-type.ts`, `UnitTypeCabinetTypeLink`)
-- **Hardware key** — Article No. + Brand together are the unique key, because the same part from two brands is priced differently. Each item has one category. (`shared/mock/pricing-list.ts`, `HardwarePriceItem`)
+- **Rates are never stored on templates** — Rates, and hardware brand, unit and article no., are looked up live from the price lists, so a price fix shows everywhere. (`shared/models/unit-type.ts`, `shared/models/cabinet-type.ts`)
+- **Snapshots** — Cabinet Type components are copied into the Unit Type at attach time, not linked live. The same Cabinet Type can be attached more than once. (`shared/models/unit-type.ts`, `UnitTypeCabinetTypeLink`)
+- **Hardware key** — Article No. + Brand together are the unique key, because the same part from two brands is priced differently. Each item has one category. (`shared/models/pricing.ts`, `HardwarePriceItem`)
 - **Variant ID** — Letters, numbers and dashes only, stored uppercase, unique among live rows. The API tolerates a blank ID so legacy rows never block a save. (`shared/variant-id.ts`; `web/app/api/pricing/furniture/route.ts`)
 - **Sub-quotes** — A repeat quote uses the oldest quote's number plus a letter, e.g. QT-020926-03(A). The old form without brackets is still read. Only the last sub-quote counts as the deal and carries revenue. (`shared/quote-number.ts`, `supersededSubQuoteIds`; `shared/dashboard-metrics.ts`)
-- **Option price modes** — "live" follows the Final Offer Amount, "locked" is fixed, and no mode means a price typed by hand. (`shared/mock/quote.ts`, `priceMode`)
+- **Option price modes** — "live" follows the Final Offer Amount, "locked" is fixed, and no mode means a price typed by hand. (`shared/models/quote.ts`, `priceMode`)
 - **Import from drawing** — Claude reads the PDF and nothing is saved. One call takes 1–5 minutes (a 39-unit kitchen took 260 s), so the response is a keep-alive stream. Each read costs money, so there is a limit of 20 per person per hour. Cutlery tray = drawer width rounded down to 100, kept between 500 and 900. Widths are used exactly as drawn. (`web/app/api/quotes/import-drawing/route.ts`; `shared/drawing-import.ts`, `cutleryTray`)
-- **Panel Calculator** — There is no seed data on purpose, because guessed dimensions would give wrong cuts. History saves the resolved dimensions so it stays correct if formulas change. Ticket numbers are never reused; the latest 5 are kept, and the unique index stops a number from being taken twice. (`shared/mock/panel-calc-spec.ts`; `shared/mock/panel-calc-history.ts`; `web/app/api/panel-calc-tickets/route.ts`)
+- **Panel Calculator** — There is no seed data on purpose, because guessed dimensions would give wrong cuts. History saves the resolved dimensions so it stays correct if formulas change. Ticket numbers are never reused; the latest 5 are kept, and the unique index stops a number from being taken twice. (`shared/models/panel-calc.ts`; `web/app/api/panel-calc-tickets/route.ts`)
 - **Purchase Template** — Until it has been saved, it reads as a copy of the Quote Template. (`web/app/api/quote-template/route.ts`)
 
 ### Job status flow
 
 - **Saved keys vs. labels** — The saved keys stay the same and only the labels changed: approved = Confirmed, in-procurement = Requirement Order, in-production = In Purchase. Installation is retired, but old quotes keep it. Notes saved under old names still count. (`shared/status.ts`)
-- **Flow** — Moving forward by hand is one step at a time, and going back to any earlier step is allowed. Cancelled can be picked from any step (with a reason) and can be reopened. A company without its own factory (`ownFactory: false`) skips In Production. (`shared/status.ts`, `statusFlow`; `shared/mock/quote-template.ts`)
+- **Flow** — Moving forward by hand is one step at a time, and going back to any earlier step is allowed. Cancelled can be picked from any step (with a reason) and can be reopened. A company without its own factory (`ownFactory: false`) skips In Production. (`shared/status.ts`, `statusFlow`; `shared/models/quote-template.ts`)
 - **Orders move jobs forward only** — The first PO moves the job to In Purchase. With its own factory, the PI moves it to In Production and the PI dispatched moves it to Dispatched. With no factory, the PO dispatched moves it to Dispatched. Jobs that are cancelled, or already at or past that step, stay where they are. (`shared/status.ts`, `jobMoveFor`)
 
 ### Purchase orders
@@ -235,7 +234,7 @@ The reasons and rules that used to live in code comments. All comments were remo
 - **Live notifications** — Notifications are worked out from current data on each request, not stored. "Status changed" is guessed from a recent non-draft edit, because the audit API is super-admin only. The web and the phone share this feed. (`shared/notifications-feed.ts`)
 - **Empty relatedTaskId** — `""` means "no linked task", so no consumer has to null-check. (`web/app/api/notifications/route.ts`)
 - **No due date means never overdue** — A task without a due date is never overdue, because an empty date would otherwise sort before today. (`shared/dashboard-metrics.ts`)
-- **Mock data with real meaning** — Architect site engineers are stored as JSON, not a table. Stage counts of 0 and a 10% simulated failure exist to exercise UI paths. Credits are placeholders until the real endpoint exists. (`shared/mock/architects.ts`, `shared/mock/pipeline.ts`, `shared/mock/credits.ts`)
+- **Sample data and placeholders** — Architect site engineers are stored as JSON, not a table. The fake sample data (customers, quotes, price lists, users…) lives in `shared/seed/` and is used only to fill a fresh development database and as the stores' starting values. Credits are placeholders until the real endpoint exists. (`shared/models/architect.ts`, `shared/seed/customers.ts`, `shared/seed/credits.ts`)
 
 ---
 

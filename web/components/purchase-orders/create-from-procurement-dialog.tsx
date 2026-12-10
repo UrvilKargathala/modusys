@@ -7,7 +7,7 @@ import { useProcurementQuotes } from "@/lib/store/procurement-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { quotesStore } from "@/lib/store/quotes-store";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 
 export function CreateFromProcurementDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (quote: Quote) => void }) {
   const rows = useProcurementQuotes();

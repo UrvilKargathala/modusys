@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SelectField } from "@/components/shared/select-field";
 import { PanelCalculatorContext } from "@/components/shared/panel-calculator-context";
-import type { FurnitureLineItem } from "@shared/mock/unit-type";
+import type { FurnitureLineItem } from "@shared/models/unit-type";
 import { EmptyState } from "@/components/shared/empty-state";
 import { QuoteUnitCard, UNIT_ROW_GRID, UNIT_ROW_GRID_TICK } from "@/components/quotes/create/quote-unit-card";
 import { CabinetFormulasContext, FurnitureLineItemRow, FurnitureTableHeader, cabinetFormulas, furnitureTableColumns } from "@/components/templates/furniture-line-item-row";
@@ -26,7 +26,7 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { useLibKey } from "@/components/purchase-orders/po-library-context";
 import { nextLineSort, SortLabel, type LineSort } from "@/components/templates/line-sort";
 import { formatInr } from "@/lib/format";
-import { blankQuoteUnit, type QuoteCabinet, type QuoteUnit } from "@shared/mock/quote";
+import { blankQuoteUnit, type QuoteCabinet, type QuoteUnit } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 
 type FurnLine = QuoteCabinet["components"][number];

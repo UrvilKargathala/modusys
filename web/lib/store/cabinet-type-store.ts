@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mockCabinetTypes, type CabinetType } from "@shared/mock/cabinet-type";
+import { mockCabinetTypes } from "@shared/seed/cabinet-types";
+import type { CabinetType } from "@shared/models/cabinet-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
 let items: CabinetType[] = mockCabinetTypes;

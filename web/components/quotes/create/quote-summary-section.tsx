@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { CategorySummary } from "@/components/quotes/create/category-summary";
 import { PricingSummary } from "@/components/quotes/create/pricing-summary";
 import { RemarkSection } from "@/components/quotes/create/remark-section";
-import type { Quote } from "@shared/mock/quote";
+import type { Quote } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 
 export function QuoteSummarySection({

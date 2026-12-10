@@ -25,7 +25,7 @@ import {
   variantIdFormatError,
   VARIANT_ID_MAX,
 } from "@shared/variant-id";
-import type { FurniturePriceItem } from "@shared/mock/pricing-list";
+import type { FurniturePriceItem } from "@shared/models/pricing";
 
 function emptyValues(): NewFurniturePriceInput {
   return { thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", description: "" };

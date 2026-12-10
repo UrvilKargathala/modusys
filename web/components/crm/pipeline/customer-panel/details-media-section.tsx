@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DetailsSection } from "@/components/crm/pipeline/customer-panel/details-section";
 import { MediaGallery } from "@/components/crm/pipeline/customer-panel/media-gallery";
-import type { Customer } from "@shared/mock/pipeline";
+import type { Customer } from "@shared/models/customer";
 import { cn } from "@/lib/utils";
 
 export function DetailsMediaSection({

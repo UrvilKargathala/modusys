@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
-import { fullName } from "@shared/mock/architects";
+import { fullName } from "@shared/models/architect";
 
 const MAX_RESULTS = 5;
 

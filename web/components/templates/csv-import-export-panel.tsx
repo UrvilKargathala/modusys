@@ -7,7 +7,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { toastStore } from "@/lib/store/toast-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { downloadCsv, parseCsv } from "@/lib/csv";
-import { materialCategories, type MaterialCategory, type MaterialCategoryKey } from "@shared/mock/material-spec";
+import { materialCategories, type MaterialCategory, type MaterialCategoryKey } from "@shared/models/material";
 
 type ImportMode = "upsert" | "insert-only" | "update-only";
 

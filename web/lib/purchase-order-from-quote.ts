@@ -1,8 +1,8 @@
-import type { Quote, QuoteCabinet } from "@shared/mock/quote";
-import type { MaterialItem } from "@shared/mock/material-spec";
-import type { HardwarePriceItem } from "@shared/mock/pricing-list";
-import type { UnitType, FurnitureLineItem } from "@shared/mock/unit-type";
-import type { CabinetType } from "@shared/mock/cabinet-type";
+import type { Quote, QuoteCabinet } from "@shared/models/quote";
+import type { MaterialItem } from "@shared/models/material";
+import type { HardwarePriceItem } from "@shared/models/pricing";
+import type { UnitType, FurnitureLineItem } from "@shared/models/unit-type";
+import type { CabinetType } from "@shared/models/cabinet-type";
 import { carcassUnitFor, evaluateFormula, unitQtyFactor } from "@/lib/quote-pricing";
 import { panelSqft, type PoCabinet, type PoGroup, type PoMaterial, type PurchaseOrderLine } from "@shared/purchase-order";
 

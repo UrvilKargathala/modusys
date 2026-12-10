@@ -5,7 +5,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CsvImportExportPanel } from "@/components/templates/csv-import-export-panel";
 import { MaterialCategoryList } from "@/components/templates/material-category-list";
-import { materialCategories, type MaterialCategoryGroup, type MaterialCategoryKey } from "@shared/mock/material-spec";
+import { materialCategories, type MaterialCategoryGroup, type MaterialCategoryKey } from "@shared/models/material";
 import { cn } from "@/lib/utils";
 
 export function MaterialSpecSection() {

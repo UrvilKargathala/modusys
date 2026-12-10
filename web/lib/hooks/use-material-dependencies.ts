@@ -3,7 +3,7 @@
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
-import type { MaterialCategoryKey } from "@shared/mock/material-spec";
+import type { MaterialCategoryKey } from "@shared/models/material";
 
 export type MaterialDependency = {
   module: string;
