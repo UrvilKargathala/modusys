@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 20 * 1024 * 1024;
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const ACCEPT = [
   "image/jpeg",
   "image/png",
@@ -26,5 +27,5 @@ export async function POST(req: Request, { params }: Ctx) {
   if (auth.response) return auth.response;
   const customer = await prisma.customer.findFirst({ where: { id: customerId, deletedAt: null }, select: { id: true } });
   if (!customer) return NextResponse.json({ error: "Customer not found" }, { status: 404 });
-  return handlePresign(req, { prefix: "crm", owner: customerId, accept: ACCEPT, maxBytes: MAX_BYTES });
+  return handlePresign(req, { prefix: "crm", owner: customerId, accept: ACCEPT, maxBytes: MAX_BYTES, maxBytesByType: { "application/pdf": MAX_PDF_BYTES } });
 }

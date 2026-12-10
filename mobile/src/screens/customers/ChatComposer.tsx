@@ -63,7 +63,7 @@ export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCance
     if (from === 'pdf') {
       const r = await pickPdf();
       if (r.ok) setPdfs((p) => [...p, r.pdf]);
-      else if (r.reason === 'too-big') setError('That PDF is over 20 MB.');
+      else if (r.reason === 'too-big') setError('That PDF is over 50 MB.');
       else if (r.reason === 'failed') setError("Couldn't open that file.");
       return;
     }
