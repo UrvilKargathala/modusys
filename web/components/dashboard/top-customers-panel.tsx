@@ -32,7 +32,7 @@ export function TopCustomersPanel({ range }: { range: DateRange }) {
         ) : (
           <ul className="flex flex-col gap-3">
             {data.map((d, i) => (
-              <li key={d.name} className="flex flex-col gap-1">
+              <li key={d.id} className="flex flex-col gap-1">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-body text-grey-700 truncate">
                     <span className="font-number text-grey-400 mr-1.5">{i + 1}.</span>

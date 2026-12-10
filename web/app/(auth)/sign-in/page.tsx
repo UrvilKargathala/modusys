@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCurrentUser, useSessionResolved } from "@/lib/session";
+import { useCurrentUser, useSessionResolved } from "@/lib/auth/session";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,7 +11,7 @@ import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { IconInput } from "@/components/auth/icon-input";
 import { ForgotPasswordDialog } from "@/components/auth/forgot-password-dialog";
-import { setSessionUser } from "@/lib/session";
+import { setSessionUser } from "@/lib/auth/session";
 
 const signInSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email address"),

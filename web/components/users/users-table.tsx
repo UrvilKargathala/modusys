@@ -38,7 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { OrgUser } from "@shared/models/user";

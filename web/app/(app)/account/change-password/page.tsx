@@ -8,8 +8,8 @@ import { Lock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconInput } from "@/components/auth/icon-input";
 import { PasswordRequirements } from "@/components/auth/password-requirements";
-import { withPasswordFields } from "@/lib/password-schema";
-import { setSessionUser, useCurrentUser } from "@/lib/session";
+import { withPasswordFields } from "@/lib/auth/password-schema";
+import { setSessionUser, useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { SignOutEverywhere } from "@/components/auth/sign-out-everywhere";
 

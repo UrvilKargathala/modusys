@@ -17,7 +17,7 @@ import { SentLinesContext } from "@/components/shared/sent-lines-context";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
-import { groupTotal, groupSqFt, hardwareLineTotal, hardwareQtyHint, evaluateFormula, SQMM_PER_SQFT, resolveLineItemDimensions, carcassUnitFor } from "@/lib/quote-pricing";
+import { groupTotal, groupSqFt, hardwareLineTotal, hardwareQtyHint, evaluateFormula, SQMM_PER_SQFT, resolveLineItemDimensions, carcassUnitFor } from "@/lib/quotes/quote-pricing";
 import type { QuoteCabinet } from "@shared/models/quote";
 import type { FurnitureLineItem, UnitTypeHardware } from "@shared/models/unit-type";
 import { cn } from "@/lib/utils";

@@ -13,7 +13,7 @@ import { useLeads } from "@/lib/store/leads-store";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { customersStore } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
-import { CURRENT_USER_ID, getCurrentUser } from "@/lib/session";
+import { CURRENT_USER_ID, getCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
 

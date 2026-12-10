@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { autoPopulateCabinets } from "@/lib/auto-populate";
+import { autoPopulateCabinets } from "@/lib/quotes/auto-populate";
 import { blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/models/quote";
 import type { UnitTypeHardware } from "@shared/models/unit-type";
 import { rateAfterDiscount } from "@shared/models/pricing";

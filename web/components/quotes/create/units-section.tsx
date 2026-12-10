@@ -1,6 +1,6 @@
 "use client";
 
-import { changedUnitId } from "@/lib/quote-changes";
+import { changedUnitId } from "@/lib/quotes/quote-changes";
 import { useContext, useState } from "react";
 import { Plus, ChevronsDown, ChevronsUp, Boxes, ChevronDown, ChevronRight, Search, Send, Sparkles, Calculator } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { QuoteUnitCard, UNIT_ROW_GRID, UNIT_ROW_GRID_TICK } from "@/components/quotes/create/quote-unit-card";
 import { CabinetFormulasContext, FurnitureLineItemRow, FurnitureTableHeader, cabinetFormulas, furnitureTableColumns } from "@/components/templates/furniture-line-item-row";
 import { UnitTypeHardwareRow, HardwareTableHeader, HARDWARE_TABLE_COLUMNS } from "@/components/templates/unit-type-hardware-row";
-import { carcassUnitFor, effectiveFurnitureRate, effectiveHardwareRate, evaluateFormula, hardwareQtyHint, SQMM_PER_SQFT, unitSqFt, unitTotal } from "@/lib/quote-pricing";
+import { carcassUnitFor, effectiveFurnitureRate, effectiveHardwareRate, evaluateFormula, hardwareQtyHint, SQMM_PER_SQFT, unitSqFt, unitTotal } from "@/lib/quotes/quote-pricing";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";

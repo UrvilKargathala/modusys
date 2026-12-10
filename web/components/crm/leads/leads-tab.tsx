@@ -13,7 +13,7 @@ import { stageColorTokens } from "@shared/constants/pipelineStages";
 import { leadSources, leadStatuses, leadStatusLabel, type LeadStatus } from "@shared/constants/leads";
 import { leadPanelStore, leadsStore, useLeads, type Lead } from "@/lib/store/leads-store";
 import { useOrgUsers } from "@/lib/store/users-store";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { LeadCard } from "@/components/crm/leads/lead-card";
 import { LeadPanel } from "@/components/crm/leads/lead-panel";

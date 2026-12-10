@@ -16,7 +16,7 @@ import { useUnitTypes } from "@/lib/store/unit-type-store";
 import type { FurnitureLineItem } from "@shared/models/unit-type";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import type { FurniturePriceItem } from "@shared/models/pricing";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 

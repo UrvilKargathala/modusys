@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { blankQuote, type Quote, type QuoteUnit } from "@shared/models/quote";
-import { changedUnitId, quoteChanges } from "@/lib/quote-changes";
+import { changedUnitId, quoteChanges } from "@/lib/quotes/quote-changes";
 
 const names: Record<string, string> = { h1: "Hettich", h2: "Blum", sp: "Kitchen", ut: "BUD3TD" };
 const nameOf = (id: string) => names[id] ?? "";

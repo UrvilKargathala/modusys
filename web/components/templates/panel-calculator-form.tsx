@@ -13,8 +13,8 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { usePanelCalcSpecs, panelCalcSpecStore } from "@/lib/store/panel-calc-spec-store";
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
-import { evaluateFormula } from "@/lib/quote-pricing";
-import { findPanelSpec } from "@/lib/panel-spec-match";
+import { evaluateFormula } from "@/lib/quotes/quote-pricing";
+import { findPanelSpec } from "@/lib/production/panel-spec-match";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { PANEL_CALCULATOR_ROWS_KEY } from "@/components/shared/panel-calculator-context";
 import type { PanelFormula } from "@shared/models/panel-calc";

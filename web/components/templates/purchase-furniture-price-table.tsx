@@ -13,7 +13,7 @@ import { usePurchaseFurniturePriceItems, purchaseFurnitureStore } from "@/lib/st
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useVendors } from "@/lib/store/vendors-store";
 import { toastStore } from "@/lib/store/toast-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 

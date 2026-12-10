@@ -8,17 +8,17 @@ import { PoRowActions } from "@/components/purchase-orders/po-row-actions";
 import { EmptyState } from "@/components/shared/empty-state";
 import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { asPoStatus, MFG_STEPS, WO_STATUSES, type MfgStep, type PurchaseOrder, type WorkOrder, type WorkOrderStatus } from "@shared/purchase-order";
-import { withWorkOrder, workOrderView, workOrdersOf } from "@/lib/pi-progress";
+import { withWorkOrder, workOrderView, workOrdersOf } from "@/lib/purchase-orders/pi-progress";
 import { StatusMenu } from "@/components/shared/status-menu";
 import { toastStore } from "@/lib/store/toast-store";
-import { cutListRows } from "@/lib/purchase-order-export";
+import { cutListRows } from "@/lib/purchase-orders/purchase-order-export";
 import { formatPoDate } from "@/components/purchase-orders/po-dates";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { cn } from "@/lib/utils";
-import { REQUIREMENT_STATUS_STYLE } from "@/lib/requirement-progress";
+import { REQUIREMENT_STATUS_STYLE } from "@/lib/purchase-orders/requirement-progress";
 import { History } from "lucide-react";
 import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purchase-orders/mfg-history-dialog";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 
 export function ProformaPackingList({ mode = "packing", proforma = true }: { mode?: "packing" | "production" | "manufacturing"; proforma?: boolean }) {
   const isProd = mode === "production";

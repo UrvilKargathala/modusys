@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nextWorkOrderNo, piProgress, poDoneByPis, withPoColours, withWorkOrder, woProgress, workOrderView, workOrdersOf } from "@/lib/pi-progress";
+import { nextWorkOrderNo, piProgress, poDoneByPis, withPoColours, withWorkOrder, woProgress, workOrderView, workOrdersOf } from "@/lib/purchase-orders/pi-progress";
 import { mergeProcurement, procBalance, type PurchaseOrder } from "@shared/purchase-order";
 
 const line = (lineKey: string) => ({ id: `row-${lineKey}`, lineKey }) as PurchaseOrder["lines"][number];

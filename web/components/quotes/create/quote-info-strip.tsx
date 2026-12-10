@@ -5,7 +5,7 @@ import { Activity, Calendar, FileText, IndianRupee, Ruler, User, UserRound } fro
 import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { quoteRawTotal, quoteWaterfall, unitSqFt } from "@/lib/quote-pricing";
+import { quoteRawTotal, quoteWaterfall, unitSqFt } from "@/lib/quotes/quote-pricing";
 import { formatInr } from "@/lib/format";
 import { statusConfig, type StatusKey } from "@shared/status";
 import type { Quote } from "@shared/models/quote";

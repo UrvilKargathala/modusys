@@ -176,7 +176,7 @@ One repo, four folders. It is still one website, one server and one Coolify app.
 - ESLint enforces the "May import" column (`npm run lint`), so a wrong import fails instead of slipping in.
 - New code: a database query or server-only rule → `backend/`; a rule both the website and the phone need → `shared/`; a screen → `web/` or `mobile/`. `/api` route files stay in `web/app/api/` (Next.js serves them from there); keep them thin and put the work in `backend/`.
 - Commands stay at the repo root: `npm run dev`, `npm run build`, `npm start`, `npm run check` work as before. Scripts run from the root too (`npx tsx backend/scripts/…`). The `.env.local` file stays at the repo root.
-- Web test files: `npx tsx --tsconfig web/tsconfig.json web/lib/<name>.check.ts`; shared ones: `npx tsx shared/<name>.check.ts`.
+- Web test files: `npx tsx --tsconfig web/tsconfig.json web/lib/<area>/<name>.check.ts` (all of them: `for f in web/lib/*/*.check.ts; do npx tsx --tsconfig web/tsconfig.json $f; done`); shared ones: `npx tsx shared/<name>.check.ts`.
 - Working on the phone app: read `mobile/CLAUDE.md`. Its packages are separate (`cd mobile && npm install`), never mixed with the website's.
 
 ### 4.2 Website conventions

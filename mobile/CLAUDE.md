@@ -9,7 +9,7 @@ React Native (plain CLI, **no Expo**) phone app for The Furn Enterprise's Modusy
 
 - The app only talks to the web app's `/api/*` routes. It never touches the database.
 - Auth: `POST /api/auth/sign-in` with `{ email, password, client: "mobile" }` returns `{ user, token }`. Every request sends `Authorization: Bearer <token>`. `401` = signed out, `403` = no access.
-- Roles: `super-admin`, `admin`, `staff`, `no-role`. Screens are hidden by role the same way `web/lib/nav.ts` hides nav items; the server still checks every call. Quotes and Purchase Orders are web-only (no phone screens).
+- Roles: `super-admin`, `admin`, `staff`, `no-role`. Screens are hidden by role the same way `web/lib/layout/nav.ts` hides nav items; the server still checks every call. Quotes and Purchase Orders are web-only (no phone screens).
 - Backend changes go in `backend/` (and the thin route file in `web/app/api/`) on a work branch, following the root CLAUDE.md §6 release workflow. A phone change and the API it needs can be one branch.
 - Dev API URL: `src/config.ts` (`http://localhost:3001` for the iOS Simulator). Machine-specific overrides (Mac Wi-Fi IP for a real phone) go in the git-ignored `src/config.local.ts`.
 

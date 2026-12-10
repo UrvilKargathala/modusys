@@ -30,7 +30,7 @@ import { customerWhatsAppLink } from "@shared/constants/websiteInquiries";
 import { leadPanelStore, leadsStore, useLeads, useOpenLeadId, type Lead, type LeadPatch } from "@/lib/store/leads-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { useOrgUsers } from "@/lib/store/users-store";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { dmyTime, fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";

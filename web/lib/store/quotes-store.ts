@@ -1,6 +1,6 @@
 "use client";
 
-import { createProcurementCopy } from "@/lib/purchase-order-auto";
+import { createProcurementCopy } from "@/lib/purchase-orders/purchase-order-auto";
 import { useSyncExternalStore } from "react";
 import type { Quote } from "@shared/models/quote";
 import { fetchJson } from "@/lib/store/api-sync";

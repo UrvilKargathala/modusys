@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useCurrentUser, useSessionResolved } from "@/lib/session";
+import { useCurrentUser, useSessionResolved } from "@/lib/auth/session";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();

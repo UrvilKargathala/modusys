@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 export function CustomerPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {

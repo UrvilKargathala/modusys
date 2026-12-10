@@ -9,7 +9,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator } from "@/components/liquid-glass/glass-dropdown-menu";
 import { GlassIconMenuTrigger } from "@/components/shared/glass-icon-menu-trigger";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { PACKING_PDF_PARTS, PO_EXCEL_PARTS, PO_PDF_PARTS, partLabel } from "@/lib/purchase-order-export";
+import { PACKING_PDF_PARTS, PO_EXCEL_PARTS, PO_PDF_PARTS, partLabel } from "@/lib/purchase-orders/purchase-order-export";
 import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { nextCopyNumber, type PurchaseOrder } from "@shared/purchase-order";

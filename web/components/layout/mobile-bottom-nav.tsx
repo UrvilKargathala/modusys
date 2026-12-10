@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { mobileTabItems, mobileMoreItems, administrationItems, canSeeNav, navActive } from "@/lib/nav";
+import { mobileTabItems, mobileMoreItems, administrationItems, canSeeNav, navActive } from "@/lib/layout/nav";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 
 export function MobileBottomNav() {

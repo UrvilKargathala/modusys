@@ -62,7 +62,7 @@ export const purchaseOrdersStore = {
       await fetch("/api/purchase-orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) })
     );
     put(po);
-    void import("@/lib/job-flow").then((m) => m.advanceJobFromOrder(po, true));
+    void import("@/lib/purchase-orders/job-flow").then((m) => m.advanceJobFromOrder(po, true));
     return po;
   },
   async update(id: string, fields: Partial<PurchaseOrderInput> & { status?: PoStatus }): Promise<PurchaseOrder> {
@@ -71,7 +71,7 @@ export const purchaseOrdersStore = {
       await fetch(`/api/purchase-orders/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields) })
     );
     put(po);
-    if (po.material.proforma && (before === undefined || asPoStatus(before) !== asPoStatus(po.status))) void import("@/lib/job-flow").then((m) => m.advanceJobFromOrder(po, false));
+    if (po.material.proforma && (before === undefined || asPoStatus(before) !== asPoStatus(po.status))) void import("@/lib/purchase-orders/job-flow").then((m) => m.advanceJobFromOrder(po, false));
     return po;
   },
   async remove(id: string) {

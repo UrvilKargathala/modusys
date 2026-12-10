@@ -1,4 +1,4 @@
-import { findFurnitureMatch, isAluminiumProfileRawMaterial, resolveHardwareForUnit, resolveLineItemDimensions, type ShutterFinishOverrides } from "@/lib/quote-pricing";
+import { findFurnitureMatch, isAluminiumProfileRawMaterial, resolveHardwareForUnit, resolveLineItemDimensions, type ShutterFinishOverrides } from "@/lib/quotes/quote-pricing";
 import type { QuoteCabinet } from "@shared/models/quote";
 import type { FurnitureLineItem, UnitType, UnitTypeHardware } from "@shared/models/unit-type";
 import { rateAfterDiscount, type FurniturePriceItem, type HardwarePriceItem } from "@shared/models/pricing";

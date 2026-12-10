@@ -19,7 +19,7 @@ import { UserPicker } from "@/components/crm/tasks/user-picker";
 import { tasksStore } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
 import { useCustomers } from "@/lib/store/customers-store";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 

@@ -12,7 +12,7 @@ import { DeleteMaterialItemDialog } from "@/components/templates/delete-material
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 import { useMaterialDependencies } from "@/lib/hooks/use-material-dependencies";
 import { toastStore } from "@/lib/store/toast-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { DEFAULT_PO_STATUSES, materialCategories, parseFinishRule, type MaterialCategory, type MaterialItem } from "@shared/models/material";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuoteTemplateSettings } from "@/lib/store/quote-template-store";
-import { downloadReportExcel, printReport, type ReportDoc } from "@/lib/accounts-print";
+import { downloadReportExcel, printReport, type ReportDoc } from "@/lib/accounts/accounts-print";
 import { toastStore } from "@/lib/store/toast-store";
 
 export function ExportButtons(doc: ReportDoc) {

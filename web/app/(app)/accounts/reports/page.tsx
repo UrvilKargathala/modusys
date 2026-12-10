@@ -5,7 +5,7 @@ import { istDateString } from "@shared/attendance-config";
 import { formatInr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PARTY_LABEL, TYPE_LABEL, ddmmyyyy, groupTotals, ledgerLines, pickRange, totals } from "@shared/accounts";
-import { balanceSheet, entrySheet, ledgerSheet } from "@/lib/accounts-export";
+import { balanceSheet, entrySheet, ledgerSheet } from "@/lib/accounts/accounts-export";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/shared/date-picker";

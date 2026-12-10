@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SelectField } from "@/components/shared/select-field";
 import { formatPoDate } from "@/components/purchase-orders/po-dates";
 import { MFG_STEPS, type MfgStep, type PurchaseOrder } from "@shared/purchase-order";
-import { cutListHeaders, cutListRows } from "@/lib/purchase-order-export";
+import { cutListHeaders, cutListRows } from "@/lib/purchase-orders/purchase-order-export";
 import { cn } from "@/lib/utils";
 
 export function componentRows(po: PurchaseOrder, withEdits: boolean) {

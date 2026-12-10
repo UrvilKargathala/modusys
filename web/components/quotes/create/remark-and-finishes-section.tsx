@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { FinishOptionsTable } from "@/components/quotes/create/finish-options-table";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
-import { quoteRawTotal, quoteWaterfall } from "@/lib/quote-pricing";
+import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import type { Quote, FinishOption } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
 

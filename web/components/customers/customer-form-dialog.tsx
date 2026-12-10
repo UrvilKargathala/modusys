@@ -28,7 +28,7 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
 import { fullName as architectFullName } from "@shared/models/architect";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
-import { CURRENT_USER_ID } from "@/lib/session";
+import { CURRENT_USER_ID } from "@/lib/auth/session";
 
 const currentYear = new Date().getFullYear();
 const birthYears = Array.from({ length: 70 }, (_, i) => String(currentYear - 18 - i));

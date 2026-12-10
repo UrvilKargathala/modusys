@@ -8,7 +8,7 @@ import { customerMediaStore } from "@/lib/store/customer-media-store";
 import { chatPresenceStore } from "@/lib/store/chat-presence-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import type { OrgUser } from "@shared/models/user";
-import { CURRENT_USER_ID } from "@/lib/session";
+import { CURRENT_USER_ID } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 export type MessageInputHandle = {

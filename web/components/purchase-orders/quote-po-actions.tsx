@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CreatePoDialog } from "@/components/purchase-orders/create-po-dialog";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useQuotes } from "@/lib/store/quotes-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 
 export function QuotePoActions({ quoteId }: { quoteId: string }) {
   const role = getCurrentUser().role;

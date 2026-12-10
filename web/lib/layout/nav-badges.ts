@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";

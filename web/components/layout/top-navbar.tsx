@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NotificationPanel } from "@/components/layout/notification-panel";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
-import { useCurrentUser, signOut } from "@/lib/session";
+import { useCurrentUser, signOut } from "@/lib/auth/session";
 import { getRole } from "@shared/constants/roles";
 
 export function TopNavbar() {

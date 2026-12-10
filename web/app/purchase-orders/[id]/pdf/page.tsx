@@ -2,17 +2,17 @@
 
 import { use, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import type { PoExportPart } from "@/lib/purchase-order-export";
+import type { PoExportPart } from "@/lib/purchase-orders/purchase-order-export";
 import { FileSpreadsheet, Printer } from "lucide-react";
-import { docBase, downloadPoExcel } from "@/lib/purchase-order-export";
+import { docBase, downloadPoExcel } from "@/lib/purchase-orders/purchase-order-export";
 import { PurchaseOrderSheet } from "@/components/purchase-orders/purchase-order-sheet";
 import { usePurchaseOrders, purchaseOrdersStore } from "@/lib/store/purchase-orders-store";
 import { useAllVendors } from "@/lib/store/vendors-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
-import { applyPdfColours } from "@/lib/palette";
-import { workOrderView, workOrdersOf } from "@/lib/pi-progress";
+import { applyPdfColours } from "@/lib/layout/palette";
+import { workOrderView, workOrdersOf } from "@/lib/purchase-orders/pi-progress";
 import { AuthGuard } from "@/components/layout/auth-guard";
 
 function PurchaseOrderPdfPageContent({ params }: { params: Promise<{ id: string }> }) {

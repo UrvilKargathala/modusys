@@ -8,7 +8,7 @@ import {
   hardwareLineTotal,
   SQMM_PER_SQFT,
   unitQtyFactor,
-} from "@/lib/quote-pricing";
+} from "@/lib/quotes/quote-pricing";
 import { formatInr } from "@/lib/format";
 import type { Quote } from "@shared/models/quote";
 import type { FurnitureLineItem } from "@shared/models/unit-type";

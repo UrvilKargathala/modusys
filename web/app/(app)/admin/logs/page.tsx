@@ -5,7 +5,7 @@ import { useTableColumnOrder } from "@/components/shared/use-column-order";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/time-ago";
 import { ErrorLogs } from "@/components/admin/error-logs";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { redirect, usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useReactTable,

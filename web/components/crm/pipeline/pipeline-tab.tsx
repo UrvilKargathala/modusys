@@ -14,7 +14,7 @@ import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-s
 import { customerMessagesStore } from "@/lib/store/customer-messages-store";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { useTasks, visibleTasks, type Task } from "@/lib/store/tasks-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { getPriority } from "@shared/constants/priority";
 

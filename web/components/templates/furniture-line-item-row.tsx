@@ -1,6 +1,6 @@
 "use client";
 
-import { evaluateFormula, formulaWorking, findFurnitureMatch } from "@/lib/quote-pricing";
+import { evaluateFormula, formulaWorking, findFurnitureMatch } from "@/lib/quotes/quote-pricing";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";

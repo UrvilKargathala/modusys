@@ -13,7 +13,7 @@ import { useCabinetTypes, cabinetTypeStore } from "@/lib/store/cabinet-type-stor
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 import type { CabinetType } from "@shared/models/cabinet-type";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";

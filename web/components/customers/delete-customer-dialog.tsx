@@ -11,7 +11,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { useLinkedQuotes } from "@/lib/linked-quotes";
+import { useLinkedQuotes } from "@/lib/quotes/linked-quotes";
 import type { Customer } from "@shared/models/customer";
 
 const ACTIVE_STAGES = new Set(["production", "material-requirement-slip", "ready-to-dispatch", "installation"]);

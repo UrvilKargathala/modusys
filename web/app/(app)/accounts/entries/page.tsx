@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { getMasters, loadEntries, toDate } from "@backend/server/accounts-data";
 import { istDateString } from "@shared/attendance-config";
 import { ENTRY_TYPES, TYPE_LABEL, ddmmyyyy, pickRange, totals } from "@shared/accounts";
-import { entrySheet } from "@/lib/accounts-export";
+import { entrySheet } from "@/lib/accounts/accounts-export";
 import { DatePicker } from "@/components/shared/date-picker";
 import { GlassFilterSelect } from "@/components/shared/glass-filter-select";
 import { Input } from "@/components/ui/input";

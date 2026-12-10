@@ -1,6 +1,6 @@
 "use client";
 
-import { nextWorkOrderNo, withWorkOrder, workOrderView, workOrdersOf } from "@/lib/pi-progress";
+import { nextWorkOrderNo, withWorkOrder, workOrderView, workOrdersOf } from "@/lib/purchase-orders/pi-progress";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -22,13 +22,13 @@ import { useAllVendors } from "@/lib/store/vendors-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { usePurchaseTemplateSettings } from "@/lib/store/quote-template-store";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser } from "@/lib/auth/session";
 import { MFG_STEPS, asPoStatus, mergeProcurement, mostUsed, poStatusLabel, type ExtraHardware, type ProcItem, type MfgStep, type PoMaterial, type PurchaseOrder } from "@shared/purchase-order";
 import { PoHardwareSelect } from "@/components/purchase-orders/po-hardware-select";
 import { formatPoDate } from "@/components/purchase-orders/po-dates";
 import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purchase-orders/mfg-history-dialog";
 import { cn } from "@/lib/utils";
-import { cutListHeaders, poDetailSections, psLabel } from "@/lib/purchase-order-export";
+import { cutListHeaders, poDetailSections, psLabel } from "@/lib/purchase-orders/purchase-order-export";
 
 function UsedColourSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
   const list = [...new Set([...options, value].filter(Boolean))];
