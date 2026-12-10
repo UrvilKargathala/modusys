@@ -160,7 +160,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="flex flex-col lg:col-span-2">
           <RevenueByMonthPanel range={range} />
         </div>
         <ConversionPanel ratePct={convKpis.conversionRatePct} distribution={dist} />

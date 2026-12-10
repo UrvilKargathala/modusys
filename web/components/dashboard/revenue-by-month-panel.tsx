@@ -24,8 +24,8 @@ export function RevenueByMonthPanel({ range }: { range: DateRange }) {
   );
 
   return (
-    <DashboardPanel icon={IndianRupee} title="Revenue by Month" className="h-auto" bodyClassName="py-5">
-      <PillBars data={data} format={compactInr} />
+    <DashboardPanel icon={IndianRupee} title="Revenue by Month" className="h-full" bodyClassName="flex flex-col py-5">
+      <PillBars data={data} format={compactInr} className="flex-1" />
     </DashboardPanel>
   );
 }
