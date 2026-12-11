@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { Customer } from "@shared/models/customer";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_CUSTOMERS: Customer[] = [];
 let all: Customer[] = EMPTY_CUSTOMERS;
@@ -87,9 +88,11 @@ export const customersStore = {
     const created = (await res.json()) as Customer;
     all = [created, ...all];
     emit();
+    markEdited(created.id);
     return created;
   },
   updateStage(id: string, stage: string) {
+    markEdited(id);
     ensureHydrated();
     all = all.map((c) => (c.id === id ? { ...c, stage: stage as Customer["stage"] } : c));
     emit();
@@ -103,6 +106,7 @@ export const customersStore = {
     });
   },
   updateCustomer(id: string, fields: Partial<Customer>) {
+    markEdited(id);
     ensureHydrated();
     all = all.map((c) => (c.id === id ? { ...c, ...fields } : c));
     emit();
@@ -120,6 +124,7 @@ export const customersStore = {
     fetch(`/api/customers/${id}`, { method: "DELETE" }).catch(refetch);
   },
   restoreCustomer(id: string) {
+    markEdited(id);
     ensureHydrated();
     fetch(`/api/customers/${id}`, {
       method: "PATCH",

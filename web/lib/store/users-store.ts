@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { OrgUser } from "@shared/models/user";
 import type { RoleKey } from "@shared/constants/roles";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_USERS: OrgUser[] = [];
 let users: OrgUser[] = EMPTY_USERS;
@@ -54,6 +55,7 @@ export const usersStore = {
     return null;
   },
   setStatus(userId: string, status: "active" | "inactive") {
+    markEdited(userId);
     ensureHydrated();
     users = users.map((u) => (u.id === userId ? { ...u, status } : u));
     emit();
@@ -64,6 +66,7 @@ export const usersStore = {
     }).then((r) => (r.ok ? undefined : refetch()), refetch);
   },
   assignRole(userId: string, role: RoleKey) {
+    markEdited(userId);
     ensureHydrated();
     users = users.map((u) => (u.id === userId ? { ...u, role } : u));
     emit();
@@ -93,6 +96,7 @@ export const usersStore = {
     return users.some((u) => u.id !== excludeUserId && u.email.toLowerCase() === email.trim().toLowerCase());
   },
   updateUser(userId: string, fields: { name: string; email: string }) {
+    markEdited(userId);
     ensureHydrated();
     users = users.map((u) => (u.id === userId ? { ...u, name: fields.name, email: fields.email } : u));
     emit();
@@ -109,6 +113,7 @@ export const usersStore = {
     fetch(`/api/users/${userId}`, { method: "DELETE" }).catch(refetch);
   },
   restoreUser(userId: string) {
+    markEdited(userId);
     refetch();
   },
 };

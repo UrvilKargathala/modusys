@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { asPoStatus, type PoStatus, type PurchaseOrder, type PurchaseOrderLine } from "@shared/purchase-order";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY: PurchaseOrder[] = [];
 let orders: PurchaseOrder[] = EMPTY;
@@ -63,15 +64,18 @@ export const purchaseOrdersStore = {
     );
     put(po);
     void import("@/lib/purchase-orders/job-flow").then((m) => m.advanceJobFromOrder(po, true));
+    markEdited(po.id);
     return po;
   },
   async update(id: string, fields: Partial<PurchaseOrderInput> & { status?: PoStatus }): Promise<PurchaseOrder> {
+    markEdited(id);
     const before = orders.find((o) => o.id === id)?.status;
     const po = await save(
       await fetch(`/api/purchase-orders/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields) })
     );
     put(po);
     if (po.material.proforma && (before === undefined || asPoStatus(before) !== asPoStatus(po.status))) void import("@/lib/purchase-orders/job-flow").then((m) => m.advanceJobFromOrder(po, false));
+    markEdited(po.id);
     return po;
   },
   async remove(id: string) {

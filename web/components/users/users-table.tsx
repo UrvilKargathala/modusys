@@ -45,6 +45,8 @@ import type { OrgUser } from "@shared/models/user";
 import { cn } from "@/lib/utils";
 import { useTableColumnOrder } from "@/components/shared/use-column-order";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 function formatLastActive(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -245,6 +247,7 @@ export function UsersTable({
 
   const allRows = table.getRowModel().rows;
   const { page, setPage, pageCount, paged: pagedRows, totalItems, pageSize } = usePagination(allRows);
+  useRecentEdits();
 
   return (
     <div className="flex flex-col gap-3">
@@ -312,8 +315,8 @@ export function UsersTable({
               </tr>
             ) : (
               pagedRows.map((row, idx) => (
-                <tr key={row.id} className="border-b border-grey-100 last:border-0 hover:bg-light-600/60">
-                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}</td>
+                <tr key={row.id} data-row-id={row.original.id} className={cn("border-b border-grey-100 last:border-0 hover:bg-light-600/60", editedRowClass(row.original.id))}>
+                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}<EditedTag id={row.original.id} /></td>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="whitespace-nowrap px-4 py-3 text-grey-700">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY: PurchaseFurniturePriceItem[] = [];
 let items: PurchaseFurniturePriceItem[] = EMPTY;
@@ -63,9 +64,11 @@ export const purchaseFurnitureStore = {
     items = [...items, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   update(id: string, fields: NewPurchaseFurnitureInput) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
@@ -78,6 +81,7 @@ export const purchaseFurnitureStore = {
     emit();
   },
   restore(id: string) {
+    markEdited(id);
     ensureHydrated();
     const taken = purchaseFurnitureStore.takenVariantIds(id);
     items = items.map((i) => (i.id === id ? { ...i, deleted: false, variantId: makeUniqueVariantId(i.variantId, taken) } : i));

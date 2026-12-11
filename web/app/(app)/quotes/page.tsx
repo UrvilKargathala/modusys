@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, FileStack, Search, Eye, Pencil, Copy, Trash2, Download, FileDown, Printer, ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, ChevronRight, Upload, FileArchive, ListOrdered, LayoutList, LayoutGrid, Layers, ClipboardList, ShoppingCart, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -22,6 +22,8 @@ import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import { downloadQuoteExportZip } from "@/lib/quotes/quote-export-zip";
 import { formatInr } from "@/lib/format";
 import { toastStore } from "@/lib/store/toast-store";
+import { editedRowClass, scrollToEditedRow, takeEditJump, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 import { remarkWithStatusNote, statusConfig, statusRemarkOf, type StatusKey } from "@shared/status";
 import { printQuotesReport } from "@/lib/quotes/quotes-report";
 import { useArchitects } from "@/lib/store/architects-store";
@@ -296,6 +298,17 @@ export default function QuotesPage() {
   }, [filtered]);
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(entries);
+  const editVersion = useRecentEdits();
+  useEffect(() => {
+    const target = takeEditJump(entries.flatMap((e) => e.quotes.map((q) => q.id)));
+    if (!target) return;
+    const idx = entries.findIndex((e) => e.quotes.some((q) => q.id === target));
+    const entry = entries[idx];
+    setPage(Math.floor(idx / pageSize));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (entry.quotes.length > 1) setOpenGroups((s) => new Set(s).add(entry.key));
+    scrollToEditedRow(target);
+  }, [entries, editVersion, pageSize, setPage]);
   const qCols = useColumnOrder("quote-columns", Object.keys(Q_HEADS));
 
   const SortHeader = ({ label, k, align = "left" }: { label: string; k: SortKey; align?: "left" | "right" }) => {
@@ -323,7 +336,10 @@ export default function QuotesPage() {
     const status = quote.status as StatusKey;
     const cells: Record<string, React.ReactNode> = {
       quoteNumber: (
-                        <td key="quoteNumber" className={cn("whitespace-nowrap px-2 py-0.5 font-number font-medium text-grey-800", sub && "pl-8")}>{quote.quoteNumber}</td>
+                        <td key="quoteNumber" className={cn("whitespace-nowrap px-2 py-0.5 font-number font-medium text-grey-800", sub && "pl-8")}>
+                          {quote.quoteNumber}
+                          <EditedTag id={quote.id} />
+                        </td>
       ),
       customer: (
                         <td key="customer" className="whitespace-nowrap px-2 py-0.5 text-grey-700">{customerName(quote.customerId)}</td>
@@ -497,7 +513,7 @@ export default function QuotesPage() {
       ),
     };
     return (
-      <tr key={quote.id} className={cn("hover:bg-light-600/60", sub && "bg-light-600/40")}>{qCols.order.map((k) => cells[k])}</tr>
+      <tr key={quote.id} data-row-id={quote.id} className={cn("hover:bg-light-600/60", sub && "bg-light-600/40", editedRowClass(quote.id))}>{qCols.order.map((k) => cells[k])}</tr>
     );
   };
 

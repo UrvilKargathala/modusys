@@ -16,6 +16,9 @@ import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { cn } from "@/lib/utils";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 const th = "whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900";
 
@@ -64,6 +67,7 @@ export function PurchaseFurniturePriceTable() {
     : i.rate
   );
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(sorted);
+  useRecentEdits();
 
   const handleDelete = () => {
     if (!deleteTarget) return;
@@ -126,8 +130,8 @@ export function PurchaseFurniturePriceTable() {
             </thead>
             <tbody>
               {paged.map((i, idx) => (
-                <tr key={i.id} className="border-t border-grey-100">
-                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}</td>
+                <tr key={i.id} data-row-id={i.id} className={cn("border-t border-grey-100", editedRowClass(i.id))}>
+                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}<EditedTag id={i.id} /></td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number font-medium text-grey-900">{i.variantId || <span className="text-grey-300">—</span>}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body text-grey-900"><Nums>{vendors.find((v) => v.id === i.vendorId)?.name || <span className="text-grey-400">Any vendor</span>}</Nums></td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body font-medium text-grey-900"><Nums>{nameOf(thicknesses, i.thicknessId)}</Nums></td>

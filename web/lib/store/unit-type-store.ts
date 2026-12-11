@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { UnitType, FurnitureLineItem } from "@shared/models/unit-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_ITEMS: UnitType[] = [];
 let items: UnitType[] = EMPTY_ITEMS;
@@ -90,15 +91,18 @@ export const unitTypeStore = {
     items = [...items, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateUnitType(id: string, fields: NewUnitTypeInput) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
     emit();
   },
   bulkAddLines(unitIds: string[], add: Pick<UnitType, "cabinetTypeLinks" | "components" | "externalFinishes" | "otherPanels" | "hardware">) {
+    markEdited(...unitIds);
     ensureHydrated();
     const ids = new Set(unitIds);
     let seq = 0;
@@ -141,6 +145,7 @@ export const unitTypeStore = {
     return { added, skipped };
   },
   bulkRemoveLines(unitIds: string[], pick: UnitTypeLinePick) {
+    markEdited(...unitIds);
     ensureHydrated();
     const ids = new Set(unitIds);
     let removed = 0;
@@ -175,6 +180,7 @@ export const unitTypeStore = {
     emit();
   },
   restoreUnitType(id: string) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, deleted: false } : i));
     persist();
@@ -214,6 +220,7 @@ export const unitTypeStore = {
     items = [...items, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
 };

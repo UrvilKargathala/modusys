@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { Vendor } from "@shared/purchase-order";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
   const canDelete = getCurrentUser().role === "super-admin";
@@ -54,6 +56,7 @@ export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
   }, [filtered, sort, dealers]);
   const toggleSort = (col: string) => setSort((s) => (s?.col !== col ? { col, desc: false } : !s.desc ? { col, desc: true } : null));
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(sorted);
+  useRecentEdits();
 
   const cell = (v: Vendor): Record<string, React.ReactNode> => ({
     [word]: <td className="px-2 py-0.5 text-xs font-body text-grey-900">{v.name}</td>,
@@ -118,12 +121,13 @@ export function VendorsTable({ dealers = false }: { dealers?: boolean }) {
             </thead>
             <tbody>
               {paged.map((v) => (
-                <tr key={v.id} className="hover:bg-light-600/60">
+                <tr key={v.id} data-row-id={v.id} className={cn("hover:bg-light-600/60", editedRowClass(v.id))}>
                   {colDrag.order.map((h) => (
                     <Fragment key={h}>{cell(v)[h]}</Fragment>
                   ))}
                   <td className="px-2 py-0.5">
                     <div className="flex items-center justify-end gap-1">
+                      <EditedTag id={v.id} className="ml-0 mr-1" />
                       <Tooltip>
                         <TooltipTrigger
                           aria-label="Edit"

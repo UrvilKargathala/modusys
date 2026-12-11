@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { FurniturePriceItem, HardwarePriceItem } from "@shared/models/pricing";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 import { makeUniqueVariantId, normalizeVariantId } from "@shared/variant-id";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_FURNITURE: FurniturePriceItem[] = [];
 let furnitureItems: FurniturePriceItem[] = EMPTY_FURNITURE;
@@ -104,9 +105,11 @@ export const pricingListStore = {
     furnitureItems = [...furnitureItems, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateFurnitureItem(id: string, fields: NewFurniturePriceInput) {
+    markEdited(id);
     ensureHydrated();
     furnitureItems = furnitureItems.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
@@ -119,6 +122,7 @@ export const pricingListStore = {
     emit();
   },
   restoreFurnitureItem(id: string) {
+    markEdited(id);
     ensureHydrated();
     const taken = pricingListStore.takenVariantIds(id);
     furnitureItems = furnitureItems.map((i) =>
@@ -140,9 +144,11 @@ export const pricingListStore = {
     hardwareItems = [...hardwareItems, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateHardwareItem(id: string, fields: Partial<NewHardwarePriceInput>) {
+    markEdited(id);
     ensureHydrated();
     hardwareItems = hardwareItems.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
@@ -155,12 +161,14 @@ export const pricingListStore = {
     emit();
   },
   restoreHardwareItem(id: string) {
+    markEdited(id);
     ensureHydrated();
     hardwareItems = hardwareItems.map((i) => (i.id === id ? { ...i, deleted: false } : i));
     persist();
     emit();
   },
   bulkSetCategory(ids: string[], categoryId: string) {
+    markEdited(...ids);
     ensureHydrated();
     const idSet = new Set(ids);
     hardwareItems = hardwareItems.map((i) => (idSet.has(i.id) ? { ...i, categoryId } : i));
@@ -168,6 +176,7 @@ export const pricingListStore = {
     emit();
   },
   bulkSetBrand(ids: string[], brandId: string) {
+    markEdited(...ids);
     ensureHydrated();
     const idSet = new Set(ids);
     hardwareItems = hardwareItems.map((i) => (idSet.has(i.id) ? { ...i, brandId } : i));
@@ -175,6 +184,7 @@ export const pricingListStore = {
     emit();
   },
   bulkAdjustDiscount(ids: string[], deltaPct: number) {
+    markEdited(...ids);
     ensureHydrated();
     const idSet = new Set(ids);
     hardwareItems = hardwareItems.map((i) =>

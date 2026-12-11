@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { CabinetType } from "@shared/models/cabinet-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_ITEMS: CabinetType[] = [];
 let items: CabinetType[] = EMPTY_ITEMS;
@@ -56,9 +57,11 @@ export const cabinetTypeStore = {
     items = [...items, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateCabinetType(id: string, fields: NewCabinetTypeInput) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
@@ -71,6 +74,7 @@ export const cabinetTypeStore = {
     emit();
   },
   restoreCabinetType(id: string) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, deleted: false } : i));
     persist();
@@ -100,6 +104,7 @@ export const cabinetTypeStore = {
     items = [...items, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
 };

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { scrollToEditedRow, takeEditJump, useRecentEdits } from "@/lib/store/recent-edits";
 
 export function TablePagination({
   page,
@@ -82,11 +83,29 @@ function buildPageNumbers(current: number, total: number): (number | "...")[] {
   return pages;
 }
 
-export function usePagination<T>(items: T[], pageSize = 20) {
+function rowIdOf(item: unknown): string {
+  if (!item || typeof item !== "object") return "";
+  const original = (item as { original?: unknown }).original;
+  if (original && typeof original === "object" && typeof (original as { id?: unknown }).id === "string") return (original as { id: string }).id;
+  const id = (item as { id?: unknown }).id;
+  return typeof id === "string" ? id : "";
+}
+
+export function usePagination<T>(items: T[], pageSize = 20, idOf: (item: T) => string = rowIdOf) {
   const [page, setPage] = useState(0);
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
   if (safePage !== page) setPage(safePage);
   const paged = items.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  const editVersion = useRecentEdits();
+  useEffect(() => {
+    const ids = items.map((i) => idOf(i));
+    const target = takeEditJump(ids.filter(Boolean));
+    if (!target) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPage(Math.floor(ids.indexOf(target) / pageSize));
+    scrollToEditedRow(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, editVersion, pageSize]);
   return { page: safePage, setPage, pageCount, paged, totalItems: items.length, pageSize };
 }

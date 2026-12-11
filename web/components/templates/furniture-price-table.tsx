@@ -19,6 +19,9 @@ import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { FurniturePriceItem } from "@shared/models/pricing";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { cn } from "@/lib/utils";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 const dimensionKeys = ["thicknessId", "rawMaterialTypeId", "internalColourId", "externalColourId"] as const;
 
@@ -103,6 +106,8 @@ export function FurniturePriceTable() {
   );
 
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(sorted);
+
+  useRecentEdits();
 
   const handleDelete = () => {
     if (!deleteTarget) return;
@@ -192,8 +197,8 @@ export function FurniturePriceTable() {
             </thead>
             <tbody>
               {paged.map((i, idx) => (
-                <tr key={i.id} className="border-t border-grey-100">
-                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}</td>
+                <tr key={i.id} data-row-id={i.id} className={cn("border-t border-grey-100", editedRowClass(i.id))}>
+                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}<EditedTag id={i.id} /></td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body text-grey-900">{brandName(i.brandId) || <span className="text-grey-300">—</span>}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number font-medium text-grey-900">{i.variantId || <span className="text-grey-300">—</span>}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body font-medium text-grey-900"><Nums>{materialName(i.thicknessId)}</Nums></td>

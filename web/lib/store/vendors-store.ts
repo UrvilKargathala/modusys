@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Vendor } from "@shared/purchase-order";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY: Vendor[] = [];
 let vendors: Vendor[] = EMPTY;
@@ -53,9 +54,11 @@ export const vendorsStore = {
     const created = (await res.json()) as Vendor;
     vendors = [...vendors, created].sort((a, b) => a.name.localeCompare(b.name));
     emit();
+    markEdited(created.id);
     return created;
   },
   updateVendor(id: string, fields: Partial<VendorInput>) {
+    markEdited(id);
     ensureHydrated();
     vendors = vendors.map((v) => (v.id === id ? { ...v, ...fields } : v));
     emit();
@@ -72,6 +75,7 @@ export const vendorsStore = {
     fetch(`/api/vendors/${id}`, { method: "DELETE" }).then((r) => { if (!r.ok) void refetch(); }, refetch);
   },
   restoreVendor(id: string) {
+    markEdited(id);
     fetch(`/api/vendors/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
