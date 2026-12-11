@@ -4,7 +4,7 @@ import { Children, Fragment, isValidElement, useState, type CSSProperties, type 
 import { ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectList, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "@/components/liquid-glass/glass-popup";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 type Opt = { value: string; label: string; disabled?: boolean };
 
@@ -71,13 +71,13 @@ export function GlassFilterSelect({
         >
           <GlassPopupSurface popup={popup} />
           <SelectList className="max-h-72 overflow-y-auto rounded-xl outline-none">
-            {options.map((o, i) => (
+            {selectedFirst(options, (o) => value !== "" && o.value === value).map((o, i) => (
               <SelectItem
                 key={o.value}
                 value={toKey(o.value)}
                 disabled={o.disabled}
                 style={{ "--glass-i": i } as CSSProperties}
-                className="relative flex h-9 cursor-pointer items-center rounded-xl px-3 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/5 data-[selected]:font-semibold data-[selected]:text-primary"
+                className="relative flex h-9 cursor-pointer items-center rounded-xl px-3 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/5 data-[selected]:bg-picked data-[selected]:font-semibold data-[selected]:text-grey-900"
               >
                 {o.label}
               </SelectItem>

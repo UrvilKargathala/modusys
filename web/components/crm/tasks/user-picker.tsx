@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useOrgUsers } from "@/lib/store/users-store";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function UserPicker({ value, onChange }: { value: string; onChange: (userId: string) => void }) {
   const users = useOrgUsers();
@@ -45,7 +45,7 @@ export function UserPicker({ value, onChange }: { value: string; onChange: (user
           className="mb-2"
         />
         <div className="flex max-h-52 flex-col overflow-y-auto">
-          {results.map((u) => (
+          {selectedFirst(results, (u) => u.id === value).map((u) => (
             <button data-opt
               key={u.id}
               type="button"
@@ -56,7 +56,7 @@ export function UserPicker({ value, onChange }: { value: string; onChange: (user
               }}
               className={cn(
                 "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
-                u.id === value ? "text-primary" : "text-grey-800"
+                u.id === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
               )}
             >
               <span className="flex items-center gap-2">

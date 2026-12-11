@@ -48,6 +48,7 @@
   --color-slate: #3b4b5a;
   --color-ice: #e4f1fb;
   --color-blush: #D6EFFA;
+  --color-picked: #FDCDBE;
   --color-ice-200: #bcd8ee;
   --color-ice-300: #cfe3f4;
   --color-success: #27ae60;
@@ -359,6 +360,7 @@
   --color-primary-100: #13293a;
   --color-ice: #142838;
   --color-blush: #13293a;
+  --color-picked: #4a2c22;
 }
 .dark .bg-white { background-color: var(--card); }
 .dark .bg-white\/50, .dark .bg-white\/55, .dark .bg-white\/60, .dark .bg-white\/65, .dark .bg-white\/70, .dark .bg-white\/75, .dark .bg-white\/80, .dark .bg-white\/85, .dark .bg-white\/90, .dark .bg-white\/95 { background-color: color-mix(in srgb, var(--card) 82%, transparent); }
@@ -900,7 +902,22 @@ table.col-fixed td, table.col-fixed th { overflow: hidden; text-overflow: ellips
 .page-enter > * > :nth-child(n + 8), .page-enter :is(.grid) > :nth-child(n + 8) { --i: 7; }
 .page-enter > * > * > .grid > *, .page-enter > * > .grid > * { animation-delay: calc((min(var(--i, 0), 8) + 1) * 70ms); }
 
+@keyframes bell-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 0%, transparent), 0 0 10px 1px color-mix(in srgb, var(--color-primary) 18%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-primary) 10%, transparent), 0 0 18px 4px color-mix(in srgb, var(--color-primary) 32%, transparent); }
+}
+@keyframes bell-ring {
+  0%, 86%, 100% { transform: rotate(0); }
+  88% { transform: rotate(14deg); }
+  91% { transform: rotate(-12deg); }
+  94% { transform: rotate(8deg); }
+  97% { transform: rotate(-4deg); }
+}
+.bell-glow { animation: bell-glow 2.4s ease-in-out infinite; background-color: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.bell-glow > svg { transform-origin: 50% 10%; animation: bell-ring 4.8s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .bell-glow, .bell-glow > svg,
   .bar-grow, .col-grow, .rise-in, .gauge-sweep, .flow-dash,
   .page-enter h1, .page-enter > * > *, .page-enter > * > .grid > *, .page-enter > * > * > .grid > * { animation: none; }
 }

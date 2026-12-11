@@ -164,7 +164,7 @@ export function UnitTypeBulkAddDialog({ open, onOpenChange }: { open: boolean; o
                 <TabsTrigger value="hardware">Hardware (<span className="font-number">{lines.hardware.length}</span>)</TabsTrigger>
               </TabsList>
               <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden">
-                <UnitTypeLinesTabs lines={lines} onChange={setLines} />
+                <UnitTypeLinesTabs lines={lines} onChange={(patch) => setLines((l) => ({ ...l, ...patch }))} />
               </div>
             </Tabs>
           </section>

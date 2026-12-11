@@ -20,7 +20,7 @@ import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { groupTotal, groupSqFt, hardwareLineTotal, hardwareQtyHint, evaluateFormula, SQMM_PER_SQFT, resolveLineItemDimensions, carcassUnitFor } from "@/lib/quotes/quote-pricing";
 import type { QuoteCabinet } from "@shared/models/quote";
 import type { FurnitureLineItem, UnitTypeHardware } from "@shared/models/unit-type";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function blankLineItem(): FurnitureLineItem {
   return {
@@ -371,7 +371,7 @@ export function CabinetTypeSelect({ value, onChange, compact = false }: { value:
       <PopoverContent align="start" className="w-[min(32rem,calc(100vw-2rem))] p-2">
         <Input autoFocus placeholder="Search cabinet types" value={query} onChange={(e) => setQuery(e.target.value)} className="mb-2" />
         <div className="flex max-h-52 flex-col overflow-y-auto">
-          {results.map((c) => (
+          {selectedFirst(results, (c) => c.id === value).map((c) => (
             <button data-opt
               key={c.id}
               type="button"
@@ -382,7 +382,7 @@ export function CabinetTypeSelect({ value, onChange, compact = false }: { value:
               }}
               className={cn(
                 "flex w-full min-w-0 items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
-                c.id === value ? "text-primary" : "text-grey-800"
+                c.id === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
               )}
             >
               <span className="min-w-0 break-words">{c.name}</span>

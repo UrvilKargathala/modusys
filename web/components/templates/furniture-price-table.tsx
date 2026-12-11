@@ -32,6 +32,8 @@ export function FurniturePriceTable() {
   const rawMaterialTypes = useMaterialItems("raw-material-type");
   const internalColours = useMaterialItems("internal-colour");
   const externalColours = useMaterialItems("external-colour");
+  const brands = useMaterialItems("brand");
+  const brandName = (id?: string) => (id ? brands.find((b) => b.id === id)?.name ?? "" : "");
   const materialName = (id: string) =>
     [...thicknesses, ...rawMaterialTypes, ...internalColours, ...externalColours].find((m) => m.id === id)?.name ?? "—";
   const [filterDimension, setFilterDimension] = useState<(typeof dimensionKeys)[number] | "all">("all");
@@ -80,6 +82,7 @@ export function FurniturePriceTable() {
       if (!q) return true;
       return (
         i.variantId.toLowerCase().includes(q) ||
+        brandName(i.brandId).toLowerCase().includes(q) ||
         (i.description ?? "").toLowerCase().includes(q) ||
         [i.thicknessId, i.rawMaterialTypeId, i.internalColourId, i.externalColourId].some((id) => materialName(id).toLowerCase().includes(q))
       );
@@ -87,9 +90,10 @@ export function FurniturePriceTable() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, filterDimension, filterValue, search]);
 
-  const { header, sortRows } = useTableSort<"variantId" | "thickness" | "rawMaterial" | "internal" | "external" | "description" | "rate">("thickness");
+  const { header, sortRows } = useTableSort<"brand" | "variantId" | "thickness" | "rawMaterial" | "internal" | "external" | "description" | "rate">("thickness");
   const sorted = sortRows(filtered, (i, key) =>
-    key === "variantId" ? i.variantId
+    key === "brand" ? brandName(i.brandId)
+    : key === "variantId" ? i.variantId
     : key === "thickness" ? materialName(i.thicknessId)
     : key === "rawMaterial" ? materialName(i.rawMaterialTypeId)
     : key === "internal" ? materialName(i.internalColourId)
@@ -175,6 +179,7 @@ export function FurniturePriceTable() {
             <thead className="bg-[var(--table-head)]">
               <tr>
                 <th className="whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900">Sr No</th>
+                <th className="whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900">{header("brand", "Brand")}</th>
                 <th className="whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900">{header("variantId", "Variant ID")}</th>
                 <th className="whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900">{header("thickness", "Thickness")}</th>
                 <th className="whitespace-nowrap px-4 py-2.5 text-xs font-body font-semibold text-grey-900">{header("rawMaterial", "Raw Material Type")}</th>
@@ -189,6 +194,7 @@ export function FurniturePriceTable() {
               {paged.map((i, idx) => (
                 <tr key={i.id} className="border-t border-grey-100">
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body text-grey-900">{brandName(i.brandId) || <span className="text-grey-300">—</span>}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-number font-medium text-grey-900">{i.variantId || <span className="text-grey-300">—</span>}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body font-medium text-grey-900"><Nums>{materialName(i.thicknessId)}</Nums></td>
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] font-body text-grey-900"><Nums>{materialName(i.rawMaterialTypeId)}</Nums></td>

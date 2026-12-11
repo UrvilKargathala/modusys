@@ -204,7 +204,7 @@ function CreateQuotePage() {
   return (
     <FollowPriceListContext.Provider value={!editId}>
     <div ref={rootRef} className="-mx-2 -mt-4 flex flex-col gap-2 lg:-mx-4 lg:-mt-6">
-      <div ref={headerRef} className="sticky -top-4 z-20 -mx-2 flex flex-col gap-3 border-b border-grey-100 bg-light px-2 pb-3 pt-2 lg:-top-6 lg:-mx-2">
+      <div ref={headerRef} className="sticky -top-4 z-20 -mx-2 flex flex-col gap-3 border-b border-grey-100 bg-light px-2 pb-3 pt-2 lg:-top-4 lg:-mx-2 lg:pt-4">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>

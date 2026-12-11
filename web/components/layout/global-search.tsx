@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, FileText, Users, Building2 } from "lucide-react";
@@ -83,7 +84,7 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
           aria-label="Search"
           title={collapsed ? "Search (Ctrl/Cmd + K)" : undefined}
           onClick={() => setOpen(true)}
-          className={`flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 px-3 py-2 text-sm font-body font-medium text-grey-500 transition-colors hover:bg-light-500 hover:text-grey-900 ${collapsed ? "justify-center px-0" : ""}`}
+          className={cn("flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 px-3 py-2 text-sm font-body font-medium text-grey-500 transition-colors hover:bg-light-500 hover:text-grey-900", collapsed && "mx-auto h-10 w-10 justify-center border-transparent bg-transparent p-0 text-grey-600 hover:bg-light-600")}
         >
           <Search className="h-[18px] w-[18px] shrink-0" />
           {!collapsed && (

@@ -75,7 +75,9 @@ export function SelectField({
   const current = String(value ?? inner);
   const shown = opts.find((o) => o.value === current) ?? opts[0];
   const searchable = opts.length > 7 || !!onAdd || !!onAddClick;
-  const results = searchable ? opts.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())) : opts;
+  const matched = searchable ? opts.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())) : opts;
+  const picked = current === "" ? undefined : matched.find((o) => o.value === current);
+  const results = picked ? [picked, ...matched.filter((o) => o !== picked)] : matched;
   const choose = (v: string) => {
     setInner(v);
     const ev = { target: { value: v, name: name ?? "" }, currentTarget: { value: v, name: name ?? "" } };
@@ -116,7 +118,7 @@ export function SelectField({
               }}
               className={cn(
                 "flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600 disabled:cursor-not-allowed disabled:text-grey-300",
-                o.value === current ? "text-primary" : "text-grey-800"
+                o.value === current ? "bg-picked font-medium text-grey-900" : "text-grey-800"
               )}
             >
               <span className="min-w-0 truncate">{o.label}</span>

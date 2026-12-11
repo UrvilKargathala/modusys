@@ -83,7 +83,7 @@ export function HardwarePriceFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Hardware Price" : "Add Hardware Price"}</DialogTitle>
           <DialogDescription>
@@ -92,20 +92,27 @@ export function HardwarePriceFormDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hp-article">Article No. *</Label>
-            <Input
-              id="hp-article"
-              value={values.articleNo}
-              onChange={(e) => {
-                setValues((v) => ({ ...v, articleNo: e.target.value }));
-                setArticleNoError(null);
-              }}
-            />
-            {articleNoError && <span className="text-xs font-body text-error">{articleNoError}</span>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="hp-article">Article No. *</Label>
+              <Input
+                id="hp-article"
+                value={values.articleNo}
+                onChange={(e) => {
+                  setValues((v) => ({ ...v, articleNo: e.target.value }));
+                  setArticleNoError(null);
+                }}
+              />
+              {articleNoError && <span className="text-xs font-body text-error">{articleNoError}</span>}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Level Type</Label>
+              <MaterialReferenceSelect
+                category="level-type"
+                value={values.levelTypeId}
+                onChange={(id) => setValues((v) => ({ ...v, levelTypeId: id }))}
+              />
+            </div>
             <div className="flex flex-col gap-1.5">
               <Label>Category *</Label>
               <MaterialReferenceSelect
@@ -122,38 +129,14 @@ export function HardwarePriceFormDialog({
                 onChange={(id) => setValues((v) => ({ ...v, brandId: id }))}
               />
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label>Level Type</Label>
-            <MaterialReferenceSelect
-              category="level-type"
-              value={values.levelTypeId}
-              onChange={(id) => setValues((v) => ({ ...v, levelTypeId: id }))}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="hp-description">Product Description</Label>
-            <textarea
-              id="hp-description"
-              rows={3}
-              value={values.description}
-              onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
-              className="w-full resize-none rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label>Unit *</Label>
-            <MaterialReferenceSelect
-              category="unit"
-              value={values.unitId}
-              onChange={(id) => setValues((v) => ({ ...v, unitId: id }))}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label>Unit *</Label>
+              <MaterialReferenceSelect
+                category="unit"
+                value={values.unitId}
+                onChange={(id) => setValues((v) => ({ ...v, unitId: id }))}
+              />
+            </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="hp-mrp">MRP (₹) *</Label>
               <Input
@@ -180,12 +163,21 @@ export function HardwarePriceFormDialog({
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-body text-grey-400">%</span>
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label>Rate After Discount</Label>
-            <div className="rounded-lg border border-grey-100 bg-light-600 px-3 py-2 text-sm font-number font-semibold text-grey-700">
-              ₹{rateAfterDiscount(values).toFixed(2)}
+            <div className="flex flex-col gap-1.5">
+              <Label>Rate After Discount</Label>
+              <div className="rounded-lg border border-grey-100 bg-light-600 px-3 py-2 text-sm font-number font-semibold text-grey-700">
+                ₹{rateAfterDiscount(values).toFixed(2)}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="hp-description">Product Description</Label>
+              <textarea
+                id="hp-description"
+                rows={3}
+                value={values.description}
+                onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
+                className="w-full resize-none rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
+              />
             </div>
           </div>
 

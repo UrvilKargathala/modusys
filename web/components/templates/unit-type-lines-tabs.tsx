@@ -36,12 +36,12 @@ function newHardwareLine(): UnitTypeHardware {
   return { id: `uth-new-${Date.now()}-${hardwareSeq}`, categoryId: "", hardwareItemId: "", qtyFormula: "1" };
 }
 
-export function UnitTypeLinesTabs({ lines, onChange }: { lines: UnitTypeLines; onChange: (next: UnitTypeLines) => void }) {
+export function UnitTypeLinesTabs({ lines, onChange }: { lines: UnitTypeLines; onChange: (patch: Partial<UnitTypeLines>) => void }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   function useLineList(key: "externalFinishes" | "otherPanels") {
     const list = lines[key];
-    const set = (next: FurnitureLineItem[]) => onChange({ ...lines, [key]: next });
+    const set = (next: FurnitureLineItem[]) => onChange({ [key]: next });
     return {
       list,
       add: () => set([...list, newLineItem()]),
@@ -71,7 +71,7 @@ export function UnitTypeLinesTabs({ lines, onChange }: { lines: UnitTypeLines; o
   const otherPanels = useLineList("otherPanels");
 
   const hardware = lines.hardware;
-  const setHardware = (next: UnitTypeHardware[]) => onChange({ ...lines, hardware: next });
+  const setHardware = (next: UnitTypeHardware[]) => onChange({ hardware: next });
   const updateHardware = (id: string, patch: Partial<UnitTypeHardware>) =>
     setHardware(hardware.map((h) => (h.id === id ? { ...h, ...patch } : h)));
   const removeHardware = (id: string) => setHardware(hardware.filter((h) => h.id !== id));
@@ -90,8 +90,8 @@ export function UnitTypeLinesTabs({ lines, onChange }: { lines: UnitTypeLines; o
         <UnitTypeComponentsSection
           cabinetTypeLinks={lines.cabinetTypeLinks}
           components={lines.components}
-          onCabinetTypeLinksChange={(links) => onChange({ ...lines, cabinetTypeLinks: links })}
-          onComponentsChange={(items) => onChange({ ...lines, components: items })}
+          onCabinetTypeLinksChange={(links) => onChange({ cabinetTypeLinks: links })}
+          onComponentsChange={(items) => onChange({ components: items })}
         />
       </TabsContent>
 

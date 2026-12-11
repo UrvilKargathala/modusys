@@ -23,7 +23,7 @@ import { cabinetTypeStore, type NewCabinetTypeInput } from "@/lib/store/cabinet-
 import type { CabinetType, CabinetComponent } from "@shared/models/cabinet-type";
 
 function emptyValues(): NewCabinetTypeInput {
-  return { name: "", shortCode: "", active: true, brandId: "", description: "", components: [] };
+  return { name: "", shortCode: "", active: true, brandId: "", description: "", shortDescription: "", components: [] };
 }
 
 let newComponentSeq = 0;
@@ -70,6 +70,7 @@ export function CabinetTypeFormDialog({
             active: item.active,
             brandId: item.brandId,
             description: item.description,
+            shortDescription: item.shortDescription ?? "",
             components: item.components,
           }
         : emptyValues()
@@ -166,14 +167,25 @@ export function CabinetTypeFormDialog({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ct-description">Description</Label>
-            <Input
-              id="ct-description"
-              placeholder="e.g. Premium Base Cabinet"
-              value={values.description}
-              onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="ct-description">Description</Label>
+              <Input
+                id="ct-description"
+                placeholder="e.g. Premium Base Cabinet"
+                value={values.description}
+                onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="ct-short-description">Short Description</Label>
+              <Input
+                id="ct-short-description"
+                placeholder="Shown on the quote PDF, e.g. 16mm BWP Ply with Suede Laminate"
+                value={values.shortDescription ?? ""}
+                onChange={(e) => setValues((v) => ({ ...v, shortDescription: e.target.value }))}
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-3">

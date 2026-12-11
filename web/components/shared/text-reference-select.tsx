@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function TextReferenceSelect({
   label,
@@ -103,7 +103,7 @@ export function TextReferenceSelect({
           className="mb-2"
         />
         <div className={cn("flex flex-col overflow-y-auto", wide ? "max-h-80" : "max-h-52")}>
-          {results.map((o) =>
+          {selectedFirst(results, (o) => o === value).map((o) =>
             editing?.from === o ? (
               <div key={o} className="flex items-center gap-1 px-1 py-0.5">
                 <Input
@@ -132,7 +132,7 @@ export function TextReferenceSelect({
                 </button>
               </div>
             ) : (
-              <div key={o} className={cn("flex items-center rounded-md hover:bg-light-600", o === value ? "text-primary" : "text-grey-800")}>
+              <div key={o} className={cn("flex items-center rounded-md hover:bg-light-600", o === value ? "bg-picked font-medium text-grey-900" : "text-grey-800")}>
                 <button
                   type="button"
                   data-opt

@@ -28,7 +28,7 @@ import {
 import type { FurniturePriceItem } from "@shared/models/pricing";
 
 function emptyValues(): NewFurniturePriceInput {
-  return { thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", description: "" };
+  return { thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", description: "", brandId: "" };
 }
 
 export function FurniturePriceFormDialog({
@@ -54,17 +54,19 @@ export function FurniturePriceFormDialog({
   const rawMaterialTypes = useMaterialItems("raw-material-type");
   const internalColours = useMaterialItems("internal-colour");
   const externalColours = useMaterialItems("external-colour");
+  const defaultBrandId = useMaterialItems("brand").find((b) => b.name.trim().toLowerCase() === "the furn")?.id ?? "";
   const { nameOfColour, finishIdOf, colourIdFor } = useFinishColours();
 
   useEffect(() => {
     if (!open) return;
     setValues(
       item
-        ? { thicknessId: item.thicknessId, rawMaterialTypeId: item.rawMaterialTypeId, internalColourId: item.internalColourId, externalColourId: item.externalColourId, rate: item.rate, variantId: item.variantId, description: item.description ?? "" }
-        : { ...emptyValues(), ...initialValues }
+        ? { thicknessId: item.thicknessId, rawMaterialTypeId: item.rawMaterialTypeId, internalColourId: item.internalColourId, externalColourId: item.externalColourId, rate: item.rate, variantId: item.variantId, description: item.description ?? "", brandId: item.brandId ?? "" }
+        : { ...emptyValues(), brandId: defaultBrandId, ...initialValues }
     );
     setDuplicate(null);
     setVariantTouched(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, item, initialValues]);
 
   const nameOf = (list: { id: string; name: string }[], id: string) => list.find((m) => m.id === id)?.name ?? "";
@@ -100,7 +102,7 @@ export function FurniturePriceFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Furniture Price" : "Add Furniture Price"}</DialogTitle>
           <DialogDescription>
@@ -110,86 +112,96 @@ export function FurniturePriceFormDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label>Thickness</Label>
-            <MaterialReferenceSelect
-              category="thickness"
-              value={values.thicknessId}
-              onChange={(id) => setValues((v) => ({ ...v, thicknessId: id }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Raw Material Type</Label>
-            <MaterialReferenceSelect
-              category="raw-material-type"
-              value={values.rawMaterialTypeId}
-              onChange={(id) => setValues((v) => ({ ...v, rawMaterialTypeId: id }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>Internal Colour</Label>
-            <MaterialReferenceSelect
-              category="finish-material"
-              sorted
-              value={finishIdOf("internal-colour", values.internalColourId)}
-              fallbackText={nameOfColour("internal-colour", values.internalColourId) || undefined}
-              onChange={(id) => setValues((v) => ({ ...v, internalColourId: colourIdFor("internal-colour", id) }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label>External Colour</Label>
-            <MaterialReferenceSelect
-              category="finish-material"
-              sorted
-              value={finishIdOf("external-colour", values.externalColourId)}
-              fallbackText={nameOfColour("external-colour", values.externalColourId) || undefined}
-              onChange={(id) => setValues((v) => ({ ...v, externalColourId: colourIdFor("external-colour", id) }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fp-description">Description</Label>
-            <Input
-              id="fp-description"
-              value={values.description ?? ""}
-              maxLength={500}
-              placeholder="Optional"
-              onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
-            />
-          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label>Thickness</Label>
+              <MaterialReferenceSelect
+                category="thickness"
+                value={values.thicknessId}
+                onChange={(id) => setValues((v) => ({ ...v, thicknessId: id }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Raw Material Type</Label>
+              <MaterialReferenceSelect
+                category="raw-material-type"
+                value={values.rawMaterialTypeId}
+                onChange={(id) => setValues((v) => ({ ...v, rawMaterialTypeId: id }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Internal Colour</Label>
+              <MaterialReferenceSelect
+                category="finish-material"
+                sorted
+                value={finishIdOf("internal-colour", values.internalColourId)}
+                fallbackText={nameOfColour("internal-colour", values.internalColourId) || undefined}
+                onChange={(id) => setValues((v) => ({ ...v, internalColourId: colourIdFor("internal-colour", id) }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>External Colour</Label>
+              <MaterialReferenceSelect
+                category="finish-material"
+                sorted
+                value={finishIdOf("external-colour", values.externalColourId)}
+                fallbackText={nameOfColour("external-colour", values.externalColourId) || undefined}
+                onChange={(id) => setValues((v) => ({ ...v, externalColourId: colourIdFor("external-colour", id) }))}
+              />
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fp-variant">Variant ID</Label>
-            <Input
-              id="fp-variant"
-              className="font-number"
-              value={variantId}
-              maxLength={VARIANT_ID_MAX}
-              placeholder="18MM-BWP-PLY-WHITE"
-              autoComplete="off"
-              aria-invalid={showVariantError}
-              onChange={(e) => {
-                setVariantTouched(true);
-                setValues((v) => ({ ...v, variantId: sanitizeVariantIdInput(e.target.value) }));
-              }}
-            />
-            {showVariantError ? (
-              <span className="text-xs font-body text-error">{variantError}</span>
-            ) : (
-              <span className="text-xs font-body text-grey-400">Letters, numbers and dashes only. Must be unique.</span>
-            )}
-          </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fp-variant">Variant ID</Label>
+              <Input
+                id="fp-variant"
+                className="font-number"
+                value={variantId}
+                maxLength={VARIANT_ID_MAX}
+                placeholder="18MM-BWP-PLY-WHITE"
+                autoComplete="off"
+                aria-invalid={showVariantError}
+                onChange={(e) => {
+                  setVariantTouched(true);
+                  setValues((v) => ({ ...v, variantId: sanitizeVariantIdInput(e.target.value) }));
+                }}
+              />
+              {showVariantError ? (
+                <span className="text-xs font-body text-error">{variantError}</span>
+              ) : (
+                <span className="text-xs font-body text-grey-400">Letters, numbers and dashes only. Must be unique.</span>
+              )}
+            </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fp-rate">Rate (sq.ft)</Label>
-            <Input
-              id="fp-rate"
-              type="number"
-              min={0}
-              step={0.01}
-              className="font-number"
-              value={values.rate || ""}
-              onChange={(e) => setValues((v) => ({ ...v, rate: Number(e.target.value) }))}
-            />
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fp-rate">Rate (sq.ft)</Label>
+              <Input
+                id="fp-rate"
+                type="number"
+                min={0}
+                step={0.01}
+                className="font-number"
+                value={values.rate || ""}
+                onChange={(e) => setValues((v) => ({ ...v, rate: Number(e.target.value) }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Brand</Label>
+              <MaterialReferenceSelect
+                category="brand"
+                value={values.brandId ?? ""}
+                onChange={(id) => setValues((v) => ({ ...v, brandId: id }))}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="fp-description">Description</Label>
+              <Input
+                id="fp-description"
+                value={values.description ?? ""}
+                maxLength={500}
+                placeholder="Optional"
+                onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
+              />
+            </div>
           </div>
 
           {duplicate && (

@@ -2,13 +2,13 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { notificationPanelStore, useNotificationPanelOpen } from "@/lib/store/notification-panel-store";
-import { Bell, Check, CheckCheck, BellOff, type LucideIcon } from "lucide-react";
+import { Bell, Check, CheckCheck, BellOff, ArrowRight, type LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { isToday } from "@/lib/layout/notification-style";
 import { cn } from "@/lib/utils";
 
 export type NotificationRow = {
   id: string;
+  kind?: string;
   title?: string;
   message: string;
   createdAt: string;
@@ -30,75 +30,91 @@ export function timeAgo(iso: string) {
   return `${Math.round(hours / 24)}d ago`;
 }
 
+const WEEKDAY = new Intl.DateTimeFormat("en-IN", { weekday: "short" });
+const TIME = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+
+function stamp(iso: string) {
+  const d = new Date(iso);
+  const days = (Date.now() - d.getTime()) / 86400000;
+  const time = TIME.format(d).toUpperCase();
+  if (days < 7) return `${WEEKDAY.format(d)} ${time}`;
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${d.getFullYear()}`;
+}
+
 export function NotificationRowItem({ n, onOpen }: { n: NotificationRow; onOpen: () => void }) {
+  const showActions = n.actionNeeded && n.unread && n.kind !== "app-error";
   return (
-    <div
-      className={cn(
-        "group relative flex items-stretch border-l-[3px] transition-colors",
-        n.unread ? "border-l-primary bg-primary-transparent hover:bg-primary-100" : "border-l-transparent hover:bg-light-600"
-      )}
-    >
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 pr-2 text-left">
-        <span
-          className={cn(
-            "relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-            n.bgClass,
-            n.iconClass,
-            !n.unread && "opacity-60"
-          )}
-        >
-          <n.icon className="h-4 w-4" />
-          {n.actionNeeded && n.unread && (
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-error ring-2 ring-popover" />
-          )}
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span
-            className={cn(
-              "text-sm font-body leading-snug",
-              n.unread ? "font-semibold text-grey-900" : "font-normal text-grey-500"
-            )}
-          >
-            {n.message}
-          </span>
-          <span className={cn("text-xs font-number", n.unread ? "text-primary" : "text-grey-300")}>
-            {timeAgo(n.createdAt)}
-          </span>
-        </span>
-      </button>
-      <span className="flex w-9 shrink-0 items-center justify-center">
-        {n.unread && (
-          <>
-            <span className="h-2.5 w-2.5 rounded-full bg-primary group-hover:hidden" aria-label="Unread" />
-            <button
-              type="button"
-              onClick={n.onMarkRead}
-              aria-label="Mark as read"
-              title="Mark as read"
-              className="hidden h-6 w-6 items-center justify-center rounded-full text-grey-500 hover:bg-white hover:text-primary group-hover:flex"
-            >
-              <Check className="h-3.5 w-3.5" />
-            </button>
-          </>
+    <div className="group relative flex gap-3 px-4 py-3.5 transition-colors hover:bg-light-600/70">
+      <button type="button" onClick={onOpen} aria-label={`Open: ${n.title || "Notification"}`} className="absolute inset-0" />
+      <span className={cn("relative z-0 mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5", n.bgClass, n.iconClass, !n.unread && "opacity-60")}>
+        <n.icon className="h-[18px] w-[18px]" />
+        {n.actionNeeded && n.unread && (
+          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-error ring-2 ring-popover" />
         )}
       </span>
+      <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-start justify-between gap-2">
+          <span className={cn("text-[13.5px] font-body leading-snug", n.unread ? "font-semibold text-grey-900" : "font-medium text-grey-600")}>
+            {n.title || "Notification"}
+          </span>
+          {n.unread ? (
+            <span className="pointer-events-auto relative z-10 flex h-5 w-5 shrink-0 items-center justify-center">
+              <span className="h-2 w-2 rounded-full bg-success group-hover:hidden" aria-label="Unread" />
+              <button
+                type="button"
+                onClick={n.onMarkRead}
+                aria-label="Mark as read"
+                title="Mark as read"
+                className="hidden h-5 w-5 items-center justify-center rounded-full text-grey-500 hover:bg-white hover:text-primary group-hover:flex"
+              >
+                <Check className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center justify-between gap-2 text-[11px] font-body text-grey-400">
+          <span>{stamp(n.createdAt)}</span>
+          <span className="font-number">{timeAgo(n.createdAt)}</span>
+        </div>
+        <p className={cn(
+          "mt-1 line-clamp-3 rounded-xl border border-grey-100 bg-light-600 px-3 py-2 text-xs font-body leading-relaxed [overflow-wrap:anywhere]",
+          n.unread ? "text-grey-700" : "text-grey-500"
+        )} title={n.message}>
+          {n.message}
+        </p>
+        {showActions && (
+          <div className="pointer-events-auto relative z-10 mt-1.5 flex gap-2">
+            <button type="button" onClick={n.onMarkRead} className="rounded-lg border border-grey-200 bg-white px-3 py-1.5 text-xs font-body font-medium text-grey-700 transition-colors hover:bg-light-600">
+              Mark as read
+            </button>
+            <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 rounded-lg bg-grey-900 px-3 py-1.5 text-xs font-body font-medium text-white transition-colors hover:bg-grey-800 dark:bg-white dark:text-grey-900">
+              Open
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function Group({ label, rows, onOpen }: { label: string; rows: NotificationRow[]; onOpen: (n: NotificationRow) => void }) {
-  if (rows.length === 0) return null;
-  return (
-    <div className="flex flex-col">
-      <span className="sticky top-0 z-10 bg-popover px-4 pb-1 pt-3 text-[10px] font-body font-semibold uppercase tracking-wide text-grey-400">
-        {label}
-      </span>
-      {rows.map((n) => (
-        <NotificationRowItem key={n.id} n={n} onOpen={() => onOpen(n)} />
-      ))}
-    </div>
-  );
+const TABS = [
+  { key: "all", label: "View all", kinds: null },
+  { key: "tasks", label: "Tasks", kinds: ["assigned", "completed", "mentioned", "task-assigned", "task-completed", "task-due"] },
+  { key: "sales", label: "Sales", kinds: ["new-lead", "stale-quote", "quote-status", "vendor-enquiry"] },
+  { key: "team", label: "Team", kinds: ["leave-requested", "leave-approved", "leave-rejected", "attendance-correction"] },
+  { key: "alerts", label: "Alerts", kinds: ["app-error"] },
+] as const;
+type TabKey = (typeof TABS)[number]["key"];
+
+function inTab(row: NotificationRow, key: TabKey) {
+  const tab = TABS.find((t) => t.key === key);
+  if (!tab || !tab.kinds) return true;
+  return (tab.kinds as readonly string[]).includes(row.kind ?? "");
 }
+
 
 const DESKTOP = "(min-width: 1024px)";
 function useIsDesktop() {
@@ -128,9 +144,11 @@ export function NotificationPanel({
   const setOpen = (next: boolean) => {
     if (onScreen) notificationPanelStore.set(next);
   };
-  const [tab, setTab] = useState<"all" | "unread">("all");
+  const [tab, setTab] = useState<TabKey>("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const unreadCount = rows.filter((r) => r.unread).length;
-  const shown = tab === "unread" ? rows.filter((r) => r.unread) : rows;
+  const tabs = TABS.map((t) => ({ ...t, unread: rows.filter((r) => r.unread && inTab(r, t.key)).length, total: rows.filter((r) => inTab(r, t.key)).length })).filter((t) => t.key === "all" || t.total > 0);
+  const shown = rows.filter((r) => inTab(r, tab) && (!unreadOnly || r.unread));
 
   const handleOpen = (n: NotificationRow) => {
     n.onClick();
@@ -141,7 +159,10 @@ export function NotificationPanel({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-        className={inSidebar ? "relative flex h-9 w-9 items-center justify-center rounded-full text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900" : "relative flex h-9 w-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-100"}
+        className={cn(
+          inSidebar ? "relative flex h-10 w-10 items-center justify-center rounded-xl text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900" : "relative flex h-9 w-9 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-100",
+          unreadCount > 0 && !open && "bell-glow text-primary"
+        )}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
@@ -150,64 +171,81 @@ export function NotificationPanel({
           </span>
         )}
       </PopoverTrigger>
-      <PopoverContent side={inSidebar ? "right" : undefined} align={inSidebar ? "start" : "end"} className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 p-0">
-        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
-          <div className="flex items-center gap-2">
-            <span className="font-heading text-base font-semibold text-grey-900">Notifications</span>
-            {unreadCount > 0 && (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-number font-medium text-white">
-                {unreadCount} new
-              </span>
-            )}
+      <PopoverContent side={inSidebar ? "right" : undefined} align={inSidebar ? "start" : "end"} className="w-[min(26rem,calc(100vw-1.5rem))] gap-0 overflow-hidden rounded-2xl p-0">
+        <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
+          <span className="font-heading text-[17px] font-semibold text-grey-900">Notifications</span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setUnreadOnly((v) => !v)}
+              aria-pressed={unreadOnly}
+              className={cn("rounded-lg px-2 py-1 text-[11px] font-body font-medium transition-colors", unreadOnly ? "bg-primary-transparent text-primary" : "text-grey-500 hover:bg-light-600 hover:text-grey-800")}
+            >
+              Unread only
+            </button>
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              disabled={unreadCount === 0}
+              aria-label="Mark all as read"
+              title="Mark all as read"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-grey-500 transition-colors hover:bg-light-600 hover:text-primary disabled:cursor-default disabled:text-grey-200 disabled:hover:bg-transparent"
+            >
+              <CheckCheck className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onMarkAllRead}
-            disabled={unreadCount === 0}
-            className="flex items-center gap-1 text-xs font-body font-medium text-primary hover:underline disabled:cursor-default disabled:text-grey-300 disabled:no-underline"
-          >
-            <CheckCheck className="h-3.5 w-3.5" />
-            Mark all as read
-          </button>
         </div>
 
         <div className="px-4 pb-3">
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-light-600 p-1">
-            {(["all", "unread"] as const).map((t) => (
+          <div className="flex gap-1 overflow-x-auto rounded-xl border border-grey-100 bg-light-600 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tabs.map((t) => (
               <button
-                key={t}
+                key={t.key}
                 type="button"
-                onClick={() => setTab(t)}
+                onClick={() => setTab(t.key)}
                 className={cn(
-                  "rounded-md py-1.5 text-xs font-body font-medium transition-colors",
-                  tab === t ? "bg-white text-grey-900 shadow-sm" : "text-grey-500 hover:text-grey-800"
+                  "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-body font-medium transition-colors",
+                  tab === t.key ? "bg-white text-grey-900 shadow-sm ring-1 ring-black/5" : "text-grey-500 hover:text-grey-800"
                 )}
               >
-                {t === "all" ? `All (${rows.length})` : `Unread (${unreadCount})`}
+                {t.label}
+                {t.unread > 0 && (
+                  <span className={cn("rounded-md px-1.5 py-px text-[10px] font-number", tab === t.key ? "bg-light-600 text-grey-700" : "bg-white/80 text-grey-500")}>
+                    {t.unread > 99 ? "99+" : t.unread}
+                  </span>
+                )}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="max-h-[26rem] overflow-y-auto border-t border-grey-100">
+        <div className="max-h-[28rem] overflow-y-auto overflow-x-hidden border-t border-dashed border-grey-200">
           {shown.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-light-600 text-grey-300">
                 <BellOff className="h-5 w-5" />
               </span>
               <span className="text-sm font-body font-medium text-grey-700">
-                {tab === "unread" ? "You're all caught up" : "No notifications yet"}
+                {unreadOnly ? "You're all caught up" : "No notifications yet"}
               </span>
               <span className="text-xs font-body text-grey-400">
-                {tab === "unread" ? "No unread notifications." : "New activity will show up here."}
+                {unreadOnly ? "No unread notifications here." : "New activity will show up here."}
               </span>
             </div>
           ) : (
-            <>
-              <Group label="Today" rows={shown.filter((r) => isToday(r.createdAt))} onOpen={handleOpen} />
-              <Group label="Earlier" rows={shown.filter((r) => !isToday(r.createdAt))} onOpen={handleOpen} />
-            </>
+            <div className="flex flex-col divide-y divide-dashed divide-grey-200">
+              {shown.map((n) => (
+                <NotificationRowItem key={n.id} n={n} onOpen={() => handleOpen(n)} />
+              ))}
+            </div>
           )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-grey-100 px-4 py-2.5 text-xs font-body">
+          <span className="text-grey-400">{unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}</span>
+          <button type="button" onClick={onMarkAllRead} disabled={unreadCount === 0} className="font-medium text-grey-700 hover:text-primary disabled:cursor-default disabled:text-grey-300">
+            Mark all as read
+          </button>
         </div>
       </PopoverContent>
     </Popover>

@@ -15,7 +15,7 @@ export async function GET() {
   return NextResponse.json(items.map((i) => ({
     id: i.id, thicknessId: i.thicknessId, rawMaterialTypeId: i.rawMaterialTypeId,
     internalColourId: i.internalColourId, externalColourId: i.externalColourId,
-    rate: i.rate, variantId: i.variantId, description: i.description, deleted: i.deleted, createdAt: i.createdAt.toISOString(),
+    rate: i.rate, variantId: i.variantId, description: i.description, brandId: i.brandId, deleted: i.deleted, createdAt: i.createdAt.toISOString(),
   })));
 }
 
@@ -33,6 +33,7 @@ export async function PUT(req: Request) {
     internalColourId: String(r.internalColourId), externalColourId: String(r.externalColourId),
     rate: Number(r.rate), variantId: normalizeVariantId(String(r.variantId ?? "")),
     description: String(r.description ?? "").trim().slice(0, 500),
+    brandId: String(r.brandId ?? ""),
     deleted: Boolean(r.deleted), createdAt: toDate(r.createdAt),
   }));
 
@@ -51,7 +52,7 @@ export async function PUT(req: Request) {
     const label = `Furniture: ${r.thicknessId} / ${r.rawMaterialTypeId}`;
     if (!old) {
       void logAudit({ action: "PRICE_LIST_ENTRY_CREATED", actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name }, target: { type: "PRICE_LIST_ENTRY", id: r.id, label }, details: { rate: r.rate }, req });
-    } else if (old.rate !== r.rate || old.deleted !== r.deleted || old.description !== r.description) {
+    } else if (old.rate !== r.rate || old.deleted !== r.deleted || old.description !== r.description || old.brandId !== r.brandId) {
       void logAudit({ action: "PRICE_LIST_ENTRY_UPDATED", actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name }, target: { type: "PRICE_LIST_ENTRY", id: r.id, label }, details: { field: "rate", from: old.rate, to: r.rate }, req });
     }
   }

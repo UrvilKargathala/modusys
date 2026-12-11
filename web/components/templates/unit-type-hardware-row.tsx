@@ -15,7 +15,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { rateAfterDiscount } from "@shared/models/pricing";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 import { useSentPo } from "@/components/shared/sent-lines-context";
 import { SortLabel, type LineSort } from "@/components/templates/line-sort";
 import type { UnitTypeHardware } from "@shared/models/unit-type";
@@ -514,7 +514,7 @@ function DescriptionCombobox({
             className="mb-2"
           />
           <div className="flex max-h-52 flex-col overflow-y-auto">
-            {filtered.map((d) => (
+            {selectedFirst(filtered, (d) => d === value).map((d) => (
               <button data-opt
                 key={d}
                 type="button"
@@ -525,7 +525,7 @@ function DescriptionCombobox({
                 }}
                 className={cn(
                   "flex w-full min-w-0 items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
-                  d === value ? "text-primary" : "text-grey-800"
+                  d === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
                 )}
               >
                 <span title={d} className="min-w-0 break-words">{d}</span>

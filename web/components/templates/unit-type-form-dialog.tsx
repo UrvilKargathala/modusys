@@ -166,7 +166,7 @@ export function UnitTypeFormDialog({
 
           </TabsContent>
 
-          <UnitTypeLinesTabs lines={values} onChange={(next) => setValues((v) => ({ ...v, ...next }))} />
+          <UnitTypeLinesTabs lines={values} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
         </Tabs>
 
         <DialogFooter className="gap-2">

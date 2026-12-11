@@ -116,7 +116,7 @@ export function UnitTypeBulkRemoveDialog({ open, onOpenChange }: { open: boolean
                 <TabsTrigger value="hardware">Hardware (<span className="font-number">{lines.hardware.length}</span>)</TabsTrigger>
               </TabsList>
               <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden">
-                <UnitTypeLinesTabs lines={lines} onChange={setLines} />
+                <UnitTypeLinesTabs lines={lines} onChange={(patch) => setLines((l) => ({ ...l, ...patch }))} />
               </div>
             </Tabs>
           </section>
@@ -207,7 +207,7 @@ export function UnitTypeBulkRemoveDialog({ open, onOpenChange }: { open: boolean
         <BulkActionConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          description={canSave ? `Remove ${removeCount} line${removeCount === 1 ? "" : "s"} from ${unitsText}? You can add them back with Add to Multiple.` : null}
+          description={canSave ? `Remove ${removeCount} line${removeCount === 1 ? "" : "s"} from ${unitsText}? You can add them back with Add Multiple.` : null}
           onConfirm={save}
         />
       </DialogContent>

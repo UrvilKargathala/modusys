@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useFurniturePriceItems } from "@/lib/store/pricing-list-store";
 import { useMaterialItems } from "@/lib/store/material-spec-store";
 import type { FurniturePriceItem } from "@shared/models/pricing";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function VariantIdSelect({
   selectedId,
@@ -57,7 +57,7 @@ export function VariantIdSelect({
           className="mb-2 font-number"
         />
         <div className="flex max-h-64 flex-col overflow-y-auto">
-          {results.map((i) => (
+          {selectedFirst(results, (i) => i.id === selectedId).map((i) => (
             <button
               key={i.id}
               type="button"
@@ -69,7 +69,7 @@ export function VariantIdSelect({
               }}
               className={cn(
                 "flex w-full min-w-0 items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-light-600",
-                i.id === selectedId ? "text-primary" : "text-grey-800"
+                i.id === selectedId ? "bg-picked font-medium text-grey-900" : "text-grey-800"
               )}
             >
               <span className="flex min-w-0 flex-col">

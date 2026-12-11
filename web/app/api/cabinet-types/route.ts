@@ -13,7 +13,7 @@ export async function GET() {
   const items = await prisma.cabinetType.findMany({ orderBy: { createdAt: "asc" } });
   return NextResponse.json(items.map((c) => ({
     id: c.id, name: c.name, shortCode: c.shortCode, active: c.active,
-    brandId: c.brandId, description: c.description, components: c.components,
+    brandId: c.brandId, description: c.description, shortDescription: c.shortDescription, components: c.components,
     deleted: c.deleted, createdAt: c.createdAt.toISOString(),
   })));
 }
@@ -25,7 +25,7 @@ export async function PUT(req: Request) {
   if (rows instanceof Response) return rows;
   await replaceCollection(prisma.cabinetType, rows.map((r) => ({
     id: String(r.id), name: String(r.name), shortCode: String(r.shortCode),
-    active: Boolean(r.active), brandId: String(r.brandId ?? ""), description: String(r.description ?? ""),
+    active: Boolean(r.active), brandId: String(r.brandId ?? ""), description: String(r.description ?? ""), shortDescription: String(r.shortDescription ?? ""),
     components: (r.components ?? []) as object[], deleted: Boolean(r.deleted), createdAt: toDate(r.createdAt),
   })));
   void logAudit({
