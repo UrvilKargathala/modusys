@@ -24,6 +24,8 @@ import type { Customer } from "@shared/models/customer";
 import { stageColorTokens, type PipelineStage } from "@shared/constants/pipelineStages";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 const columns: ColumnDef<Customer>[] = [
   { accessorKey: "name", header: "Client Name" },
@@ -97,6 +99,7 @@ export function ListSection({
 
   const allRows = table.getRowModel().rows;
   const { page, setPage, pageCount, paged: pagedRows, totalItems, pageSize } = usePagination(allRows);
+  useRecentEdits();
 
   const colors = stageColorTokens[stage.color];
 
@@ -181,12 +184,14 @@ export function ListSection({
                   {pagedRows.map((row) => (
                     <tr
                       key={row.id}
+                      data-row-id={row.original.id}
                       onClick={() => customerPanelStore.open(row.original.id)}
-                      className="cursor-pointer border-b border-grey-100 last:border-0 hover:bg-light-600/60"
+                      className={cn("cursor-pointer border-b border-grey-100 last:border-0 hover:bg-light-600/60", editedRowClass(row.original.id))}
                     >
-                      {row.getVisibleCells().map((cell) => (
+                      {row.getVisibleCells().map((cell, ci) => (
                         <td key={cell.id} className="whitespace-nowrap px-4 py-2.5 text-grey-700">
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {ci === 0 && <EditedTag id={row.original.id} />}
                         </td>
                       ))}
                     </tr>

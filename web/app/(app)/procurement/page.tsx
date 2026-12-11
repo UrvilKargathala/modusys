@@ -13,6 +13,8 @@ import { requirementState, useBuildCtx } from "@/lib/purchase-orders/requirement
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_STYLE, type RequirementStatus } from "@/lib/purchase-orders/requirement-progress";
 import { cn } from "@/lib/utils";
 import { useColumnOrder } from "@/components/shared/use-column-order";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 const th = "px-4 py-1.5 text-sm font-body font-semibold text-grey-900";
 const RO_HEADS: Record<string, string> = {
@@ -42,6 +44,7 @@ export default function ProcurementPage() {
   }, [rows, quotes, customers, search, orders, ctx]);
   const list = useMemo(() => all.filter((x) => statusFilter === "all" || x.progress.status === statusFilter), [all, statusFilter]);
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(list);
+  useRecentEdits();
   const roCols = useColumnOrder("ro-columns", Object.keys(RO_HEADS));
 
   return (
@@ -98,6 +101,7 @@ export default function ProcurementPage() {
                     no: (
                   <td key="no" className="px-2 py-0.5 font-number text-xs">
                     <Link href={`/procurement/${r.id}`} className="text-primary hover:underline">{r.number}</Link>
+                    <EditedTag id={r.id} />
                   </td>
                     ),
                     quote: (
@@ -129,7 +133,7 @@ export default function ProcurementPage() {
                   </td>
                     ),
                 };
-                return <tr key={r.id}>{roCols.order.map((k) => cells[k])}</tr>;
+                return <tr key={r.id} data-row-id={r.id} className={editedRowClass(r.id)}>{roCols.order.map((k) => cells[k])}</tr>;
               })}
             </tbody>
           </table>

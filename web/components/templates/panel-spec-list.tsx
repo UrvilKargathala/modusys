@@ -14,6 +14,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import type { PanelCalcSpec } from "@shared/models/panel-calc";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { cn } from "@/lib/utils";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 export function PanelSpecList() {
   const currentUser = getCurrentUser();
@@ -47,6 +50,8 @@ export function PanelSpecList() {
   }, [specs, search]);
 
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(filtered);
+
+  useRecentEdits();
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,8 +97,8 @@ export function PanelSpecList() {
             </thead>
             <tbody>
               {paged.map((s) => (
-                <tr key={s.id} className="border-t border-grey-100">
-                  <td className="px-4 py-3 text-[13px] font-body text-grey-900"><Nums>{s.product}</Nums></td>
+                <tr key={s.id} data-row-id={s.id} className={cn("border-t border-grey-100", editedRowClass(s.id))}>
+                  <td className="px-4 py-3 text-[13px] font-body text-grey-900"><Nums>{s.product}</Nums><EditedTag id={s.id} /></td>
                   <td className="px-4 py-3 text-center text-[13px] font-body text-grey-700">
                     {s.panels.map((p) => <div key={p.id} className="whitespace-nowrap leading-6">{p.label}</div>)}
                   </td>

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { MaterialItem, MaterialCategoryKey } from "@shared/models/material";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_ITEMS: MaterialItem[] = [];
 let items: MaterialItem[] = EMPTY_ITEMS;
@@ -71,9 +72,11 @@ export const materialSpecStore = {
     items = [...items, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateItem(id: string, fields: Partial<Pick<MaterialItem, "name" | "description">>) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
@@ -86,6 +89,7 @@ export const materialSpecStore = {
     emit();
   },
   restoreItem(id: string) {
+    markEdited(id);
     ensureHydrated();
     items = items.map((i) => (i.id === id ? { ...i, deleted: false } : i));
     persist();

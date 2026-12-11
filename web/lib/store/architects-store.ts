@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Architect } from "@shared/models/architect";
+import { markEdited } from "@/lib/store/recent-edits";
 
 const EMPTY_ARCHITECTS: Architect[] = [];
 let architects: Architect[] = EMPTY_ARCHITECTS;
@@ -59,9 +60,11 @@ export const architectsStore = {
     architects = [created, ...architects];
     recompute();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateArchitect(id: string, fields: Partial<Architect>) {
+    markEdited(id);
     ensureHydrated();
     architects = architects.map((a) => (a.id === id ? { ...a, ...fields } : a));
     recompute();
@@ -80,6 +83,7 @@ export const architectsStore = {
     fetch(`/api/architects/${id}`, { method: "DELETE" }).catch(refetch);
   },
   restoreArchitect(id: string) {
+    markEdited(id);
     ensureHydrated();
     architects = architects.map((a) => (a.id === id ? { ...a, deleted: false } : a));
     recompute();

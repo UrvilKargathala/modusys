@@ -235,6 +235,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
   const hingesTypes = useMaterialItems("hinges-type");
   const tandemDrawerTypes = useMaterialItems("tandem-drawer-type");
   const externalColours = useMaterialItems("external-colour");
+  const thicknesses = useMaterialItems("thickness");
   const rawMaterialDescriptions = useMaterialItems("raw-material-description");
   const clientResponsibilities = useMaterialItems("client-responsibility");
   const furnitureComponents = useMaterialItems("furniture-component");
@@ -283,6 +284,13 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
     ? [customer.address, [customer.city, customer.state, customer.postcode].filter(Boolean).join(", ")].filter(Boolean).join(", ")
     : "—";
 
+  const thicknessValue = (id?: string) => {
+    const name = nameOf(thicknesses, id);
+    if (name === "—") return "—";
+    const n = name.match(/\d+(\.\d+)?/);
+    return n ? Number(n[0]) : name;
+  };
+
   function furnitureRow(item: FurnitureLineItem, dims: { width: number; depth: number; height: number }, colourAsDescription = false): DetailRow {
     const componentName = nameOf(furnitureComponents, item.componentTypeId);
     const w = Math.round(evaluateFormula(item.widthFormula, { W: dims.width, D: dims.depth, H: dims.height }));
@@ -302,7 +310,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
       product: componentName,
       description: colourAsDescription ? nameOf(externalColours, item.externalColourId) : descOf(externalColours, item.externalColourId),
       width: w || "—",
-      depth: "—",
+      depth: colourAsDescription ? thicknessValue(item.thicknessId) : "—",
       height: h || "—",
       qty: item.qty,
       unit: "PCS",

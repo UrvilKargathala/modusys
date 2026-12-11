@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { mockPanelCalcSpecs } from "@shared/seed/panel-calc";
 import type { PanelCalcSpec, PanelFormula } from "@shared/models/panel-calc";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
+import { markEdited } from "@/lib/store/recent-edits";
 
 let specs: PanelCalcSpec[] = mockPanelCalcSpecs;
 let hydrated = false;
@@ -59,9 +60,11 @@ export const panelCalcSpecStore = {
     specs = [...specs, created];
     persist();
     emit();
+    markEdited(created.id);
     return created;
   },
   updateSpec(id: string, fields: Partial<NewPanelCalcSpecInput>) {
+    markEdited(id);
     ensureHydrated();
     specs = specs.map((s) => (s.id === id ? { ...s, ...fields } : s));
     persist();

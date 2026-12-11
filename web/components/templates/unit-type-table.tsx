@@ -20,6 +20,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 import type { UnitType } from "@shared/models/unit-type";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 export function UnitTypeTable() {
   const currentUser = getCurrentUser();
@@ -68,6 +70,8 @@ export function UnitTypeTable() {
   );
 
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(sorted);
+
+  useRecentEdits();
 
   const [addOpen, setAddOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -155,8 +159,8 @@ export function UnitTypeTable() {
             </thead>
             <tbody>
               {paged.map((i, idx) => (
-                <tr key={i.id} className="border-t border-grey-100">
-                  <td className="whitespace-nowrap px-3 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}</td>
+                <tr key={i.id} data-row-id={i.id} className={cn("border-t border-grey-100", editedRowClass(i.id))}>
+                  <td className="whitespace-nowrap px-3 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}<EditedTag id={i.id} /></td>
                   <td className="max-w-xs px-3 py-3 text-[13px] font-body font-medium text-grey-900"><div className="line-clamp-2"><Nums>{i.name}</Nums></div></td>
                   <td className="whitespace-nowrap px-3 py-3 text-[13px] font-body text-grey-700"><Nums>{i.shortCode}</Nums></td>
                   <td className="whitespace-nowrap px-3 py-3 text-[13px] font-body text-grey-700"><Nums>{categoryLabel(i)}</Nums></td>

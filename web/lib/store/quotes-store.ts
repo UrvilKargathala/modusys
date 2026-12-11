@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { Quote } from "@shared/models/quote";
 import { fetchJson } from "@/lib/store/api-sync";
 import { toastStore } from "@/lib/store/toast-store";
+import { markEdited } from "@/lib/store/recent-edits";
 
 type ReservedQuote = { id: string; quoteNumber: string; customerId: string | null; createdAt: string; date: string };
 
@@ -127,6 +128,7 @@ export const quotesStore = {
     const wasInProduction = prevStatus === "in-production";
     quotes = existingIndex >= 0 ? quotes.map((q, i) => (i === existingIndex ? updated : q)) : [updated, ...quotes];
     emit();
+    markEdited(updated.id);
     if (existingIndex >= 0 && !wasInProduction && updated.status === "in-production") void createProcurementCopy(updated);
     if (existingIndex >= 0 && prevStatus !== "in-procurement" && updated.status === "in-procurement") void createProcurementCopy(updated);
     fetch("/api/quotes", {
@@ -171,6 +173,7 @@ export const quotesStore = {
     return { ok: true };
   },
   async restoreQuote(id: string): Promise<{ ok: boolean; error?: string }> {
+    markEdited(id);
     ensureHydrated();
     const res = await fetch(`/api/quotes/${id}/restore`, { method: "POST" }).catch(() => null);
     if (!res) return { ok: false, error: "Could not restore the quote. Check your connection and try again." };

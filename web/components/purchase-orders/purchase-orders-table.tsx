@@ -34,6 +34,8 @@ import { formatPoDate } from "@/components/purchase-orders/po-dates";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 import { DEFAULT_PO_STATUSES, statusColourStyle } from "@shared/models/material";
 import { asPoStatus, isDeliveryDone, isFixedPoStatus, PO_STATUS_LABEL, poStatusLabel, poStatusList, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 const PO_TO_QUOTE_TONE: Record<string, StatusKey> = { pending: "in-production", confirmed: "in-procurement", "in-production": "in-production", delivered: "completed" };
 const statusClass = (st: string) => (st === "pending" ? "bg-error-transparent text-error-700" : PO_TO_QUOTE_TONE[st] ? `${statusConfig[PO_TO_QUOTE_TONE[st]].bg} ${statusConfig[PO_TO_QUOTE_TONE[st]].color}` : "bg-grey-transparent text-grey-700");
@@ -154,7 +156,8 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
       .filter((r) => `${r.po.poNumber} ${r.po.vendorName} ${r.customer} ${r.quote}`.toLowerCase().includes(q));
   }, [orders, customerName, quoteNumber, search, quoteId, status]);
   const count = (st: PoStatus) => orders.filter((o) => asPoStatus(o.status) === st && (!quoteId || o.quoteId === quoteId)).length;
-  const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(rows);
+  const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(rows, 20, (r) => r.po.id);
+  useRecentEdits();
 
   type Row = (typeof paged)[number];
   const ownFactory = useOwnFactory();
@@ -396,10 +399,11 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
             </thead>
             <tbody>
               {paged.map((row) => (
-                <tr key={row.po.id} className="hover:bg-light-600/60">
-                  {shownCols.map((c) => (
+                <tr key={row.po.id} data-row-id={row.po.id} className={cn("hover:bg-light-600/60", editedRowClass(row.po.id))}>
+                  {shownCols.map((c, ci) => (
                     <td key={c.key} className={cn("px-2 py-0.5", c.className)}>
                       {c.cell(row)}
+                      {ci === 0 && <EditedTag id={row.po.id} />}
                     </td>
                   ))}
                 </tr>

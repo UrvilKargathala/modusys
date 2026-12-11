@@ -24,6 +24,8 @@ import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser, CURRENT_USER_ID } from "@/lib/auth/session";
 import { fullName, partnerFullName, type Architect } from "@shared/models/architect";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
+import { EditedTag } from "@/components/shared/edited-tag";
 
 function NameCell({ architect, isDuplicate }: { architect: Architect; isDuplicate: boolean }) {
   return (
@@ -152,6 +154,7 @@ export function ArchitectsTable() {
 
   const allRows = table.getRowModel().rows;
   const { page, setPage, pageCount, paged: pagedRows, totalItems, pageSize } = usePagination(allRows);
+  useRecentEdits();
 
   const handleDelete = () => {
     if (!deleteTarget) return;
@@ -229,10 +232,11 @@ export function ArchitectsTable() {
             </thead>
             <tbody>
               {pagedRows.map((row) => (
-                <tr key={row.id} className="border-t border-grey-100">
-                  {row.getVisibleCells().map((cell) => (
+                <tr key={row.id} data-row-id={row.original.id} className={cn("border-t border-grey-100", editedRowClass(row.original.id))}>
+                  {row.getVisibleCells().map((cell, ci) => (
                     <td key={cell.id} className="px-2 py-1">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {ci === 0 && <EditedTag id={row.original.id} />}
                     </td>
                   ))}
                 </tr>
