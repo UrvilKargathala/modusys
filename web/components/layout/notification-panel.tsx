@@ -100,16 +100,16 @@ export function NotificationRowItem({ n, onOpen }: { n: NotificationRow; onOpen:
   );
 }
 
-const TABS = [
+export const TABS = [
   { key: "all", label: "View all", kinds: null },
   { key: "tasks", label: "Tasks", kinds: ["assigned", "completed", "mentioned", "task-assigned", "task-completed", "task-due"] },
   { key: "sales", label: "Sales", kinds: ["new-lead", "stale-quote", "quote-status", "vendor-enquiry"] },
   { key: "team", label: "Team", kinds: ["leave-requested", "leave-approved", "leave-rejected", "attendance-correction"] },
   { key: "alerts", label: "Alerts", kinds: ["app-error"] },
 ] as const;
-type TabKey = (typeof TABS)[number]["key"];
+export type TabKey = (typeof TABS)[number]["key"];
 
-function inTab(row: NotificationRow, key: TabKey) {
+export function inTab(row: NotificationRow, key: TabKey) {
   const tab = TABS.find((t) => t.key === key);
   if (!tab || !tab.kinds) return true;
   return (tab.kinds as readonly string[]).includes(row.kind ?? "");
