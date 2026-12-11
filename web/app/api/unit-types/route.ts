@@ -13,7 +13,7 @@ export async function GET() {
   const items = await prisma.unitType.findMany({ orderBy: { createdAt: "asc" } });
   return NextResponse.json(items.map((u) => ({
     id: u.id, name: u.name, shortCode: u.shortCode, active: u.active,
-    brandId: u.brandId, description: u.description,
+    categoryId: u.categoryId, brandId: u.brandId, description: u.description,
     cabinetTypeLinks: u.cabinetTypeLinks, components: u.components,
     externalFinishes: u.externalFinishes, otherPanels: u.otherPanels, hardware: u.hardware, countComponents: u.countComponents,
     deleted: u.deleted, createdAt: u.createdAt.toISOString(),
@@ -27,7 +27,7 @@ export async function PUT(req: Request) {
   if (rows instanceof Response) return rows;
   await replaceCollection(prisma.unitType, rows.map((r) => ({
     id: String(r.id), name: String(r.name), shortCode: String(r.shortCode), active: Boolean(r.active),
-    brandId: String(r.brandId ?? ""), description: String(r.description ?? ""),
+    categoryId: String(r.categoryId ?? ""), brandId: String(r.brandId ?? ""), description: String(r.description ?? ""),
     cabinetTypeLinks: (r.cabinetTypeLinks ?? []) as object[], components: (r.components ?? []) as object[],
     externalFinishes: (r.externalFinishes ?? []) as object[], otherPanels: (r.otherPanels ?? []) as object[],
     hardware: (r.hardware ?? []) as object[], countComponents: r.countComponents !== false, deleted: Boolean(r.deleted), createdAt: toDate(r.createdAt),

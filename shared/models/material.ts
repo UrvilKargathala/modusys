@@ -20,6 +20,7 @@ export type MaterialCategoryKey =
   | "panel-product"
   | "thickness"
   | "category"
+  | "unit-category"
   | "brand"
   | "unit"
   | "level-type"
@@ -75,6 +76,7 @@ export const materialCategories: MaterialCategory[] = [
   { key: "finish-material", group: "library", label: "Finish Material", noDescription: true },
   { key: "thickness", group: "library", label: "Thickness" },
   { key: "category", group: "library", label: "Category", noDescription: true },
+  { key: "unit-category", group: "library", label: "Unit Category", noDescription: true },
   { key: "brand", group: "library", label: "Brand", noDescription: true },
   { key: "unit", group: "library", label: "Unit", noDescription: true },
   { key: "level-type", group: "library", label: "Level Type", noDescription: true },
