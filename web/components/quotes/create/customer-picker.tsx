@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { getCurrentUser } from "@/lib/auth/session";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function CustomerPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const customers = useCustomers();
@@ -34,7 +34,7 @@ export function CustomerPicker({ value, onChange }: { value: string; onChange: (
         <PopoverContent align="start" className="w-72 p-2">
           <Input autoFocus placeholder="Search customers" value={query} onChange={(e) => setQuery(e.target.value)} className="mb-2" />
           <div className="flex max-h-52 flex-col overflow-y-auto">
-            {results.map((c) => (
+            {selectedFirst(results, (c) => c.id === value).map((c) => (
               <button data-opt
                 key={c.id}
                 type="button"
@@ -45,7 +45,7 @@ export function CustomerPicker({ value, onChange }: { value: string; onChange: (
                 }}
                 className={cn(
                   "flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
-                  c.id === value ? "text-primary" : "text-grey-800"
+                  c.id === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
                 )}
               >
                 <span className="min-w-0 truncate">{c.name}</span>

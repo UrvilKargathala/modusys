@@ -7,6 +7,7 @@ export type FurniturePriceItem = {
   rate: number;
   variantId: string;
   description?: string;
+  brandId?: string;
   deleted?: boolean;
   createdAt: string;
 };

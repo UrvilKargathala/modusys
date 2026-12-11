@@ -215,7 +215,7 @@ function PopupCard({
             <p className="truncate font-heading text-sm font-semibold text-grey-900">{row ? row.title ?? "Notification" : "Unread notifications"}</p>
             {row && <span className="shrink-0 font-number text-[11px] text-grey-400">{timeAgo(row.createdAt)}</span>}
           </div>
-          <p className="mt-0.5 line-clamp-2 break-words font-body text-[13px] leading-snug text-grey-700">
+          <p className="mt-0.5 line-clamp-2 [overflow-wrap:anywhere] font-body text-[13px] leading-snug text-grey-700">
             {row ? row.message : `You have ${popup.summary} unread notifications.`}
           </p>
           <div className="mt-2 flex items-center gap-3">

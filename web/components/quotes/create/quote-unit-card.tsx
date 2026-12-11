@@ -27,7 +27,7 @@ import { cabinetTotal, unitTotal, unitSqFt } from "@/lib/quotes/quote-pricing";
 import { autoPopulateCabinets, cloneHardware, cloneLineItem } from "@/lib/quotes/auto-populate";
 import type { QuoteUnit, QuoteCabinet } from "@shared/models/quote";
 import type { UnitType } from "@shared/models/unit-type";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export const UNIT_ROW_GRID = "grid grid-cols-[20px_28px_28px_112px_minmax(160px,1fr)_52px_52px_52px_44px_52px_84px_84px_150px] items-center gap-x-1.5";
 export const UNIT_ROW_GRID_TICK = "grid grid-cols-[36px_28px_28px_112px_minmax(160px,1fr)_52px_52px_52px_44px_52px_84px_84px_150px] items-center gap-x-1";
@@ -62,7 +62,7 @@ function UnitTypeSelect({ value, onChange }: { value: string | null; onChange: (
         <PopoverContent align="start" className="w-[28rem] p-2">
           <Input autoFocus placeholder="Search unit types" value={query} onChange={(e) => setQuery(e.target.value)} className="mb-2 font-number" />
           <div className="flex max-h-52 flex-col overflow-y-auto">
-            {results.map((u) => (
+            {selectedFirst(results, (u) => u.id === value).map((u) => (
               <button data-opt
                 key={u.id}
                 type="button"
@@ -73,7 +73,7 @@ function UnitTypeSelect({ value, onChange }: { value: string | null; onChange: (
                 }}
                 className={cn(
                   "flex w-full min-w-0 items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
-                  u.id === value ? "text-primary" : "text-grey-800"
+                  u.id === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
                 )}
               >
                 <span className="min-w-0 font-number">

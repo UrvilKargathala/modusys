@@ -116,11 +116,11 @@ export function UnitTypeTable() {
           </div>
           <Button size="sm" variant="outline" onClick={() => setBulkOpen(true)} disabled={items.length === 0}>
             <ListPlus className="h-4 w-4" />
-            Add to Multiple
+            Add Multiple
           </Button>
           <Button size="sm" variant="outline" onClick={() => setBulkRemoveOpen(true)} disabled={items.length === 0}>
             <ListMinus className="h-4 w-4" />
-            Remove from Multiple
+            Remove Multiple
           </Button>
           <Button size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" />

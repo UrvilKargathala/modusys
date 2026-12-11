@@ -283,14 +283,24 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
     ? [customer.address, [customer.city, customer.state, customer.postcode].filter(Boolean).join(", ")].filter(Boolean).join(", ")
     : "—";
 
-  function furnitureRow(item: FurnitureLineItem, dims: { width: number; depth: number; height: number }): DetailRow {
+  function furnitureRow(item: FurnitureLineItem, dims: { width: number; depth: number; height: number }, colourAsDescription = false): DetailRow {
     const componentName = nameOf(furnitureComponents, item.componentTypeId);
     const w = Math.round(evaluateFormula(item.widthFormula, { W: dims.width, D: dims.depth, H: dims.height }));
     const h = Math.round(evaluateFormula(item.heightFormula, { W: dims.width, D: dims.depth, H: dims.height }));
+    const priced = furnitureItems.find(
+      (f) =>
+        !f.deleted &&
+        f.thicknessId === item.thicknessId &&
+        f.rawMaterialTypeId === item.rawMaterialTypeId &&
+        f.internalColourId === item.internalColourId &&
+        f.externalColourId === item.externalColourId
+    );
+    const brandId = priced?.brandId || furnitureItems.find((f) => !f.deleted && f.brandId && f.externalColourId === item.externalColourId)?.brandId;
+    const priceBrand = brandId ? nameOf(brands, brandId) : "—";
     return {
-      brand: nameOf(externalColours, item.externalColourId),
+      brand: priceBrand !== "—" ? priceBrand : nameOf(externalColours, item.externalColourId),
       product: componentName,
-      description: descOf(externalColours, item.externalColourId),
+      description: colourAsDescription ? nameOf(externalColours, item.externalColourId) : descOf(externalColours, item.externalColourId),
       width: w || "—",
       depth: "—",
       height: h || "—",
@@ -345,7 +355,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
       return {
         brand: nameOf(brands, cabinetType.brandId),
         product: cabinetType.name,
-        description: cabinetType.description ?? "—",
+        description: cabinetType.shortDescription?.trim() || cabinetType.description || "—",
         width: carcassUnit.width,
         depth: carcassUnit.depth,
         height: carcassUnit.height,
@@ -354,10 +364,10 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
       };
     });
     const externalFinishRows: DetailRow[] = unit.cabinets.flatMap((cabinet) =>
-      cabinet.externalFinishes.filter((i) => !isSecondary(i.levelTypeId)).map((i) => furnitureRow(i, unit))
+      cabinet.externalFinishes.filter((i) => !isSecondary(i.levelTypeId)).map((i) => furnitureRow(i, unit, true))
     );
     const panelRows: DetailRow[] = unit.cabinets.flatMap((cabinet) =>
-      cabinet.panels.filter((i) => !isSecondary(i.levelTypeId)).map((i) => furnitureRow(i, unit))
+      cabinet.panels.filter((i) => !isSecondary(i.levelTypeId)).map((i) => furnitureRow(i, unit, true))
     );
     const hardwareRows: DetailRow[] = unit.cabinets.flatMap((cabinet) =>
       cabinet.hardware.filter((i) => !isSecondary(i.levelTypeId)).map((i) => hardwareRow(i, unit))

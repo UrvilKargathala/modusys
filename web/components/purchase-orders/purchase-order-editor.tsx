@@ -784,7 +784,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
       }}
     >
     <div ref={rootRef} className={`-mx-2 flex flex-col gap-2 lg:-mx-4${isDirect ? " no-spin" : ""}${isProforma ? " po-proforma" : ""}`}>
-      <div ref={headerRef} className="sticky -top-4 z-30 -mx-2 -mt-4 flex flex-wrap items-center justify-between gap-3 bg-background px-2 pb-2 pt-2 lg:-top-6 lg:-mt-6 lg:bg-grey-transparent">
+      <div ref={headerRef} className="sticky -top-4 z-30 -mx-2 -mt-4 flex flex-wrap items-center justify-between gap-3 bg-background px-2 pb-2 pt-2 lg:-top-4 lg:-mt-6 lg:bg-grey-transparent lg:pt-4">
         <div className="flex items-center gap-3">
           <Link href={base} aria-label="Back" className="rounded-md p-1.5 text-grey-500 hover:bg-light-600">
             <ArrowLeft className="h-5 w-5" />

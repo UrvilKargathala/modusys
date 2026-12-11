@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, AlertTriangle, Moon, Sun, Contact, Download, DraftingCompass, Factory, FileText, IndianRupee, KeyRound, Landmark, LogOut, UserRound, ScanLine, ShoppingCart, UserCog, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, AlertTriangle, Moon, Sun, Contact, Download, DraftingCompass, Factory, FileText, IndianRupee, KeyRound, Landmark, LogOut, UserRound, ScanLine, ShoppingCart, UserCog, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatInr } from "@/lib/format";
-import { MOCK_CREDITS_BALANCE, MOCK_CREDITS_TOTAL } from "@shared/seed/credits";
 import { navigationItems, administrationItems, attendanceItems, payrollItems, canSeeNav, navActive, type NavItem } from "@/lib/layout/nav";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -104,13 +102,13 @@ export function Sidebar() {
         {n > 99 ? "99+" : n}
       </span>
     ) : null;
-  const dotOn = (n: number) => (n > 0 ? <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-orange ring-2 ring-card" /> : null);
+  const dotOn = (n: number) => (n > 0 ? <span aria-hidden className="absolute right-2 top-2 h-2 w-2 rounded-full bg-orange ring-2 ring-card" /> : null);
 
   const row = (active: boolean) =>
     cn(
       "relative z-[1] flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-body transition-colors duration-200",
       active ? "font-semibold text-white delay-100" : "font-medium text-grey-600 hover:bg-light-600 hover:text-grey-900",
-      collapsed && "justify-center px-0 py-[7px]"
+      collapsed && "mx-auto h-10 w-10 justify-center p-0"
     );
 
   const label = (text: string) =>
@@ -182,7 +180,7 @@ export function Sidebar() {
         onClick={toggle}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         title="Ctrl/Cmd + B"
-        className="absolute -right-3 top-5 flex h-6 w-6 items-center justify-center rounded-full bg-card text-grey-600 shadow hover:text-grey-900"
+        className={cn("absolute -right-3 flex h-6 w-6 items-center justify-center rounded-full bg-card text-grey-600 shadow ring-1 ring-grey-100 hover:text-grey-900", collapsed ? "top-[14px]" : "top-5")}
       >
         {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
       </button>
@@ -197,7 +195,7 @@ export function Sidebar() {
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             title={theme === "dark" ? "Light theme" : "Dark theme"}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -212,7 +210,7 @@ export function Sidebar() {
             title={`${attention.overdueTasks} overdue task${attention.overdueTasks === 1 ? "" : "s"}`}
             className={cn(
               "mt-2 flex items-center gap-2 rounded-full bg-orange text-xs font-body font-semibold text-white shadow-[0_6px_16px_-6px_rgb(224_79_22/0.7)] transition-transform duration-200 hover:-translate-y-0.5",
-              collapsed ? "mx-auto h-9 w-9 justify-center" : "px-3 py-1.5"
+              collapsed ? "mx-auto h-10 w-10 justify-center" : "px-3 py-1.5"
             )}
           >
             <span className="relative flex h-2 w-2 shrink-0">
@@ -242,29 +240,8 @@ export function Sidebar() {
       </nav>
 
       <div className="flex flex-col gap-1 p-2">
-        {(() => {
-          const pct = Math.max(0, Math.min(100, (MOCK_CREDITS_BALANCE / MOCK_CREDITS_TOTAL) * 100));
-          const low = pct < 20;
-          return collapsed ? (
-            <Link href="/credits" title={`Credits: ${formatInr(MOCK_CREDITS_BALANCE)} of ${formatInr(MOCK_CREDITS_TOTAL)}`} className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#182634] text-white dark:bg-[#22344a]">
-              <Wallet className={cn("h-[18px] w-[18px]", low && "text-error-400")} />
-            </Link>
-          ) : (
-            <Link href="/credits" className="flex flex-col gap-2 rounded-xl bg-[#182634] px-3.5 py-3 text-white dark:bg-[#22344a] transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="flex items-center justify-between text-[11px] font-body text-white/60">
-                <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" />Credits</span>
-                <span>{Math.round(pct)}% left</span>
-              </div>
-              <span className="font-number text-xl font-semibold leading-none tracking-tight">{formatInr(MOCK_CREDITS_BALANCE)}</span>
-              <div role="progressbar" aria-valuemin={0} aria-valuemax={MOCK_CREDITS_TOTAL} aria-valuenow={MOCK_CREDITS_BALANCE} aria-label="Credits left" className="h-1.5 overflow-hidden rounded-full bg-white/15">
-                <div className={cn("bar-grow h-full rounded-full", low ? "bg-error" : "bg-[var(--sb-accent)]")} style={{ width: `${pct}%` }} />
-              </div>
-              <span className="text-[11px] font-body text-white/50">of <span className="font-number">{formatInr(MOCK_CREDITS_TOTAL)}</span></span>
-            </Link>
-          );
-        })()}
         <DropdownMenu>
-          <DropdownMenuTrigger title={collapsed ? user.name || "Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 p-2 text-left transition-colors hover:bg-light-500", collapsed && "justify-center border-transparent bg-transparent p-1")}>
+          <DropdownMenuTrigger title={collapsed ? user.name || "Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 p-2 text-left transition-colors hover:bg-light-500", collapsed && "mx-auto h-10 w-10 justify-center border-transparent bg-transparent p-0")}>
             <Avatar className="h-8 w-8 shrink-0">
               <AvatarFallback className="bg-primary-transparent text-primary">
                 <UserRound className="h-4 w-4" />
@@ -297,7 +274,7 @@ export function Sidebar() {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <button type="button" onClick={handleSignOut} title={collapsed ? "Logout Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-body font-medium text-grey-600 transition-colors hover:bg-error-transparent hover:text-error", collapsed && "justify-center px-0")}>
+        <button type="button" onClick={handleSignOut} title={collapsed ? "Logout Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-body font-medium text-grey-600 transition-colors hover:bg-error-transparent hover:text-error", collapsed && "mx-auto h-10 w-10 justify-center p-0")}>
           <LogOut className="h-[18px] w-[18px] shrink-0" />
           {!collapsed && "Logout Account"}
         </button>

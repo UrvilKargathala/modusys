@@ -247,6 +247,7 @@ model FurniturePriceItem {
   rate              Float
   variantId         String   @default("")
   description       String   @default("")
+  brandId           String   @default("")
   deleted           Boolean  @default(false)
   createdAt         DateTime @default(now())
 }
@@ -270,11 +271,12 @@ model CabinetType {
   name        String
   shortCode   String
   active      Boolean  @default(true)
-  brandId     String   @default("")
-  description String   @default("")
-  components  Json     @default("[]")
-  deleted     Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  brandId          String   @default("")
+  description      String   @default("")
+  shortDescription String   @default("")
+  components       Json     @default("[]")
+  deleted          Boolean  @default(false)
+  createdAt        DateTime @default(now())
 }
 
 model UnitType {

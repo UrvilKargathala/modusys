@@ -18,6 +18,7 @@ export type CabinetType = {
   active: boolean;
   brandId: string;
   description: string;
+  shortDescription?: string;
   components: CabinetComponent[];
   deleted?: boolean;
   createdAt: string;

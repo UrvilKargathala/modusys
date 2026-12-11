@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 import { getMaterialCategory, type MaterialCategoryKey } from "@shared/models/material";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function MaterialReferenceSelect({
   category,
@@ -87,7 +87,7 @@ export function MaterialReferenceSelect({
             className="mb-2 font-number"
           />
           <div className={cn("flex flex-col overflow-y-auto", wide ? "max-h-80" : "max-h-52")}>
-            {results.map((i) => (
+            {selectedFirst(results, (i) => i.id === value).map((i) => (
               <button
                 key={i.id}
                 type="button"
@@ -100,7 +100,7 @@ export function MaterialReferenceSelect({
                 className={cn(
                   "flex w-full min-w-0 justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
                   wide ? "items-start" : "items-center",
-                  i.id === value ? "text-primary" : "text-grey-800"
+                  i.id === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
                 )}
               >
                 <span

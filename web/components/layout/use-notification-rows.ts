@@ -41,6 +41,7 @@ export function useNotificationRows() {
       const style = notificationStyle[n.type] ?? notificationStyle.completed;
       return {
         id: n.id,
+        kind: n.type as string,
         title: notificationTitle[n.type] ?? "Notification",
         message: n.message,
         createdAt: n.createdAt,
@@ -65,6 +66,7 @@ export function useNotificationRows() {
       const style = virtualNotificationStyle[n.kind];
       return {
         id: n.id,
+        kind: n.kind as string,
         title: notificationTitle[n.kind] ?? "Notification",
         message: n.message,
         createdAt: n.createdAt,

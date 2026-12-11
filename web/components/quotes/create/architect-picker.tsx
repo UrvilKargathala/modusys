@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { useArchitects, architectsStore } from "@/lib/store/architects-store";
 import { getCurrentUser } from "@/lib/auth/session";
-import { cn } from "@/lib/utils";
+import { cn, selectedFirst } from "@/lib/utils";
 
 export function ArchitectPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const architects = useArchitects();
@@ -58,7 +58,7 @@ export function ArchitectPicker({ value, onChange }: { value: string; onChange: 
         <PopoverContent align="start" className="w-72 p-2">
           <Input autoFocus placeholder="Search architects" value={query} onChange={(e) => setQuery(e.target.value)} className="mb-2" />
           <div className="flex max-h-52 flex-col overflow-y-auto">
-            {results.map((a) => (
+            {selectedFirst(results, (a) => a.id === value).map((a) => (
               <button data-opt
                 key={a.id}
                 type="button"
@@ -69,7 +69,7 @@ export function ArchitectPicker({ value, onChange }: { value: string; onChange: 
                 }}
                 className={cn(
                   "flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm font-body hover:bg-light-600",
-                  a.id === value ? "text-primary" : "text-grey-800"
+                  a.id === value ? "bg-picked font-medium text-grey-900" : "text-grey-800"
                 )}
               >
                 <span className="min-w-0 truncate">{fullName(a)}</span>
