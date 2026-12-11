@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { toastStore } from "@/lib/store/toast-store";
 
 export type NotificationType =
   | "assigned"
@@ -12,7 +11,8 @@ export type NotificationType =
   | "leave-approved"
   | "leave-rejected"
   | "attendance-correction"
-  | "app-error";
+  | "app-error"
+  | "vendor-enquiry";
 
 export type AppNotification = {
   id: string;
@@ -28,7 +28,6 @@ const EMPTY: AppNotification[] = [];
 
 let notifications: AppNotification[] = EMPTY;
 let hydrated = false;
-let seenIds = new Set<string>();
 
 const listeners = new Set<() => void>();
 
@@ -42,21 +41,6 @@ async function refetch() {
     if (!res.ok) return;
     const next = (await res.json()) as AppNotification[];
 
-    if (seenIds.size > 0) {
-      for (const n of next) {
-        if (n.read || seenIds.has(n.id)) continue;
-        if (
-          n.type === "assigned" ||
-          n.type === "completed" ||
-          n.type === "leave-requested" ||
-          n.type === "leave-approved" ||
-          n.type === "leave-rejected"
-        ) {
-          toastStore.show(n.message);
-        }
-      }
-    }
-    seenIds = new Set(next.map((n) => n.id));
     notifications = next;
     emit();
   } catch {

@@ -10,6 +10,7 @@ import { ResizableTables } from "@/components/layout/resizable-tables";
 import { PaletteApplier } from "@/components/layout/palette-applier";
 import { NoNumberArrows } from "@/components/layout/no-number-arrows";
 import { PageEnter } from "@/components/layout/page-enter";
+import { NotificationPopups } from "@/components/layout/notification-popups";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -32,6 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <CustomerPanel />
         <ArchitectPanel />
         <AssignmentGreeter />
+        <NotificationPopups />
       </div>
     </AuthGuard>
   );

@@ -1,6 +1,7 @@
 import type { Quote } from "./models/quote";
 import type { Customer } from "./models/customer";
 import { statusConfig, type StatusKey } from "./status";
+import { istDateString } from "./attendance-config";
 
 export type FeedTask = {
   id: string;
@@ -10,13 +11,14 @@ export type FeedTask = {
   completed: boolean;
   createdAt?: string;
   completedAt?: string | null;
+  dueDate?: string;
 };
 type FeedQuote = Pick<Quote, "id" | "quoteNumber" | "status" | "updatedAt" | "customerId">;
 type FeedCustomer = Pick<Customer, "id" | "name" | "stage" | "lastActivity">;
 
 export type VirtualNotification = {
   id: string;
-  kind: "stale-quote" | "quote-status" | "new-lead" | "task-assigned" | "task-completed";
+  kind: "stale-quote" | "quote-status" | "new-lead" | "task-assigned" | "task-completed" | "task-due";
   message: string;
   createdAt: string;
   href?: string;
@@ -112,7 +114,25 @@ export function getVirtualNotifications(
         }))
     : [];
 
-  return [...staleQuotes, ...statusChanges, ...newLeads, ...taskAssigned, ...taskCompleted].sort(
+  const today = istDateString();
+  const taskDue: VirtualNotification[] = currentUserId
+    ? tasks
+        .filter((t) => t.assigneeId === currentUserId && !t.completed && !!t.dueDate && t.dueDate <= today)
+        .map((t) => {
+          const due = t.dueDate as string;
+          const overdue = due < today;
+          return {
+            id: `task-due-${t.id}-${due}${overdue ? "-late" : ""}`,
+            kind: "task-due" as const,
+            message: overdue ? `Overdue since ${due.split("-").reverse().join("/")}: ${t.title}` : `Due today: ${t.title}`,
+            createdAt: overdue ? `${due}T09:00:00+05:30` : `${today}T09:00:00+05:30`,
+            href: "/crm",
+            taskId: t.id,
+          };
+        })
+    : [];
+
+  return [...staleQuotes, ...statusChanges, ...newLeads, ...taskAssigned, ...taskCompleted, ...taskDue].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }

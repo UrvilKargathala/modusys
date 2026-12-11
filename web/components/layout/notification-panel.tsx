@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 export type NotificationRow = {
   id: string;
+  title?: string;
   message: string;
   createdAt: string;
   icon: LucideIcon;
@@ -20,7 +21,7 @@ export type NotificationRow = {
   onMarkRead: () => void;
 };
 
-function timeAgo(iso: string) {
+export function timeAgo(iso: string) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (mins < 1) return "just now";
   if (mins < 60) return `${mins}m ago`;

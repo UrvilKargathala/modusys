@@ -1,4 +1,4 @@
-import { UserPlus, Clock3, CheckCircle2, AtSign, CalendarDays, CalendarX2, AlertTriangle, FileText } from "lucide-react";
+import { UserPlus, Clock3, CheckCircle2, AtSign, CalendarDays, CalendarX2, AlertTriangle, FileText, AlarmClock, Store } from "lucide-react";
 import type { NotificationType } from "@/lib/store/notifications-store";
 import type { VirtualNotification } from "@shared/notifications-feed";
 
@@ -40,6 +40,7 @@ export const notificationStyle: Record<
     bgClass: "bg-error-transparent",
     actionNeeded: true,
   },
+  "vendor-enquiry": { icon: Store, iconClass: "text-teal", bgClass: "bg-teal-transparent", actionNeeded: false },
 };
 
 export const virtualNotificationStyle: Record<
@@ -51,6 +52,26 @@ export const virtualNotificationStyle: Record<
   "new-lead": { icon: UserPlus, iconClass: "text-secondary", bgClass: "bg-secondary-transparent", actionNeeded: true },
   "task-assigned": { icon: UserPlus, iconClass: "text-secondary", bgClass: "bg-secondary-transparent", actionNeeded: true },
   "task-completed": { icon: CheckCircle2, iconClass: "text-success", bgClass: "bg-success-transparent", actionNeeded: false },
+  "task-due": { icon: AlarmClock, iconClass: "text-orange", bgClass: "bg-orange-transparent", actionNeeded: true },
+};
+
+export const notificationTitle: Record<string, string> = {
+  assigned: "Task assigned",
+  "due-soon": "Task due soon",
+  completed: "Task completed",
+  mentioned: "You were mentioned",
+  "leave-requested": "Leave request",
+  "leave-approved": "Leave approved",
+  "leave-rejected": "Leave rejected",
+  "attendance-correction": "Attendance fix request",
+  "app-error": "App error",
+  "vendor-enquiry": "New vendor enquiry",
+  "stale-quote": "Quote needs follow-up",
+  "quote-status": "Quote status changed",
+  "new-lead": "New lead",
+  "task-assigned": "Task assigned",
+  "task-completed": "Task completed",
+  "task-due": "Task due",
 };
 
 export function isToday(iso: string) {
