@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PipelineTab } from "@/components/crm/pipeline/pipeline-tab";
 import { TasksTab } from "@/components/crm/tasks/tasks-tab";
 import { LeadsTab } from "@/components/crm/leads/leads-tab";
+import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
 import { useLeads } from "@/lib/store/leads-store";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { customersStore } from "@/lib/store/customers-store";
@@ -21,6 +22,7 @@ const tabLabels: Record<string, string> = {
   tickets: "Tickets",
   leads: "Leads",
   tasks: "Tasks",
+  vendors: "Vendors",
 };
 
 function CrmPageContent() {
@@ -95,6 +97,7 @@ function CrmPageContent() {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="vendors" className="w-[100px] h-[25px]">Vendors</TabsTrigger>
         </TabsList>
 
         <TabsContent value="tickets" className="pt-6">
@@ -107,6 +110,10 @@ function CrmPageContent() {
 
         <TabsContent value="tasks" className="pt-6">
           <TasksTab />
+        </TabsContent>
+
+        <TabsContent value="vendors" className="pt-6">
+          <VendorsTab />
         </TabsContent>
       </Tabs>
 

@@ -4,6 +4,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { wantsFromInquiryType } from "@shared/constants/leads";
 import { intakeLeadWithRetry } from "./leads";
+import { pushToUsers } from "./push";
+import { isVendorEnquiry, parseVendorMessage, vendorCategory } from "@shared/vendor-enquiry";
 
 const MAX_SKEW_MS = 5 * 60_000;
 
@@ -36,10 +38,38 @@ export type TheFurnInquiry = {
   pageUrl: string;
 };
 
-export type IngestResult = { leadId: string; outcome: "created" | "merged" | "duplicate" };
+export type IngestResult = { leadId: string; outcome: "created" | "merged" | "duplicate" | "vendor" };
+
+async function notifyVendorEnquiry(d: TheFurnInquiry) {
+  const admins = await prisma.user.findMany({ where: { role: "super-admin", status: "active" }, select: { id: true } });
+  if (!admins.length) return;
+  const v = parseVendorMessage(d.message);
+  const who = v.company || d.name;
+  const category = vendorCategory(d.inquiryType);
+  const rows = admins.map((a) => ({
+    userId: a.id,
+    type: "vendor-enquiry",
+    relatedTaskId: "/crm?tab=vendors",
+    message: `New vendor enquiry: ${who}${category ? ` – ${category}` : ""}${d.city ? ` (${d.city})` : ""}`.slice(0, 300),
+  }));
+  await prisma.notification.createMany({ data: rows });
+  pushToUsers(rows);
+}
 
 export async function ingestTheFurnInquiry(d: TheFurnInquiry, raw: unknown): Promise<IngestResult> {
   const phoneNormalized = normalizePhone(d.phone);
+  if (isVendorEnquiry(d)) {
+    try {
+      await prisma.websiteInquiry.create({
+        data: { externalId: d.externalId, phoneNormalized, rawPayload: raw as Prisma.InputJsonValue, submittedAt: new Date(d.submittedAt), customerId: "", outcome: "vendor" },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { leadId: "", outcome: "duplicate" };
+      throw e;
+    }
+    await notifyVendorEnquiry(d).catch(() => {});
+    return { leadId: "", outcome: "vendor" };
+  }
   let receiptId: string;
   try {
     const r = await prisma.websiteInquiry.create({

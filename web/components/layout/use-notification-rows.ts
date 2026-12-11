@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useNotifications, notificationsStore } from "@/lib/store/notifications-store";
 import { virtualReadStore, useReadVirtualIds } from "@/lib/store/virtual-read-store";
 import type { NotificationRow } from "@/components/layout/notification-panel";
-import { notificationStyle, virtualNotificationStyle } from "@/lib/layout/notification-style";
+import { notificationStyle, virtualNotificationStyle, notificationTitle } from "@/lib/layout/notification-style";
+import { useLiveFeed } from "@/lib/store/live-feed-store";
 import { taskPanelStore } from "@/lib/store/task-panel-store";
 import { useCurrentUser } from "@/lib/auth/session";
 import { useQuotes } from "@/lib/store/quotes-store";
@@ -28,14 +29,10 @@ export function useNotificationRows() {
   const users = useOrgUsers();
   const customerName = (id: string | null) => (id ? customers.find((c) => c.id === id)?.name ?? "" : "");
   const userName = (id: string) => users.find((u) => u.id === id)?.name ?? "Someone";
-  const virtualNotifications = getVirtualNotifications(
-    quotes,
-    customers,
-    customerName,
-    tasks,
-    currentUser.id,
-    userName
-  );
+  const liveFeed = useLiveFeed();
+  const computed = getVirtualNotifications(quotes, customers, customerName, tasks, currentUser.id, userName);
+  const computedIds = new Set(computed.map((n) => n.id));
+  const virtualNotifications = [...computed, ...liveFeed.filter((n) => !computedIds.has(n.id) && virtualNotificationStyle[n.kind])];
 
   const readVirtualIds = useReadVirtualIds(currentUser.id);
 
@@ -44,6 +41,7 @@ export function useNotificationRows() {
       const style = notificationStyle[n.type] ?? notificationStyle.completed;
       return {
         id: n.id,
+        title: notificationTitle[n.type] ?? "Notification",
         message: n.message,
         createdAt: n.createdAt,
         icon: style.icon,
@@ -57,6 +55,7 @@ export function useNotificationRows() {
           if (n.type === "leave-requested") router.push("/admin/leaves");
           else if (n.type === "leave-approved" || n.type === "leave-rejected") router.push("/leaves");
           else if (n.type === "attendance-correction") router.push(n.relatedTaskId || "/attendance/calendar");
+          else if (n.type === "vendor-enquiry") router.push(n.relatedTaskId || "/crm?tab=vendors");
           else if (n.type === "app-error") router.push(n.relatedTaskId || "/admin/logs?tab=errors");
           else taskPanelStore.open(n.relatedTaskId);
         },
@@ -66,6 +65,7 @@ export function useNotificationRows() {
       const style = virtualNotificationStyle[n.kind];
       return {
         id: n.id,
+        title: notificationTitle[n.kind] ?? "Notification",
         message: n.message,
         createdAt: n.createdAt,
         icon: style.icon,
@@ -76,7 +76,8 @@ export function useNotificationRows() {
         onMarkRead: () => virtualReadStore.markRead(currentUser.id, n.id),
         onClick: () => {
           virtualReadStore.markRead(currentUser.id, n.id);
-          if (n.href) router.push(n.href);
+          if (n.taskId) taskPanelStore.open(n.taskId);
+          else if (n.href) router.push(n.href);
           else if (n.customerId) customerPanelStore.open(n.customerId);
         },
       };

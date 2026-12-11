@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) return NextResponse.json({ error: "Invalid payload", issues: parsed.error.issues }, { status: 422 });
 
     const result = await ingestTheFurnInquiry(parsed.data, json);
-    const status = result.outcome === "created" ? 201 : 200;
-    void logIntake({ route: "website", status, outcome: result.outcome, leadId: result.leadId });
+    const status = result.outcome === "created" || result.outcome === "vendor" ? 201 : 200;
+    void logIntake({ route: "website", status, outcome: result.outcome, leadId: result.leadId || null });
     return NextResponse.json({ ok: true, ...result }, { status });
   } catch (err) {
     const code = await reportRouteError(req, err);

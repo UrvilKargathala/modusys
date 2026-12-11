@@ -2,11 +2,13 @@
 import { Nums } from "@/components/shared/nums";
 
 import { useState } from "react";
-import { Plus, Pencil, Copy, Trash2, PackageSearch, Search } from "lucide-react";
+import { Plus, Pencil, Copy, Trash2, PackageSearch, Search, ListPlus, ListMinus } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { UnitTypeFormDialog } from "@/components/templates/unit-type-form-dialog";
+import { UnitTypeBulkAddDialog } from "@/components/templates/unit-type-bulk-add-dialog";
+import { UnitTypeBulkRemoveDialog } from "@/components/templates/unit-type-bulk-remove-dialog";
 import { useTableSort } from "@/components/templates/table-sort";
 import { DeleteCabinetTypeDialog, type UsageRef } from "@/components/templates/delete-cabinet-type-dialog";
 import { useUnitTypes, unitTypeStore } from "@/lib/store/unit-type-store";
@@ -68,6 +70,8 @@ export function UnitTypeTable() {
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(sorted);
 
   const [addOpen, setAddOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkRemoveOpen, setBulkRemoveOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<UnitType | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UnitType | null>(null);
 
@@ -110,6 +114,14 @@ export function UnitTypeTable() {
               className="w-full rounded-lg border border-grey-100 bg-card py-1.5 pl-8 pr-3 text-sm font-body text-grey-900 outline-none focus:border-primary"
             />
           </div>
+          <Button size="sm" variant="outline" onClick={() => setBulkOpen(true)} disabled={items.length === 0}>
+            <ListPlus className="h-4 w-4" />
+            Add to Multiple
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setBulkRemoveOpen(true)} disabled={items.length === 0}>
+            <ListMinus className="h-4 w-4" />
+            Remove from Multiple
+          </Button>
           <Button size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" />
             Add Unit Type
@@ -212,6 +224,8 @@ export function UnitTypeTable() {
 
       <TablePagination page={page} pageCount={pageCount} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
 
+      <UnitTypeBulkAddDialog open={bulkOpen} onOpenChange={setBulkOpen} />
+      <UnitTypeBulkRemoveDialog open={bulkRemoveOpen} onOpenChange={setBulkRemoveOpen} />
       <UnitTypeFormDialog
         open={addOpen}
         onOpenChange={setAddOpen}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SIGNED_IN_AT_KEY } from "@/components/layout/notification-popups";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCurrentUser, useSessionResolved } from "@/lib/auth/session";
@@ -51,6 +52,9 @@ export default function SignInPage() {
     }
     const { user } = await res.json();
     setSessionUser(user);
+    try {
+      localStorage.setItem(SIGNED_IN_AT_KEY, String(Date.now()));
+    } catch {}
     router.replace("/dashboard");
   };
 

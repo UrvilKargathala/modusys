@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { UnitType } from "@shared/models/unit-type";
+import type { UnitType, FurnitureLineItem } from "@shared/models/unit-type";
 import { fetchJson, makeDebouncedPut } from "@/lib/store/api-sync";
 
 const EMPTY_ITEMS: UnitType[] = [];
@@ -12,6 +12,40 @@ const listeners = new Set<() => void>();
 const putAll = makeDebouncedPut("/api/unit-types");
 function persist() {
   putAll(items);
+}
+
+type UnitTypeLinePick = Pick<UnitType, "cabinetTypeLinks" | "components" | "externalFinishes" | "otherPanels" | "hardware">;
+
+const FURNITURE_KEYS = ["componentTypeId", "thicknessId", "rawMaterialTypeId", "internalColourId", "externalColourId"] as const;
+
+function furnitureMatches(pick: FurnitureLineItem, line: FurnitureLineItem) {
+  const keys = FURNITURE_KEYS.filter((k) => pick[k]);
+  return keys.length > 0 && keys.every((k) => pick[k] === line[k]);
+}
+
+function hardwareMatches(pick: UnitTypeLinePick["hardware"][number], line: UnitTypeLinePick["hardware"][number]) {
+  if (pick.hardwareItemId) return pick.hardwareItemId === line.hardwareItemId;
+  const keys = (["categoryId", "brandId"] as const).filter((k) => pick[k]);
+  return keys.length > 0 && keys.every((k) => pick[k] === line[k]);
+}
+
+export function findMatchingLines(unit: UnitType, pick: UnitTypeLinePick) {
+  const cabinetIds = new Set(pick.cabinetTypeLinks.map((l) => l.cabinetTypeId).filter(Boolean));
+  const links = unit.cabinetTypeLinks.filter((l) => cabinetIds.has(l.cabinetTypeId));
+  const linkIds = new Set(links.map((l) => l.id));
+  const pickedComponents = pick.components.filter((c) => !c.sourceLinkId);
+  const components = unit.components.filter((c) => (c.sourceLinkId && linkIds.has(c.sourceLinkId)) || pickedComponents.some((p) => furnitureMatches(p, c)));
+  const externalFinishes = unit.externalFinishes.filter((l) => pick.externalFinishes.some((p) => furnitureMatches(p, l)));
+  const otherPanels = unit.otherPanels.filter((l) => pick.otherPanels.some((p) => furnitureMatches(p, l)));
+  const hardware = unit.hardware.filter((l) => pick.hardware.some((p) => hardwareMatches(p, l)));
+  return {
+    links,
+    components,
+    externalFinishes,
+    otherPanels,
+    hardware,
+    count: links.length + components.length + externalFinishes.length + otherPanels.length + hardware.length,
+  };
 }
 
 function emit() {
@@ -63,6 +97,76 @@ export const unitTypeStore = {
     items = items.map((i) => (i.id === id ? { ...i, ...fields } : i));
     persist();
     emit();
+  },
+  bulkAddLines(unitIds: string[], add: Pick<UnitType, "cabinetTypeLinks" | "components" | "externalFinishes" | "otherPanels" | "hardware">) {
+    ensureHydrated();
+    const ids = new Set(unitIds);
+    let seq = 0;
+    const freshId = (prefix: string) => `${prefix}-new-${Date.now()}-${(seq += 1)}-${Math.random().toString(36).slice(2, 6)}`;
+    let added = 0;
+    let skipped = 0;
+    items = items.map((u) => {
+      if (!ids.has(u.id)) return u;
+      const linkIds = new Map(add.cabinetTypeLinks.map((l) => [l.id, freshId("utl")] as const));
+      const links = add.cabinetTypeLinks.map((l) => ({ ...l, id: linkIds.get(l.id)! }));
+      const components = add.components.map((c) => ({
+        ...c,
+        id: freshId("utc"),
+        sourceLinkId: c.sourceLinkId ? linkIds.get(c.sourceLinkId) : undefined,
+        ...(c.sourceLinkId ? {} : { isExtra: true }),
+      }));
+      const furniture = (list: FurnitureLineItem[]) => list.map((l) => ({ ...l, id: freshId("utc") }));
+      const have = new Set(u.hardware.map((h) => h.hardwareItemId).filter(Boolean));
+      const hardware = add.hardware
+        .filter((h) => {
+          if (h.hardwareItemId && have.has(h.hardwareItemId)) {
+            skipped += 1;
+            return false;
+          }
+          return true;
+        })
+        .map((h) => ({ ...h, id: freshId("uth") }));
+      added += components.length + add.externalFinishes.length + add.otherPanels.length + hardware.length;
+      return {
+        ...u,
+        cabinetTypeLinks: [...u.cabinetTypeLinks, ...links],
+        components: [...u.components, ...components],
+        externalFinishes: [...u.externalFinishes, ...furniture(add.externalFinishes)],
+        otherPanels: [...u.otherPanels, ...furniture(add.otherPanels)],
+        hardware: [...u.hardware, ...hardware],
+      };
+    });
+    persist();
+    emit();
+    return { added, skipped };
+  },
+  bulkRemoveLines(unitIds: string[], pick: UnitTypeLinePick) {
+    ensureHydrated();
+    const ids = new Set(unitIds);
+    let removed = 0;
+    items = items.map((u) => {
+      if (!ids.has(u.id)) return u;
+      const m = findMatchingLines(u, pick);
+      if (m.count === 0) return u;
+      removed += m.count;
+      const drop = (list: { id: string }[]) => new Set(list.map((l) => l.id));
+      const links = drop(m.links);
+      const comps = drop(m.components);
+      const ext = drop(m.externalFinishes);
+      const panels = drop(m.otherPanels);
+      const hw = drop(m.hardware);
+      return {
+        ...u,
+        cabinetTypeLinks: u.cabinetTypeLinks.filter((l) => !links.has(l.id)),
+        components: u.components.filter((l) => !comps.has(l.id)),
+        externalFinishes: u.externalFinishes.filter((l) => !ext.has(l.id)),
+        otherPanels: u.otherPanels.filter((l) => !panels.has(l.id)),
+        hardware: u.hardware.filter((l) => !hw.has(l.id)),
+      };
+    });
+    persist();
+    emit();
+    return { removed };
   },
   deleteUnitType(id: string) {
     ensureHydrated();

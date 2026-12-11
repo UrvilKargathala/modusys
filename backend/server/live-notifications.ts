@@ -23,6 +23,7 @@ export async function liveNotifications(userId: string): Promise<VirtualNotifica
     completed: t.status === "completed",
     createdAt: t.createdAt.toISOString(),
     completedAt: t.completedAt?.toISOString() ?? null,
+    dueDate: t.dueDate || undefined,
   }));
   return getVirtualNotifications(
     quotes.map((q) => ({ ...q, status: q.status as StatusKey, updatedAt: q.updatedAt.toISOString() })),
