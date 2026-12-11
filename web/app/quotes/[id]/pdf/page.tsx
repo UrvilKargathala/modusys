@@ -462,9 +462,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
               <tr className="pdf-cream-dim text-left">
                 <th className="px-2.5 py-2 font-bold">No</th>
                 <th className="px-2.5 py-2 font-bold">Unit</th>
-                <th className="px-2.5 py-2 text-right font-bold">Width</th>
-                <th className="px-2.5 py-2 text-right font-bold">Depth</th>
-                <th className="px-2.5 py-2 text-right font-bold">Height</th>
+                <th className="px-1 py-2 text-right font-bold">Width</th>
+                <th className="px-1 py-2 text-right font-bold">Depth</th>
+                <th className="px-1 py-2 text-right font-bold">Height</th>
                 <th className="px-2.5 py-2 text-right font-bold">Qty</th>
                 <th className="px-2.5 py-2 text-right font-bold">Price (each)</th>
                 <th className="px-2.5 py-2 text-right font-bold">Amount</th>
@@ -484,9 +484,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                     <tr key={group.index} className="pdf-cream pdf-border break-inside-avoid-page border-t">
                       <td className="whitespace-nowrap px-2.5 py-2 font-number">{group.index}</td>
                       <td className="px-2.5 py-2 font-semibold">{group.headerRow.product}</td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-number">{group.headerRow.width}</td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-number">{group.headerRow.depth}</td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-number">{group.headerRow.height}</td>
+                      <td className="whitespace-nowrap px-1 py-2 text-right font-number">{group.headerRow.width}</td>
+                      <td className="whitespace-nowrap px-1 py-2 text-right font-number">{group.headerRow.depth}</td>
+                      <td className="whitespace-nowrap px-1 py-2 text-right font-number">{group.headerRow.height}</td>
                       <td className="whitespace-nowrap px-2.5 py-2 text-right font-number">{group.qty}</td>
                       <td className="whitespace-nowrap px-2.5 py-2 text-right font-number">{formatInr(amount / group.qty)}</td>
                       <td className="whitespace-nowrap px-2.5 py-2 text-right font-number font-semibold">{formatInr(amount)}</td>
@@ -513,9 +513,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                 <th className="px-2.5 py-2 font-bold">No</th>
                 <th className="px-2.5 py-2 font-bold">Space</th>
                 <th className="px-2.5 py-2 font-bold">Unit</th>
-                <th className="px-2.5 py-2 text-right font-bold">Width</th>
-                <th className="px-2.5 py-2 text-right font-bold">Depth</th>
-                <th className="px-2.5 py-2 text-right font-bold">Height</th>
+                <th className="px-1 py-2 text-right font-bold">Width</th>
+                <th className="px-1 py-2 text-right font-bold">Depth</th>
+                <th className="px-1 py-2 text-right font-bold">Height</th>
                 <th className="px-2.5 py-2 text-right font-bold">Qty</th>
                 <th className="px-2.5 py-2 text-right font-bold">Amount</th>
               </tr>
@@ -546,9 +546,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                           <td className="whitespace-nowrap px-2.5 py-1.5 font-number">{si + 1}.{ui + 1}</td>
                           <td className="px-2.5 py-1.5" />
                           <td className="px-2.5 py-1.5">{group.unitLabel}</td>
-                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.width}</td>
-                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.depth}</td>
-                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.height}</td>
+                          <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.width}</td>
+                          <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.depth}</td>
+                          <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.height}</td>
                           <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.qty}</td>
                           <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{formatInr(amount)}</td>
                         </tr>
@@ -567,7 +567,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] table-fixed border-collapse text-[11px] print:min-w-0">
             <colgroup>
-              {(isSpaceSummary ? [5, 11, 9, 12, 32, 7, 7, 7, 5, 5] : [5, 11, 9, 12, 21, 7, 7, 7, 5, 5, 11]).map((w, i) => (
+              {(isSpaceSummary ? [5, 11, 9, 16, 32, 5, 7, 5, 5, 5] : [5, 11, 9, 16, 21, 5, 7, 5, 5, 5, 11]).map((w, i) => (
                 <col key={i} style={{ width: `${w}%` }} />
               ))}
             </colgroup>
@@ -578,9 +578,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                 <th className="px-2.5 py-2 font-bold">Brand</th>
                 <th className="px-2.5 py-2 font-bold">Product</th>
                 <th className="px-2.5 py-2 font-bold">Material Description</th>
-                <th className="px-2.5 py-2 text-right font-bold">Width</th>
-                <th className="px-2.5 py-2 text-right font-bold">Depth</th>
-                <th className="px-2.5 py-2 text-right font-bold">Height</th>
+                <th className="px-1 py-2 text-right font-bold">Width</th>
+                <th className="px-1 py-2 text-right text-[10px] font-bold leading-tight">Depth/<br />Thickness</th>
+                <th className="px-1 py-2 text-right font-bold">Height</th>
                 <th className="px-2.5 py-2 text-right font-bold">Qty</th>
                 <th className="px-2.5 py-2 font-bold">Unit</th>
                 {!isSpaceSummary && <th className="px-2.5 py-2 text-right font-bold">Amount</th>}
@@ -611,9 +611,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                           <td className="px-2.5 py-1.5" />
                           <td className="whitespace-nowrap px-2.5 py-1.5">{group.headerRow.brand}</td>
                           <td colSpan={2} className="px-2.5 py-1.5">{group.unitLabel}</td>
-                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.width}</td>
-                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.depth}</td>
-                          <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.height}</td>
+                          <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.width}</td>
+                          <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.depth}</td>
+                          <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.height}</td>
                           <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.qty}</td>
                           <td className="whitespace-nowrap px-2.5 py-1.5">{group.headerRow.unit}</td>
                           {!isSpaceSummary && <td className="px-2.5 py-1.5" />}
@@ -625,9 +625,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                             <td className="px-2.5 py-1">{row.brand}</td>
                             <td className="px-2.5 py-1">{row.product}</td>
                             <td className="px-2.5 py-1">{row.description}</td>
-                            <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.width}</td>
-                            <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.depth}</td>
-                            <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.height}</td>
+                            <td className="whitespace-nowrap px-1 py-1 text-right font-number">{row.width}</td>
+                            <td className="whitespace-nowrap px-1 py-1 text-right font-number">{row.depth}</td>
+                            <td className="whitespace-nowrap px-1 py-1 text-right font-number">{row.height}</td>
                             <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.qty}</td>
                             <td className="whitespace-nowrap px-2.5 py-1">{row.unit}</td>
                             {!isSpaceSummary && <td className="px-2.5 py-1" />}
@@ -662,19 +662,19 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
         <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] table-fixed border-collapse text-[11px] print:min-w-0">
           <colgroup>
-            {(isUnitDetails ? [5, 10, 12, 25, 8, 8, 8, 5, 6, 13] : [5, 11, 13, 28, 9, 9, 9, 6, 10]).map((w, i) => (
+            {(isUnitDetails ? [5, 10, 17, 26, 6, 7, 6, 6, 5, 12] : [5, 11, 20, 31, 6, 8, 6, 6, 7]).map((w, i) => (
               <col key={i} style={{ width: `${w}%` }} />
             ))}
           </colgroup>
           <thead>
             <tr className="pdf-cream-dim text-left">
-              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 font-bold">No</th>
+              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-2 font-bold">No</th>
               <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 font-bold">Brand</th>
               <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 font-bold">Product</th>
               <th className="px-2.5 py-2 font-bold">Material Description</th>
-              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 text-right font-bold">Width</th>
-              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 text-right font-bold">Depth</th>
-              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 text-right font-bold">Height</th>
+              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 text-right font-bold">Width</th>
+              <th className="px-1 py-2 text-right text-[10px] font-bold leading-tight">Depth/<br />Thickness</th>
+              <th className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 text-right font-bold">Height</th>
               <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 text-right font-bold">Qty</th>
               <th className="overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-2 font-bold">Unit</th>
               {isUnitDetails && <th className="px-2.5 py-2 text-right font-bold">Amount</th>}
@@ -689,14 +689,14 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
               </tr>
             ) : (
               cabinetGroups.map((group) => (
-                <>
+                <Fragment key={group.index}>
                   <tr key={`h-${group.index}`} className="pdf-cream pdf-heading pdf-border border-t font-semibold break-inside-avoid-page">
                     <td className="whitespace-nowrap px-2.5 py-1.5 font-number">{group.index}</td>
                     <td className="whitespace-nowrap px-2.5 py-1.5">{group.headerRow.brand}</td>
                     <td colSpan={2} className="px-2.5 py-1.5 overflow-hidden" style={{ maxHeight: "2.8em" }}>{group.headerRow.product}</td>
-                    <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.width}</td>
-                    <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.depth}</td>
-                    <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.height}</td>
+                    <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.width}</td>
+                    <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.depth}</td>
+                    <td className="whitespace-nowrap px-1 py-1.5 text-right font-number">{group.headerRow.height}</td>
                     <td className="whitespace-nowrap px-2.5 py-1.5 text-right font-number">{group.headerRow.qty}</td>
                     <td className="whitespace-nowrap px-2.5 py-1.5">{group.headerRow.unit}</td>
                     {isUnitDetails && (
@@ -709,15 +709,15 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
                       <td className="px-2.5 py-1">{row.brand}</td>
                       <td className="px-2.5 py-1">{row.product}</td>
                       <td className="px-2.5 py-1">{row.description}</td>
-                      <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.width}</td>
-                      <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.depth}</td>
-                      <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.height}</td>
+                      <td className="whitespace-nowrap px-1 py-1 text-right font-number">{row.width}</td>
+                      <td className="whitespace-nowrap px-1 py-1 text-right font-number">{row.depth}</td>
+                      <td className="whitespace-nowrap px-1 py-1 text-right font-number">{row.height}</td>
                       <td className="whitespace-nowrap px-2.5 py-1 text-right font-number">{row.qty}</td>
                       <td className="whitespace-nowrap px-2.5 py-1">{row.unit}</td>
                       {isUnitDetails && <td />}
                     </tr>
                   ))}
-                </>
+                </Fragment>
               ))
             )}
           </tbody>

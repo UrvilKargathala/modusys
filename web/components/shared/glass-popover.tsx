@@ -19,7 +19,7 @@ export function GlassPopTrigger({ className, children, ...props }: { className?:
   return (
     <PopoverTrigger
       data-glass-host=""
-      className={cn("relative isolate [&:not([aria-expanded=true])>canvas]:opacity-0", className)}
+      className={cn("relative isolate [&:not([aria-expanded=true])>canvas]:hidden", className)}
       {...props}
     >
       {popup && <GlassPopupAnchor popup={popup} />}

@@ -24,7 +24,7 @@ export function DropdownMenuTrigger({
   return (
     <MenuTrigger
       data-glass-host=""
-      className={cn("relative isolate [&:not([aria-expanded=true])>canvas]:opacity-0", className)}
+      className={cn("relative isolate [&:not([aria-expanded=true])>canvas]:hidden", className)}
       style={style}
       {...props}
     >
