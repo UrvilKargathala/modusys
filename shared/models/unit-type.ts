@@ -40,6 +40,7 @@ export type UnitType = {
   name: string;
   shortCode: string;
   active: boolean;
+  categoryId?: string;
   brandId: string;
   description: string;
   cabinetTypeLinks: UnitTypeCabinetTypeLink[];

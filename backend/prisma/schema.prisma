@@ -282,6 +282,7 @@ model UnitType {
   name             String
   shortCode        String
   active           Boolean  @default(true)
+  categoryId       String   @default("")
   brandId          String   @default("")
   description      String   @default("")
   cabinetTypeLinks Json     @default("[]")

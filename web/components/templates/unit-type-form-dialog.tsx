@@ -32,6 +32,7 @@ function emptyValues(): NewUnitTypeInput {
     shortCode: "",
     active: true,
     countComponents: true,
+    categoryId: "",
     brandId: "",
     description: "",
     cabinetTypeLinks: [],
@@ -93,6 +94,7 @@ export function UnitTypeFormDialog({
             shortCode: item.shortCode,
             active: item.active,
             countComponents: item.countComponents !== false,
+            categoryId: item.categoryId ?? "",
             brandId: item.brandId,
             description: item.description,
             cabinetTypeLinks: item.cabinetTypeLinks,
@@ -205,6 +207,14 @@ export function UnitTypeFormDialog({
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label>Category</Label>
+                <MaterialReferenceSelect
+                  category="unit-category"
+                  value={values.categoryId ?? ""}
+                  onChange={(id) => setValues((v) => ({ ...v, categoryId: id }))}
+                />
+              </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Brand</Label>
                 <MaterialReferenceSelect

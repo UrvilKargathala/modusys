@@ -11,6 +11,7 @@ import { useTableSort } from "@/components/templates/table-sort";
 import { DeleteCabinetTypeDialog, type UsageRef } from "@/components/templates/delete-cabinet-type-dialog";
 import { useUnitTypes, unitTypeStore } from "@/lib/store/unit-type-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
+import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -32,6 +33,9 @@ export function UnitTypeTable() {
     return links.length > 1 ? `${primary} +${links.length - 1}` : primary;
   };
 
+  const unitCategories = useMaterialItems("unit-category");
+  const categoryLabel = (i: UnitType) => (i.categoryId ? unitCategories.find((m) => m.id === i.categoryId)?.name ?? "—" : "—");
+
   const compCount = (i: UnitType) => i.components.length;
 
   const [search, setSearch] = useState("");
@@ -41,16 +45,18 @@ export function UnitTypeTable() {
     return (
       i.name.toLowerCase().includes(q) ||
       i.shortCode.toLowerCase().includes(q) ||
+      categoryLabel(i).toLowerCase().includes(q) ||
       cabinetTypeLabel(i.cabinetTypeLinks).toLowerCase().includes(q)
     );
   });
 
   const { header, sortRows } = useTableSort<
-    "name" | "shortCode" | "cabinet" | "components" | "externalFinish" | "hardware" | "otherPanel" | "status"
+    "name" | "shortCode" | "category" | "cabinet" | "components" | "externalFinish" | "hardware" | "otherPanel" | "status"
   >("name");
   const sorted = sortRows(searched, (i, key) =>
     key === "name" ? i.name
     : key === "shortCode" ? i.shortCode
+    : key === "category" ? categoryLabel(i)
     : key === "cabinet" ? cabinetTypeLabel(i.cabinetTypeLinks)
     : key === "components" ? compCount(i)
     : key === "externalFinish" ? i.externalFinishes.length
@@ -125,6 +131,7 @@ export function UnitTypeTable() {
                 <th className="whitespace-nowrap px-3 py-2.5 text-xs font-body font-semibold text-grey-900">Sr No</th>
                 <th className="whitespace-nowrap px-3 py-2.5 text-xs font-body font-semibold text-grey-900">{header("name", "Name")}</th>
                 <th className="whitespace-nowrap px-3 py-2.5 text-xs font-body font-semibold text-grey-900">{header("shortCode", "Short Code")}</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-xs font-body font-semibold text-grey-900">{header("category", "Category")}</th>
                 <th className="whitespace-nowrap px-3 py-2.5 text-xs font-body font-semibold text-grey-900">{header("cabinet", "Cabinet Type")}</th>
                 <th className="w-px whitespace-nowrap px-2 py-2.5 text-xs font-body font-semibold text-grey-900">{header("components", "Comp.")}</th>
                 <th className="w-px whitespace-nowrap px-2 py-2.5 text-xs font-body font-semibold text-grey-900">{header("externalFinish", "Ext. Finish")}</th>
@@ -140,6 +147,7 @@ export function UnitTypeTable() {
                   <td className="whitespace-nowrap px-3 py-3 text-[13px] font-number text-grey-500">{String(page * pageSize + idx + 1).padStart(3, "0")}</td>
                   <td className="max-w-xs px-3 py-3 text-[13px] font-body font-medium text-grey-900"><div className="line-clamp-2"><Nums>{i.name}</Nums></div></td>
                   <td className="whitespace-nowrap px-3 py-3 text-[13px] font-body text-grey-700"><Nums>{i.shortCode}</Nums></td>
+                  <td className="whitespace-nowrap px-3 py-3 text-[13px] font-body text-grey-700"><Nums>{categoryLabel(i)}</Nums></td>
                   <td className="whitespace-nowrap px-3 py-3 text-[13px] font-body text-grey-700"><Nums>{cabinetTypeLabel(i.cabinetTypeLinks)}</Nums></td>
                   <td className="whitespace-nowrap px-2 py-3 text-[13px] font-number text-grey-700">{compCount(i)}</td>
                   <td className="whitespace-nowrap px-2 py-3 text-[13px] font-number text-grey-700">{i.externalFinishes.length}</td>
