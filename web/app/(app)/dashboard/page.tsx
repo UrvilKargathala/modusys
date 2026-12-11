@@ -10,17 +10,13 @@ import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { StatusBreakdownPanel } from "@/components/dashboard/status-breakdown-panel";
 import { ConversionPanel } from "@/components/dashboard/conversion-panel";
 import { QuoteProgressPanel } from "@/components/dashboard/quote-progress-panel";
-import { UpcomingTasksPanel } from "@/components/dashboard/upcoming-tasks-panel";
-import { UpcomingBirthdaysPanel } from "@/components/dashboard/upcoming-birthdays-panel";
 import { PipelineFunnelPanel } from "@/components/dashboard/pipeline-funnel-panel";
-import { NotificationsPanel } from "@/components/dashboard/notifications-panel";
-import { RecentQuotesPanel } from "@/components/dashboard/recent-quotes-panel";
 import { StaleQuotesPanel } from "@/components/dashboard/stale-quotes-panel";
+import { ActivityTile, AlertsTile, BirthdaysTile, FollowUpsTile, PipelineTile, RecentQuotesTile, TasksTile } from "@/components/dashboard/bento-mosaic";
 import { RevenueByMonthPanel } from "@/components/dashboard/revenue-by-month-panel";
 import { TopCustomersPanel } from "@/components/dashboard/top-customers-panel";
 import { TeamPerformancePanel } from "@/components/dashboard/team-performance-panel";
 import { CustomerAcquisitionPanel } from "@/components/dashboard/customer-acquisition-panel";
-import { ActivityTimelinePanel } from "@/components/dashboard/activity-timeline-panel";
 import { QuoteFlowPanel } from "@/components/dashboard/quote-flow-panel";
 import { MonthPacePanel } from "@/components/dashboard/month-pace-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,10 +60,6 @@ export default function DashboardPage() {
     currentUser.role === "no-role" ? "staff" : currentUser.role,
     canSeeAll ? "all" : "mine"
   );
-  const pendingTasks = scopedTasks
-    .filter((t) => !t.completed)
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-    .slice(0, 5);
 
   const quotes = useQuotes();
   const furnitureItems = useFurniturePriceItems();
@@ -184,28 +176,20 @@ export default function DashboardPage() {
         {canSeeAll ? <TeamPerformancePanel range={range} /> : <StaleQuotesPanel />}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <RecentQuotesPanel />
-        <ActivityTimelinePanel />
-        <UpcomingTasksPanel
-          tasks={pendingTasks}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[230px]">
+        <FollowUpsTile className="md:col-span-2 lg:row-span-2" />
+        <TasksTile
+          className="md:col-span-2"
+          tasks={scopedTasks}
+          currentUserId={currentUser.id}
+          canSeeTeam={canSeeAll}
           onAddTask={() => setTaskFormOpen(true)}
-          title={
-            canSeeAll ? (
-              <>
-                <span className="font-number">{pendingTasks.length}</span> tasks due across the team
-              </>
-            ) : (
-              "Upcoming Tasks"
-            )
-          }
         />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {canSeeAll && <StaleQuotesPanel />}
-        <NotificationsPanel />
-        <UpcomingBirthdaysPanel />
+        <PipelineTile />
+        <BirthdaysTile />
+        <RecentQuotesTile className="md:col-span-2" />
+        <AlertsTile />
+        <ActivityTile />
       </div>
 
       <TaskFormDialog open={taskFormOpen} onOpenChange={setTaskFormOpen} />
