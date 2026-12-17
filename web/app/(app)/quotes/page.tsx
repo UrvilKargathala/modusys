@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, FileStack, Search, Eye, Pencil, Copy, Trash2, Download, FileDown, Printer, ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, ChevronRight, Upload, FileArchive, ListOrdered, LayoutList, LayoutGrid, Layers, ClipboardList, ShoppingCart, History } from "lucide-react";
+import { Plus, FileStack, Search, Eye, Pencil, Copy, Trash2, Download, FileDown, Printer, ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, ChevronRight, Upload, FileArchive, ListOrdered, LayoutList, FileText, LayoutGrid, Layers, ClipboardList, ShoppingCart, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -174,9 +174,10 @@ export default function QuotesPage() {
     });
   };
 
-  const openPdf = (q: Quote, mode: "download" | "print" | "unit-wise" | "unit-details" | "space-pricing" | "space-details" | "space-summary") => {
+  const openPdf = (q: Quote, mode: "download" | "with-description" | "print" | "unit-wise" | "unit-details" | "space-pricing" | "space-details" | "space-summary") => {
     const url =
       mode === "download" ? `/quotes/${q.id}/pdf?download=1`
+      : mode === "with-description" ? `/quotes/${q.id}/pdf?desc=full&download=1`
       : mode === "unit-wise" ? `/quotes/${q.id}/pdf?view=unit-wise&download=1`
       : mode === "unit-details" ? `/quotes/${q.id}/pdf?view=unit-details&download=1`
       : mode === "space-pricing" ? `/quotes/${q.id}/pdf?view=space-pricing&download=1`
@@ -443,6 +444,13 @@ export default function QuotesPage() {
                                 >
                                   <Download className="h-4 w-4 shrink-0 text-grey-400" />
                                   Download
+                                </GlassDropdownMenuItem>
+                                <GlassDropdownMenuItem
+                                  onSelect={() => openPdf(quote, "with-description")}
+                                  className="text-sm"
+                                >
+                                  <FileText className="h-4 w-4 shrink-0 text-grey-400" />
+                                  With Description
                                 </GlassDropdownMenuItem>
                                 <GlassDropdownMenuItem
                                   onSelect={() => openPdf(quote, "print")}
