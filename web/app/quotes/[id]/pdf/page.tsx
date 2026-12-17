@@ -109,6 +109,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
   const isSpacePricing = searchParams.get("view") === "space-pricing";
   const isSpaceDetails = searchParams.get("view") === "space-details";
   const isSpaceSummary = searchParams.get("view") === "space-summary";
+  const isFullDescription = searchParams.get("desc") === "full";
   const [printed, setPrinted] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -117,7 +118,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
 
   const pdfFileName = () => {
     const base = (customer?.name || quote?.quoteNumber || "quote").replace(/[\\/:*?"<>|]/g, "").trim() || "quote";
-    return isUnitWise ? `${base} - Unit Wise` : isUnitDetails ? `${base} - Unit Wise Details` : isSpacePricing ? `${base} - Space Wise Pricing` : isSpaceDetails ? `${base} - Space Wise Details` : isSpaceSummary ? `${base} - Space Details Summary` : base;
+    return isUnitWise ? `${base} - Unit Wise` : isUnitDetails ? `${base} - Unit Wise Details` : isSpacePricing ? `${base} - Space Wise Pricing` : isSpaceDetails ? `${base} - Space Wise Details` : isSpaceSummary ? `${base} - Space Details Summary` : isFullDescription ? `${base} - With Description` : base;
   };
 
   const printWithFilename = () => {
@@ -308,7 +309,11 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
     return {
       brand: priceBrand !== "—" ? priceBrand : nameOf(externalColours, item.externalColourId),
       product: componentName,
-      description: colourAsDescription ? nameOf(externalColours, item.externalColourId) : descOf(externalColours, item.externalColourId),
+      description: !colourAsDescription
+        ? descOf(externalColours, item.externalColourId)
+        : isFullDescription
+          ? priced?.description?.trim() || descOf(externalColours, item.externalColourId)
+          : nameOf(externalColours, item.externalColourId),
       width: w || "—",
       depth: colourAsDescription ? thicknessValue(item.thicknessId) : "—",
       height: h || "—",
@@ -363,7 +368,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
       return {
         brand: nameOf(brands, cabinetType.brandId),
         product: cabinetType.name,
-        description: cabinetType.shortDescription?.trim() || cabinetType.description || "—",
+        description: isFullDescription
+          ? cabinetType.description?.trim() || cabinetType.shortDescription?.trim() || "—"
+          : cabinetType.shortDescription?.trim() || cabinetType.description || "—",
         width: carcassUnit.width,
         depth: carcassUnit.depth,
         height: carcassUnit.height,
