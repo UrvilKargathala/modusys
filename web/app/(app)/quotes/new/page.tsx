@@ -319,6 +319,7 @@ function CreateQuotePage() {
             <PanelCalculatorContext.Provider value={PanelCalculatorForm}>
             <UnitsSection
               bare
+              canAdd={!readonly}
               units={quote.units}
               shutterFinishId={quote.shutterFinishId}
               shutterFinishOverrides={{
