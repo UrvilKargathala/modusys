@@ -68,6 +68,7 @@ export function UnitsSection({
   shutterFinishOverrides,
   onChange: onUnitsChange,
   bare = false,
+  canAdd = true,
   send,
 }: {
   units: QuoteUnit[];
@@ -75,6 +76,7 @@ export function UnitsSection({
   shutterFinishOverrides?: Record<string, string>;
   onChange: (units: QuoteUnit[]) => void;
   bare?: boolean;
+  canAdd?: boolean;
   send?: { sendable: Set<string>; sent: Map<string, string>; blocked?: string; onSend: (ids: string[]) => void };
 }) {
   const [lastEdited, setLastEdited] = useState<string | null>(null);
@@ -784,9 +786,9 @@ export function UnitsSection({
           </DndContext>
         )}
 
-        {!bare && (
-          <Button type="button" variant="outline" className="w-fit" onClick={addUnit}>
-            <Plus className="h-4 w-4" />
+        {canAdd && (
+          <Button type="button" size="sm" className="w-fit" onClick={addUnit}>
+            <Plus className="h-3.5 w-3.5" />
             Add Unit
           </Button>
         )}
