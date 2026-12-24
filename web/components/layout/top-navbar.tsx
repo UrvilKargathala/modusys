@@ -16,6 +16,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { NotificationPanel } from "@/components/layout/notification-panel";
+import { SantaHat } from "@/components/festive/santa-hat";
+import { SnowEdge } from "@/components/festive/snow-edge";
+import { SnowMenuItem } from "@/components/festive/snow-menu-item";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
 import { useCurrentUser, signOut } from "@/lib/auth/session";
 import { getRole } from "@shared/constants/roles";
@@ -33,8 +36,10 @@ export function TopNavbar() {
   const { rows: notificationRows, markAllRead } = useNotificationRows();
 
   return (
-    <header className="flex h-16 items-center justify-between gap-4 lg:hidden border-b border-grey-100 bg-card px-4 md:px-6">
-      <Link href="/dashboard" className="flex shrink-0 items-center gap-2 lg:hidden">
+    <header className="relative flex h-16 items-center justify-between gap-4 lg:hidden border-b border-grey-100 bg-card px-4 md:px-6">
+      <SnowEdge className="inset-x-0 top-full z-[21] -mt-1.5 w-full" />
+      <Link href="/dashboard" className="relative flex shrink-0 items-center gap-2 lg:hidden">
+        <SantaHat className="-left-2 -top-2.5 w-6" />
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--avatar,#B08B8B)] font-heading text-sm font-bold text-white">
           M
         </div>
@@ -79,6 +84,7 @@ export function TopNavbar() {
                   Install App
                 </DropdownMenuItem>
               )}
+              <SnowMenuItem />
               <DropdownMenuItem
                 render={<Link href="/account/change-password" />}
                 className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm"

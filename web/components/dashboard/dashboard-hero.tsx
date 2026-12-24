@@ -1,6 +1,7 @@
 "use client";
 
 import { LiveClock } from "@/components/dashboard/live-clock";
+import { SeasonGreeting } from "@/components/festive/season-greeting";
 import { statusChartColor, statusConfig, type StatusKey } from "@shared/status";
 
 type Stat = { label: string; value: string };
@@ -18,7 +19,10 @@ export function DashboardHero({ name, stats, distribution, summary }: { name: st
     <section className="flex flex-col gap-6 rounded-2xl border border-grey-100 bg-gradient-to-br from-white via-white to-primary-transparent p-6 shadow-sm">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold text-grey-900 md:text-4xl">{greeting()}, {name.split(" ")[0]}</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="font-heading text-3xl font-semibold text-grey-900 md:text-4xl">{greeting()}, {name.split(" ")[0]}</h1>
+            <SeasonGreeting pill />
+          </div>
           <LiveClock />
           {summary && summary.length > 0 && (
             <p className="mt-1 text-sm font-body text-grey-500">{summary.join(" · ")}</p>

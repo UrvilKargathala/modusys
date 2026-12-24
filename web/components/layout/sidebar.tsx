@@ -19,6 +19,10 @@ import { useNotificationRows } from "@/components/layout/use-notification-rows";
 import { useNavAttention, badgeFor } from "@/lib/layout/nav-badges";
 import { useTheme } from "@/lib/layout/theme";
 import { NavPill } from "@/components/layout/nav-pill";
+import { FairyLights } from "@/components/festive/fairy-lights";
+import { SantaHat } from "@/components/festive/santa-hat";
+import { SnowEdge } from "@/components/festive/snow-edge";
+import { SnowMenuItem } from "@/components/festive/snow-menu-item";
 
 type Entry = { kind: "link"; item: NavItem } | { kind: "group"; label: string; icon: LucideIcon; items: NavItem[] };
 
@@ -175,6 +179,7 @@ export function Sidebar() {
 
   return (
     <aside className={cn("relative z-10 my-3 ml-3 hidden shrink-0 flex-col rounded-2xl border border-grey-100 bg-card/95 text-grey-700 shadow-[0_8px_30px_rgb(24_38_52/0.07)] backdrop-blur-xl transition-[width] duration-300 ease-out lg:flex", collapsed ? "w-[68px]" : "w-60")}>
+      <SnowEdge className="inset-x-1 -top-1.5 w-[calc(100%-0.5rem)]" />
       <button
         type="button"
         onClick={toggle}
@@ -186,7 +191,8 @@ export function Sidebar() {
       </button>
 
       <div className={cn("flex items-center px-3 pt-3", collapsed ? "flex-col gap-2" : "justify-between pr-5")}>
-        <Link href="/dashboard" className="flex items-center gap-2 px-1" aria-label="Modusys">
+        <Link href="/dashboard" className="relative flex items-center gap-2 px-1" aria-label="Modusys">
+          <SantaHat className="-left-1 -top-[9px] w-5" />
           {collapsed ? <BrandSymbol className="h-7 text-primary" /> : <BrandLogo className="h-6 text-grey-900" />}
         </Link>
         <div className={cn("flex items-center", collapsed && "flex-col")}>
@@ -239,6 +245,7 @@ export function Sidebar() {
         ))}
       </nav>
 
+      <FairyLights className="mx-2" />
       <div className="flex flex-col gap-1 p-2">
         <DropdownMenu>
           <DropdownMenuTrigger title={collapsed ? user.name || "Account" : undefined} className={cn("flex w-full items-center gap-3 rounded-xl border border-grey-100 bg-light-600 p-2 text-left transition-colors hover:bg-light-500", collapsed && "mx-auto h-10 w-10 justify-center border-transparent bg-transparent p-0")}>
@@ -267,6 +274,7 @@ export function Sidebar() {
                   Install App
                 </DropdownMenuItem>
               )}
+              <SnowMenuItem />
               <DropdownMenuItem render={<Link href="/account/change-password" />} className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm">
                 <KeyRound className="h-4 w-4 shrink-0 text-grey-400" />
                 Change Password
