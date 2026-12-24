@@ -7,7 +7,7 @@ export const COMPANY: {
 } = {
   name: "THE FURN PROJECTS LLP",
   city: "Surat, Gujarat, India",
-  address: null,
+  address: "220, 219 Sumerru Business Corner, near Park Inn by Radisson Blue, Pal Gam, Surat, Gujarat 394510, India",
   email: "developer@modusys.co.in",
-  phone: null,
+  phone: "+91 99256 18895",
 };
