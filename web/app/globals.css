@@ -883,6 +883,8 @@ table.col-fixed td, table.col-fixed th { overflow: hidden; text-overflow: ellips
 .gauge-sweep { animation: gauge-sweep 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes flow-dash { to { stroke-dashoffset: -16; } }
 .flow-dash { animation: flow-dash 1.2s linear infinite; }
+@keyframes fairy-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+.fairy-glow { will-change: opacity; animation: fairy-glow 3.6s ease-in-out infinite; }
 @keyframes page-title-in { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes page-block-in { from { opacity: 0; transform: translateY(12px); } }
 .page-enter h1 { animation: page-title-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -918,6 +920,6 @@ table.col-fixed td, table.col-fixed th { overflow: hidden; text-overflow: ellips
 
 @media (prefers-reduced-motion: reduce) {
   .bell-glow, .bell-glow > svg,
-  .bar-grow, .col-grow, .rise-in, .gauge-sweep, .flow-dash,
+  .bar-grow, .col-grow, .rise-in, .gauge-sweep, .flow-dash, .fairy-glow,
   .page-enter h1, .page-enter > * > *, .page-enter > * > .grid > *, .page-enter > * > * > .grid > * { animation: none; }
 }

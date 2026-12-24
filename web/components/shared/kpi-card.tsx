@@ -62,8 +62,8 @@ export function KpiCard({ label, value, icon: Icon, trend, className, notTracked
       {notTracked ? (
         <span className="text-sm font-body italic text-grey-300">Not tracked yet</span>
       ) : (
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span className={cn("text-[26px] font-number font-bold leading-none tracking-tight", onColour ? "text-white" : tone === "alert" ? "text-error" : "text-grey-900")}><CountUp value={value} /></span>
+        <div className="flex flex-wrap items-baseline gap-2 [container-type:inline-size]">
+          <span style={{ fontSize: `min(26px, ${(100 / (value.length * 0.54)).toFixed(1)}cqw)` }} className={cn("whitespace-nowrap font-number font-bold leading-none tracking-tight", onColour ? "text-white" : tone === "alert" ? "text-error" : "text-grey-900")}><CountUp value={value} /></span>
           {trend && (
             <span
               className={cn(
