@@ -24,10 +24,7 @@ export function ContactDetails() {
         </>
       )}
       <dt className="text-grey-500">Address</dt>
-      <dd className="text-grey-900">
-        {COMPANY.address ? `${COMPANY.address}, ` : ""}
-        {COMPANY.city}
-      </dd>
+      <dd className="max-w-md text-grey-900">{COMPANY.address ?? COMPANY.city}</dd>
     </dl>
   );
 }
