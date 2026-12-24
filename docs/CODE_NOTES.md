@@ -260,6 +260,8 @@ The reasons and rules that used to live in code comments. All comments were remo
 - **API answers are never cached offline** — Every /api/* request is left out of the service-worker cache, so signed-in data (JSON and files) does not stay on the device. On sign-out the app tells the service worker (`clear-private`) to drop every cached page except the offline page files. Caching it would grow without limit (100 MB videos), keep private files on the device after sign-out, and keep serving deleted files. (`web/public/sw.js`)
 - **Health probe** — /health is for Docker/Coolify. It has no auth, no DB access and no external calls. (`web/app/health/route.ts`)
 - **Privacy page for Google Play** — The page is public, outside the (app) group. Play Console links to /privacy and /privacy#delete-account. Keep it in step with what the app collects (AndroidManifest.xml, Info.plist). (`web/app/privacy/page.tsx`)
+- **Public home and support pages** — Apple requires a company website and a support URL that open without a login (support case, 23/12/2026), so `/` and `/support` must stay public. `/` sends a visitor with a valid session cookie to /dashboard; it checks only the token's signature and expiry, with no DB call, and AuthGuard handles a revoked session. Contact details come from `COMPANY`; a `null` phone or address is simply not shown. Never fill them from the quote template seed, which is sample data. (`web/app/page.tsx`; `web/app/support/page.tsx`; `web/lib/site/company.ts`)
+- **No install prompt on public pages** — The "Install Modusys" card is for staff, so it is hidden on `/`, `/support` and `/privacy`. (`web/components/pwa/pwa-install-prompt.tsx`, `PUBLIC_PAGES`)
 
 ### Accounts
 
