@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useState, useCallback, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,7 @@ export function ClientDetailsSection({
   procurementNumber?: string;
   bare?: boolean;
 }) {
+  const quoteNo = useQuoteNo();
   const [collapsedState, setCollapsed] = useState(false);
   const collapsed = !bare && collapsedState;
   const [pending, setPending] = useState<{ label: string; patch: Partial<Quote> } | null>(null);
@@ -142,7 +144,7 @@ export function ClientDetailsSection({
         <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-3 ${procurementNumber ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
           <Field label="Quote Number" htmlFor="q-number" helper="Auto-generated">
             <div className="flex h-9 items-center rounded-lg border border-grey-100 bg-light-600 px-3 text-sm font-number font-medium text-grey-700">
-              {quote.quoteNumber}
+              {quoteNo(quote)}
             </div>
           </Field>
 
@@ -214,7 +216,7 @@ export function ClientDetailsSection({
           <tr>
             <L>Quote Number</L>
             <V>
-              <div className="flex h-8 items-center rounded-lg border border-grey-100 bg-white px-3 text-sm font-number font-medium text-grey-700">{quote.quoteNumber}</div>
+              <div className="flex h-8 items-center rounded-lg border border-grey-100 bg-white px-3 text-sm font-number font-medium text-grey-700">{quoteNo(quote)}</div>
             </V>
             <L>Date</L>
             <V>

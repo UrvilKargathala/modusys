@@ -1,4 +1,5 @@
 "use client";
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { SelectField } from "@/components/shared/select-field";
 import { Nums } from "@/components/shared/nums";
 
@@ -31,6 +32,7 @@ export function HardwarePriceTable() {
   const items = useHardwarePriceItems();
   const unitTypes = useUnitTypes();
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const categories = useMaterialItems("category");
   const brands = useMaterialItems("brand");
   const units = useMaterialItems("unit");
@@ -59,7 +61,7 @@ export function HardwarePriceTable() {
               u.cabinets.some((c) => c.hardware.some((h) => h.hardwareItemId === deleteTarget.id))
             )
           )
-          .map((q) => ({ id: q.id, label: `${q.quoteNumber} — ${q.status}`, kind: "quote" as const })),
+          .map((q) => ({ id: q.id, label: `${quoteNo(q)} — ${q.status}`, kind: "quote" as const })),
       ]
     : [];
 

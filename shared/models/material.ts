@@ -51,6 +51,7 @@ export type MaterialCategory = {
   label: string;
   longDescription?: boolean;
   noDescription?: boolean;
+  shortCode?: boolean;
   brandAndCode?: boolean;
   codeAndName?: boolean;
   finishRule?: boolean;
@@ -58,7 +59,7 @@ export type MaterialCategory = {
 };
 
 export const materialCategories: MaterialCategory[] = [
-  { key: "product-type", group: "specification", label: "Product Type", noDescription: true },
+  { key: "product-type", group: "specification", label: "Product Type", shortCode: true },
   { key: "property-type", group: "specification", label: "Property Type", noDescription: true },
   { key: "space", group: "specification", label: "Space", noDescription: true },
   { key: "raw-material-description", group: "specification", label: "Cabinet Description", longDescription: true },

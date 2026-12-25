@@ -1,4 +1,5 @@
 "use client";
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { Nums } from "@/components/shared/nums";
 
 import { useState } from "react";
@@ -31,6 +32,7 @@ export function UnitTypeTable() {
   const items = useUnitTypes();
   const cabinetTypes = useCabinetTypes();
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const cabinetTypeLabel = (links: { cabinetTypeId: string }[]) => {
     if (links.length === 0) return "—";
     const primary = cabinetTypes.find((c) => c.id === links[0].cabinetTypeId)?.name ?? "—";
@@ -82,7 +84,7 @@ export function UnitTypeTable() {
   const deleteUsedIn: UsageRef[] = deleteTarget
     ? quotes
         .filter((q) => q.units.some((u) => u.unitTypeId === deleteTarget.id))
-        .map((q) => ({ id: q.id, label: `${q.quoteNumber} — ${q.status}` }))
+        .map((q) => ({ id: q.id, label: `${quoteNo(q)} — ${q.status}` }))
     : [];
 
   const handleDuplicate = (unitType: UnitType) => {

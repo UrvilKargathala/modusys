@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calculator, ChevronsDown, ChevronsUp, FileText, Layers, Plus, Save, User } from "lucide-react";
@@ -37,6 +38,7 @@ const shutterKeys = ["shutterFinishId", "shutterFinishThicknessId", "shutterFini
 export default function ProcurementEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const rows = useProcurementQuotes();
+  const quoteNo = useQuoteNo();
   const row = rows.find((r) => r.id === id);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [saving, setSaving] = useState(false);
@@ -108,7 +110,7 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <h1 className="font-heading text-2xl font-semibold text-grey-900">Edit Requirement Order</h1>
-            <span className="rounded-md bg-primary-transparent px-2.5 py-1 font-number text-xs font-medium text-primary">{quote.quoteNumber}</span>
+            <span className="rounded-md bg-primary-transparent px-2.5 py-1 font-number text-xs font-medium text-primary">{quoteNo(quote)}</span>
             {state && (
               <span className="flex items-center gap-2" title={`${state.progress.sent} of ${state.progress.total} lines on a purchase order, ${state.progress.pending} pending`}>
                 <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-body font-semibold", REQUIREMENT_STATUS_STYLE[state.progress.status])}>{REQUIREMENT_STATUS_LABEL[state.progress.status]}</span>

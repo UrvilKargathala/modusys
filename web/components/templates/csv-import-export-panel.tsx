@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanShortCode } from "@shared/quote-number";
 import { SelectField } from "@/components/shared/select-field";
 import { useEffect, useRef, useState } from "react";
 import { FileSpreadsheet, Upload, FileDown, Info } from "lucide-react";
@@ -23,6 +24,7 @@ function columnsFor(c: MaterialCategory): Column[] {
   if (c.codeAndName) return [{ field: "description", label: "Code", match: /^code/ }, { field: "name", label: "Name", match: /name/ }];
   if (c.statusColour) return [{ field: "name", label: "Name", match: /name|status/ }, { field: "description", label: "Colour", match: /colou?r/ }];
   if (c.finishRule) return [{ field: "name", label: "Raw Material", match: /raw|name/ }, { field: "description", label: "Where to Use|Internal|External", match: /where|desc/ }];
+  if (c.shortCode) return [{ field: "name", label: "Name", match: /name/ }, { field: "description", label: "Short Code", match: /code/ }];
   if (c.noDescription) return [{ field: "name", label: "Name", match: /name/ }];
   return [{ field: "name", label: "Name", match: /name/ }, { field: "description", label: "Description", match: /desc/ }];
 }
@@ -73,7 +75,7 @@ export function CsvImportExportPanel({ category: shown }: { category: MaterialCa
       return;
     }
     const hasDescription = cols.some((c) => c.field === "description") && at.description !== undefined;
-    const rows = data.map((r) => ({ name: r[at.name!] ?? "", ...(hasDescription ? { description: r[at.description!] ?? "" } : {}) }));
+    const rows = data.map((r) => ({ name: r[at.name!] ?? "", ...(hasDescription ? { description: cat.shortCode ? cleanShortCode(r[at.description!] ?? "") : r[at.description!] ?? "" } : {}) }));
     const result = await materialSpecStore.importRows(category, rows, mode, !!(cat.brandAndCode || cat.codeAndName));
     if (!result) {
       toastStore.show("The library hasn't loaded yet. Try again in a moment.", "error");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,7 @@ export function QuoteSaveRemarksDialog({
   onCancel: () => void;
   onSave: (history: { remarks: string; changes: string[] }) => void;
 }) {
+  const quoteNo = useQuoteNo();
   const [remarks, setRemarks] = useState("");
   const materials = useSyncExternalStore(materialSpecStore.subscribe, materialSpecStore.getSnapshot, materialSpecStore.getServerSnapshot);
   const customers = useCustomers();
@@ -53,7 +55,7 @@ export function QuoteSaveRemarksDialog({
     <Dialog open onOpenChange={(o) => !o && onCancel()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Save changes to {after.quoteNumber}</DialogTitle>
+          <DialogTitle>Save changes to {quoteNo(after)}</DialogTitle>
           <DialogDescription>Type why the quote was changed. The remarks and the changes below are kept in the quote&apos;s History.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">

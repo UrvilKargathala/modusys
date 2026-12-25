@@ -171,9 +171,9 @@ export function MaterialCategoryList({ category }: { category: MaterialCategory 
                       type="button"
                       onClick={() => toggleSort("description")}
                       className="flex items-center gap-1 hover:text-grey-700"
-                      aria-label="Sort by description"
+                      aria-label={category.shortCode ? "Sort by short code" : "Sort by description"}
                     >
-                      Description
+                      {category.shortCode ? "Short Code" : "Description"}
                       {sortIcon("description")}
                     </button>
                   </th>

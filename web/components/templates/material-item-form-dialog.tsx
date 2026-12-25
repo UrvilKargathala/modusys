@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanShortCode } from "@shared/quote-number";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -114,6 +115,17 @@ export function MaterialItemFormDialog({
       setError("name", { message: `This ${category.label.toLowerCase()} name already exists.` });
       return;
     }
+    if (category.shortCode) {
+      const code = cleanShortCode(values.description);
+      const usedBy = code && materialSpecStore.getSnapshot().find((i) => i.category === category.key && !i.deleted && i.id !== item?.id && i.description === code);
+      if (usedBy) {
+        setError("description", { message: `${usedBy.name} already uses ${code}.` });
+        return;
+      }
+      onSubmit({ name: values.name.trim(), description: code });
+      onOpenChange(false);
+      return;
+    }
     onSubmit(category.statusColour ? { ...values, description: values.description || "#fde68a" } : values);
     onOpenChange(false);
   };
@@ -201,7 +213,19 @@ export function MaterialItemFormDialog({
             </div>
           )}
 
-          {!brandCode && !category.codeAndName && !category.noDescription && (
+          {category.shortCode && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="mi-short-code">Short Code</Label>
+              <Input id="mi-short-code" maxLength={8} placeholder="e.g. SMK" className="uppercase placeholder:normal-case" {...register("description")} />
+              {errors.description ? (
+                <span className="text-xs font-body text-error">{errors.description.message}</span>
+              ) : (
+                <span className="text-xs font-body text-grey-400">Shows at the end of the quote number, like QT-141026-03(B)-SMK.</span>
+              )}
+            </div>
+          )}
+
+          {!brandCode && !category.codeAndName && !category.noDescription && !category.shortCode && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="mi-description">
                 Description {category.longDescription ? "" : "(optional)"}

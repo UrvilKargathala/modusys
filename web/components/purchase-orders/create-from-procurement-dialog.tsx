@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -11,6 +12,7 @@ import type { Quote } from "@shared/models/quote";
 
 export function CreateFromProcurementDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (quote: Quote) => void }) {
   const rows = useProcurementQuotes();
+  const quoteNo = useQuoteNo();
   const orders = usePurchaseOrders();
   const customers = useCustomers();
   const [search, setSearch] = useState("");
@@ -19,9 +21,9 @@ export function CreateFromProcurementDialog({ open, onOpenChange, onPick }: { op
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows
-      .filter((r) => !q || `${r.number ?? ""} ${r.data.quoteNumber} ${customerName.get(r.data.customerId ?? "") ?? ""}`.toLowerCase().includes(q))
+      .filter((r) => !q || `${r.number ?? ""} ${quoteNo(r.data)} ${customerName.get(r.data.customerId ?? "") ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [rows, search, customerName]);
+  }, [rows, search, customerName, quoteNo]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -53,7 +55,7 @@ export function CreateFromProcurementDialog({ open, onOpenChange, onPick }: { op
               className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm font-body hover:bg-light-600"
             >
               <span className="flex min-w-0 flex-col">
-                <span className="font-number font-medium text-grey-900">{r.number ?? "—"} · {r.data.quoteNumber}</span>
+                <span className="font-number font-medium text-grey-900">{r.number ?? "—"} · {quoteNo(r.data)}</span>
                 <span className="truncate text-xs text-grey-500">{customerName.get(r.data.customerId ?? "") ?? "No customer"}</span>
               </span>
               {hasPo.has(r.quoteId) && <span className="shrink-0 rounded-full bg-warning-transparent px-2 py-0.5 text-[11px] font-medium text-warning-900">PO exists</span>}

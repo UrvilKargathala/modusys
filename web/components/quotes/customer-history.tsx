@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
@@ -62,6 +63,7 @@ function woFacts(pi: PurchaseOrder, wo: WorkOrder) {
 }
 
 export function CustomerHistory() {
+  const quoteNo = useQuoteNo();
   const quotes = useQuotes();
   const customers = useCustomers();
   const architects = useArchitects();
@@ -160,7 +162,7 @@ export function CustomerHistory() {
         <section key={q.id} className="flex flex-col gap-3 rounded-xl border border-grey-100 bg-white px-4 py-3 shadow-sm">
           {showArch && <div className="text-sm font-body text-grey-700"><span className="text-grey-500">Architect:</span> {archName(archOf(q))}</div>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Link href={`/quotes/new?id=${q.id}&mode=view`} className="font-heading text-lg font-semibold text-primary hover:underline">{q.quoteNumber}</Link>
+            <Link href={`/quotes/new?id=${q.id}&mode=view`} className="font-heading text-lg font-semibold text-primary hover:underline">{quoteNo(q)}</Link>
             <span className={cn("rounded-full px-2 text-xs font-body font-semibold leading-5", st.bg, st.color)}>{st.label}</span>
             <span className="font-number text-sm text-grey-700">{dmy(q.date)}</span>
             <span className="font-number text-sm font-semibold text-grey-900">{formatInr(amount(q))}</span>
@@ -310,7 +312,7 @@ export function CustomerHistory() {
               {theirQuotes.length > 1 && (
                 <SelectField aria-label="Quote" value={quoteId} onChange={(e) => setQuoteId(e.target.value)} className="h-9 min-w-44 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body">
                   <option value="">All quotes ({theirQuotes.length})</option>
-                  {theirQuotes.map((q) => <option key={q.id} value={q.id}>{q.quoteNumber}</option>)}
+                  {theirQuotes.map((q) => <option key={q.id} value={q.id}>{quoteNo(q)}</option>)}
                 </SelectField>
               )}
             </>
@@ -384,8 +386,8 @@ export function CustomerHistory() {
                     <span className="text-xs font-body text-grey-500">{address || "—"}</span>
                   </span>
                   <span className="text-sm font-body text-grey-700"><b className="font-number">{qs.length}</b> {qs.length === 1 ? "quote" : "quotes"} · <b className="font-number">{formatInr(qs.reduce((n, q) => n + amount(q), 0))}</b></span>
-                  <span className="flex flex-wrap items-center gap-0.5" title={`Latest quote ${qs[0].quoteNumber}`}>
-                    <span className="mr-1 font-number text-xs text-grey-500">{qs[0].quoteNumber}</span>
+                  <span className="flex flex-wrap items-center gap-0.5" title={`Latest quote ${quoteNo(qs[0])}`}>
+                    <span className="mr-1 font-number text-xs text-grey-500">{quoteNo(qs[0])}</span>
                     {latest.map((s) => (
                       <span key={s.key} className={cn("whitespace-nowrap rounded px-1 text-[10px] leading-4", s.state === "done" ? "bg-success-200 text-grey-900" : s.state === "current" ? "bg-warning-200 text-grey-900" : "bg-light-600 text-grey-400")}>
                         {s.state === "done" ? "✓ " : ""}{SHORT[s.key] ?? s.label}

@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
+import { quoteNoReader } from "./quote-no";
 import type { Quote } from "@shared/models/quote";
 import type { StatusKey } from "@shared/status";
 import type { FurniturePriceItem, HardwarePriceItem } from "@shared/models/pricing";
@@ -64,18 +65,20 @@ export type QuoteSummary = {
   customerId: string | null; customerName: string; amount: number; updatedAt: string;
 };
 
-function summarise(q: Quote, p: Pricing, names: Map<string, string>): QuoteSummary {
+type QuoteNo = Awaited<ReturnType<typeof quoteNoReader>>;
+
+function summarise(q: Quote, p: Pricing, names: Map<string, string>, quoteNo: QuoteNo): QuoteSummary {
   return {
-    id: q.id, quoteNumber: q.quoteNumber, revision: q.revision, date: q.date, status: q.status,
+    id: q.id, quoteNumber: quoteNo(q), revision: q.revision, date: q.date, status: q.status,
     customerId: q.customerId, customerName: q.customerId ? names.get(q.customerId) ?? "—" : "—",
     amount: waterfallOf(q, p).finalOffer, updatedAt: q.updatedAt,
   };
 }
 
 export async function customerQuoteSummaries(customerId: string): Promise<QuoteSummary[]> {
-  const [quotes, pricing] = await Promise.all([loadQuotes({ customerId }), loadPricing()]);
+  const [quotes, pricing, quoteNo] = await Promise.all([loadQuotes({ customerId }), loadPricing(), quoteNoReader()]);
   const names = await customerNames(quotes.map((q) => q.customerId));
-  return quotes.map((q) => summarise(q, pricing, names));
+  return quotes.map((q) => summarise(q, pricing, names, quoteNo));
 }
 
 export function defaultDashboardRange(): DateRange {
@@ -108,7 +111,7 @@ function upcomingBirthdays(
 }
 
 export async function dashboardSummary(range: DateRange = defaultDashboardRange(), granularity: TrendGranularity = "month") {
-  const [quotes, pricing, customers, tasks, users, architects, leads] = await Promise.all([
+  const [quotes, pricing, customers, tasks, users, architects, leads, quoteNo] = await Promise.all([
     loadQuotes(),
     loadPricing(),
     prisma.customer.findMany({
@@ -122,6 +125,7 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
       select: { id: true, prefix: true, firstName: true, lastName: true, mobile: true, birthdayMonth: true, birthdayDay: true },
     }),
     prisma.lead.findMany({ where: { deletedAt: null }, select: { receivedAt: true, customerId: true } }),
+    quoteNoReader(),
   ]);
   const { furniture, hardware } = pricing;
   const kpis = getDashboardKpis(quotes, furniture, hardware, range);
@@ -141,7 +145,7 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
     .filter((q) => STALE_STATUSES.includes(q.status) && daysSince(q.updatedAt) >= STALE_DAYS)
     .sort((a, b) => new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime())
     .slice(0, 6)
-    .map((q) => ({ id: q.id, quoteNumber: q.quoteNumber, customerName: q.customerId ? names.get(q.customerId) ?? "—" : "—", daysIdle: daysSince(q.updatedAt) }));
+    .map((q) => ({ id: q.id, quoteNumber: quoteNo(q), customerName: q.customerId ? names.get(q.customerId) ?? "—" : "—", daysIdle: daysSince(q.updatedAt) }));
   const recent = [...quotes].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 5);
   const byStage: Record<string, number> = {};
   for (const c of customers) byStage[c.stage] = (byStage[c.stage] ?? 0) + 1;
@@ -165,7 +169,7 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
     customerAcquisition: getCustomerAcquisition(customers.map((c) => ({ createdAt: c.createdAt.toISOString() })), range),
     teamPerformance: getTeamPerformance(quotes, users, furniture, hardware, range),
     staleQuotes: stale,
-    recentQuotes: recent.map((q) => summarise(q, pricing, names)),
+    recentQuotes: recent.map((q) => summarise(q, pricing, names, quoteNo)),
     upcomingBirthdays: upcomingBirthdays([
       ...customers.map((c) => ({ id: c.id, name: c.name, role: "Customer" as const, mobile: c.mobile, birthdayMonth: c.birthdayMonth, birthdayDay: c.birthdayDay })),
       ...architects.map((a) => ({
@@ -179,13 +183,14 @@ export async function dashboardSummary(range: DateRange = defaultDashboardRange(
 export async function homeSummary(user: { id: string; role: string }) {
   const today = todayIst();
   const month = { from: `${today.slice(0, 7)}-01`, to: today };
-  const [quotes, pricing, tasks] = await Promise.all([
+  const [quotes, pricing, tasks, quoteNo] = await Promise.all([
     loadQuotes(),
     loadPricing(),
     prisma.task.findMany({
       where: user.role === "super-admin" ? {} : { assigneeId: user.id },
       select: { status: true, dueDate: true },
     }),
+    quoteNoReader(),
   ]);
   const kpis = getDashboardKpis(quotes, pricing.furniture, pricing.hardware, month);
   const confirmed = quotes.filter((q) => q.date >= month.from && q.date <= month.to && q.status === "approved").length;
@@ -198,6 +203,6 @@ export async function homeSummary(user: { id: string; role: string }) {
     revenueDeltaPct: kpis.totalRevenueDeltaPct,
     confirmedThisMonth: confirmed,
     overdueTasks: conv.overdueTaskCount,
-    recentQuotes: recent.map((q) => summarise(q, pricing, names)),
+    recentQuotes: recent.map((q) => summarise(q, pricing, names, quoteNo)),
   };
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
+import { quoteNoReader } from "@backend/server/quote-no";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   const existing = await prisma.quote.findUnique({ where: { id: b.id } });
   if (existing?.deletedAt) {
     return NextResponse.json(
-      { error: `${existing.quoteNumber} was deleted. Restore it from Deleted Quotes first.`, code: "QUOTE_DELETED" },
+      { error: `${(await quoteNoReader())(existing)} was deleted. Restore it from Deleted Quotes first.`, code: "QUOTE_DELETED" },
       { status: 409 }
     );
   }

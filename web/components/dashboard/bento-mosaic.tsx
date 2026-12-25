@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, AlertTriangle, Bell, BellPlus, Cake, Check, CheckCircle2, Circle, FileStack, ListTodo, MessageCircle, Plus, TrendingUp } from "lucide-react";
@@ -77,6 +78,7 @@ function byDue(a: Task, b: Task) {
 }
 
 export function FollowUpsTile({ className }: { className?: string }) {
+  const quoteNo = useQuoteNo();
   const stale = useStaleQuotes();
   const customerName = useCustomerName();
   const { followed, followUp } = useFollowUp();
@@ -119,7 +121,7 @@ export function FollowUpsTile({ className }: { className?: string }) {
                 disabled={followed.has(q.id)}
                 onClick={() => followUp(q)}
                 title="Add a follow-up task for today"
-                aria-label={`Follow up ${q.quoteNumber}`}
+                aria-label={`Follow up ${quoteNo(q)}`}
                 className="flex shrink-0 items-center gap-1 rounded-md border border-grey-200 bg-white px-1.5 py-1 text-[11px] font-body font-medium text-grey-600 transition-colors hover:border-primary hover:text-primary disabled:border-success-200 disabled:text-success"
               >
                 {followed.has(q.id) ? <Check className="h-3 w-3" /> : <BellPlus className="h-3 w-3" />}

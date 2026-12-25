@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
+import { quoteNoReader } from "./quote-no";
 import { fullName } from "@shared/models/architect";
 
 const MAX_RESULTS = 5;
@@ -13,11 +14,13 @@ export type SearchResults = {
 export async function mobileSearch(query: string, withQuotes: boolean): Promise<SearchResults> {
   const q = query.trim().toLowerCase();
   if (!q) return { customers: [], architects: [], quotes: [] };
-  const [customers, architects, quotes] = await Promise.all([
+  const [customers, architects, stored, quoteNo] = await Promise.all([
     prisma.customer.findMany({ where: { deletedAt: null }, select: { id: true, name: true, address: true }, orderBy: { createdAt: "desc" } }),
     prisma.architect.findMany({ select: { id: true, prefix: true, firstName: true, lastName: true, company: true }, orderBy: { createdAt: "desc" } }),
-    withQuotes ? prisma.quote.findMany({ where: { deletedAt: null }, select: { id: true, quoteNumber: true, customerId: true }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+    withQuotes ? prisma.quote.findMany({ where: { deletedAt: null }, select: { id: true, quoteNumber: true, customerId: true, productTypeId: true }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+    quoteNoReader(),
   ]);
+  const quotes = stored.map((x) => ({ id: x.id, quoteNumber: quoteNo(x), customerId: x.customerId }));
   const customerName = (id: string | null) => (id ? customers.find((c) => c.id === id)?.name ?? "" : "");
   return {
     customers: customers.filter((c) => c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q)).slice(0, MAX_RESULTS),

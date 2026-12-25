@@ -1,5 +1,6 @@
 "use client";
 
+import { quoteNoOf, useQuoteNo } from "@/lib/quotes/quote-no";
 import { Fragment, use, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Printer, Download } from "lucide-react";
@@ -118,7 +119,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
   useEffect(() => { applyPdfColours(); }, []);
 
   const pdfFileName = () => {
-    const base = (customer?.name || quote?.quoteNumber || "quote").replace(/[\\/:*?"<>|]/g, "").trim() || "quote";
+    const base = (customer?.name || (quote && quoteNoOf(quote)) || "quote").replace(/[\\/:*?"<>|]/g, "").trim() || "quote";
     return isUnitWise ? `${base} - Unit Wise` : isUnitDetails ? `${base} - Unit Wise Details` : isSpacePricing ? `${base} - Space Wise Pricing` : isSpaceDetails ? `${base} - Space Wise Details` : isSpaceSummary ? `${base} - Space Details Summary` : isFullDescription ? `${base} - With Description` : base;
   };
 
@@ -233,6 +234,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
   };
 
   const productTypes = useMaterialItems("product-type");
+  const quoteNo = useQuoteNo();
   const handleTypes = useMaterialItems("handle-type");
   const hingesTypes = useMaterialItems("hinges-type");
   const tandemDrawerTypes = useMaterialItems("tandem-drawer-type");
@@ -428,7 +430,7 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={branding.logoDataUrl} alt="" className="ml-auto h-12 w-24 object-contain" />
             )}
-            <Field label="Quote No" value={<span className="font-number">{quote.quoteNumber}</span>} />
+            <Field label="Quote No" value={<span className="font-number">{quoteNo(quote)}</span>} />
             <Field label="Quote Date" value={<span className="font-number">{formatDate(quote.date)}</span>} />
             <Field label="Revision" value={<span className="font-number">{quote.revision}</span>} />
             <div className="pdf-border mt-1.5 border-t pt-1.5">

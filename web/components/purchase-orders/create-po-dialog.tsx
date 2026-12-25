@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { SelectField } from "@/components/shared/select-field";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,7 @@ export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; o
   const vendors = useVendors();
   const [vendorId, setVendorId] = useState("");
   const customers = useCustomers();
+  const quoteNo = useQuoteNo();
   const orders = usePurchaseOrders();
   const [typedNumber, setTypedNumber] = useState<string | null>(null);
   const quoteCustomer = customers.find((c) => c.id === quote?.customerId);
@@ -101,7 +103,7 @@ export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; o
         <DialogHeader>
           <DialogTitle>Create Purchase Order</DialogTitle>
           <DialogDescription>
-            From quote <span className="font-number">{quote?.quoteNumber}</span>. The cut-list is copied now; you add rates in the next screen.
+            From quote <span className="font-number">{quote && quoteNo(quote)}</span>. The cut-list is copied now; you add rates in the next screen.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">

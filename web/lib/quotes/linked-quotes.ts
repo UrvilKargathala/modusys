@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useMemo } from "react";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
@@ -20,6 +21,7 @@ export type LinkedQuote = {
 
 export function useLinkedQuotes({ customerId, architectId }: { customerId?: string; architectId?: string }): LinkedQuote[] {
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const customers = useCustomers();
   const furniture = useFurniturePriceItems();
   const hardware = useHardwarePriceItems();
@@ -37,7 +39,7 @@ export function useLinkedQuotes({ customerId, architectId }: { customerId?: stri
       .filter(matches)
       .map((q) => ({
         id: q.id,
-        quoteNumber: q.quoteNumber,
+        quoteNumber: quoteNo(q),
         date: q.date || q.createdAt,
         status: q.status,
         finalOffer: quoteWaterfall(
@@ -51,7 +53,7 @@ export function useLinkedQuotes({ customerId, architectId }: { customerId?: stri
         customerName: (q.customerId && customerById.get(q.customerId)?.name) || "No customer",
       }))
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [customerId, architectId, quotes, customers, furniture, hardware]);
+  }, [customerId, architectId, quotes, customers, furniture, hardware, quoteNo]);
 }
 
 export function lakh(amount: number): string {

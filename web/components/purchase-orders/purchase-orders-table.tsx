@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { statusConfig, type StatusKey } from "@shared/status";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
@@ -140,7 +141,8 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
   }, [tabKey]);
 
   const customerName = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
-  const quoteNumber = useMemo(() => new Map(quotes.map((q) => [q.id, q.quoteNumber])), [quotes]);
+  const quoteNo = useQuoteNo();
+  const quoteNumber = useMemo(() => new Map(quotes.map((q) => [q.id, quoteNo(q)])), [quotes, quoteNo]);
 
   const rows = useMemo(() => {
     const q = search.toLowerCase();

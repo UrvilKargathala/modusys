@@ -1,5 +1,6 @@
 "use client";
 
+import { quoteNoOf } from "@/lib/quotes/quote-no";
 import { asPoStatus, type PurchaseOrder } from "@shared/purchase-order";
 import { requirementState } from "@/lib/purchase-orders/requirement-state";
 import { poDoneByPis } from "@/lib/purchase-orders/pi-progress";
@@ -35,5 +36,5 @@ export async function advanceJobFromOrder(po: PurchaseOrder, created: boolean) {
   if (!target) return;
   const why = target === "in-production" ? `Purchase Order ${po.poNumber || "(no number yet)"} made` : target === "manufacturing" ? `Proforma Invoice ${po.poNumber} made` : `every ${ownFactory ? "Proforma Invoice" : "Purchase Order"} of the job dispatched (last: ${po.poNumber})`;
   quotesStore.saveQuote({ ...quote, status: target, remark: remarkWithStatusNote(quote.remark, target, { date: new Date().toISOString().slice(0, 10), remark: why }) });
-  toastStore.show(`${quote.quoteNumber} is now ${statusConfig[target].label}`, "success");
+  toastStore.show(`${quoteNoOf(quote)} is now ${statusConfig[target].label}`, "success");
 }
