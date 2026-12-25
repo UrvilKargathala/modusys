@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
   if (uploads.files.length === 0) return NextResponse.json({ error: "No file" }, { status: 400 });
 
-  const row = await addTaskFiles(id, uploads.files);
+  const row = await addTaskFiles(id, uploads.files, auth.user.id);
   if (!row) return NextResponse.json({ error: "Task not found" }, { status: 404 });
   void logAudit({
     action: "TASK_FILE_ADDED",

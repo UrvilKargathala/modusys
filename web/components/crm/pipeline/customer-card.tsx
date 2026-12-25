@@ -2,6 +2,7 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { GripVertical, MapPin, Check } from "lucide-react";
+import { BOARD_CARD_TOUCH } from "@/components/shared/use-board-sensors";
 import { cn } from "@/lib/utils";
 import { stageColorTokens, type PipelineStageColor } from "@shared/constants/pipelineStages";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
@@ -44,7 +45,8 @@ export function CustomerCard({
         transform: !overlay && transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
       className={cn(
-        "group relative flex cursor-grab touch-pan-y flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow active:cursor-grabbing [&_.font-number]:font-normal",
+        "group relative flex cursor-grab flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow active:cursor-grabbing [&_.font-number]:font-normal",
+        BOARD_CARD_TOUCH,
         isDragging && !overlay && "z-10 opacity-60 shadow-lg",
         overlay && "w-72 rotate-2 cursor-grabbing shadow-xl",
         muted && "opacity-60"
@@ -74,7 +76,8 @@ export function CustomerCard({
           role="checkbox"
           aria-checked={done}
           aria-label={done ? "Mark stage pending" : "Mark stage complete"}
-          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             stageCompletionStore.toggle(customer.id, customer.stage);

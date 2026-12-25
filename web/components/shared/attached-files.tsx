@@ -62,7 +62,7 @@ export function AttachedFiles<T extends AttachedFile>({
   sourceOf: (file: T) => string;
   removeNote: string;
   canRemove?: (file: T) => boolean;
-  onUpload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
+  onUpload: (files: File[], onProgress: (index: number, percent: number) => void) => Promise<string[]>;
   onRemove: (fileId: string) => Promise<void>;
   className?: string;
 }) {
@@ -74,25 +74,25 @@ export function AttachedFiles<T extends AttachedFile>({
   const input = useRef<HTMLInputElement>(null);
   const bulk = useBulkDownload(files, owner);
 
-  const upload = async (file: File) => {
-    const problem = fileProblem(file, rules);
-    if (problem) {
-      toastStore.show(problem, "error");
-      return;
-    }
-    const id = `${Date.now()}-${Math.random()}`;
-    setUploads((u) => [...u, { id, name: file.name, percent: 0 }]);
-    try {
-      await onUpload(file, (percent) => setUploads((u) => u.map((x) => (x.id === id ? { ...x, percent } : x))));
-    } catch {
-      toastStore.show(`Could not add ${file.name}. Try again.`, "error");
-    } finally {
-      setUploads((u) => u.filter((x) => x.id !== id));
-    }
-  };
-
   const uploadAll = async (list: FileList | null) => {
-    for (const file of Array.from(list ?? [])) await upload(file);
+    const good: File[] = [];
+    for (const file of Array.from(list ?? [])) {
+      const problem = fileProblem(file, rules);
+      if (problem) toastStore.show(problem, "error");
+      else good.push(file);
+    }
+    if (good.length === 0) return;
+    const rows = good.map((file) => ({ id: `${Date.now()}-${Math.random()}`, name: file.name, percent: 0 }));
+    const ids = new Set(rows.map((r) => r.id));
+    setUploads((u) => [...u, ...rows]);
+    try {
+      const failed = await onUpload(good, (index, percent) =>
+        setUploads((u) => u.map((x) => (x.id === rows[index].id ? { ...x, percent } : x)))
+      );
+      if (failed.length > 0) toastStore.show(`Could not add ${failed.join(", ")}. Try again.`, "error");
+    } finally {
+      setUploads((u) => u.filter((x) => !ids.has(x.id)));
+    }
   };
 
   const remove = async () => {

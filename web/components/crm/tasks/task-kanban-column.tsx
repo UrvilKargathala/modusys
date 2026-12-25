@@ -23,7 +23,7 @@ export function TaskKanbanColumn({
   const { setNodeRef, isOver } = useDroppable({ id: columnKey });
 
   return (
-    <div className="flex w-80 shrink-0 flex-col gap-3 rounded-lg border border-grey-100 bg-light-600 p-3 max-h-[calc(100vh-260px)]">
+    <div className="flex w-80 shrink-0 flex-col gap-3 rounded-lg border border-grey-100 bg-light-600 p-3 max-h-[calc(100dvh-260px)]">
       <div className="-mx-3 -mt-3 flex shrink-0 items-center justify-between gap-2 bg-light-600 px-3 pt-3 pb-2">
         <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-body font-semibold text-grey-800">
           <span className={cn("h-2 w-2 shrink-0 rounded-full", dotClassName)} />

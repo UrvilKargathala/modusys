@@ -2,6 +2,7 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { Paperclip, Users } from "lucide-react";
+import { BOARD_CARD_TOUCH } from "@/components/shared/use-board-sensors";
 import { cn } from "@/lib/utils";
 import { tasksStore, type Task } from "@/lib/store/tasks-store";
 import { useCustomers } from "@/lib/store/customers-store";
@@ -39,7 +40,8 @@ export function TaskCard({ task, overlay }: { task: Task; overlay?: boolean }) {
         transform: !overlay && transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
       className={cn(
-        "group flex touch-pan-y flex-col gap-1.5 rounded-lg border border-grey-100 bg-card px-3 py-2.5 text-left shadow-sm transition-shadow",
+        "group flex flex-col gap-1.5 rounded-lg border border-grey-100 bg-card px-3 py-2.5 text-left shadow-sm transition-shadow",
+        BOARD_CARD_TOUCH,
         canToggle ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         isDragging && !overlay && "z-10 opacity-60 shadow-lg",
         overlay && "w-72 rotate-2 cursor-grabbing shadow-xl"

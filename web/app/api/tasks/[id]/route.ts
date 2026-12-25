@@ -60,7 +60,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!customer) return NextResponse.json({ error: "Customer not found" }, { status: 400 });
   }
 
-  const row = await updateTaskAndGallery(id, data);
+  const row = await updateTaskAndGallery(id, data, auth.user.id);
 
   if (nextStatus === "completed" && existing.createdById !== existing.assigneeId) {
     const n = await prisma.notification.create({

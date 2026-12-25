@@ -3,7 +3,8 @@
 import { SelectField } from "@/components/shared/select-field";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { useBoardSensors } from "@/components/shared/use-board-sensors";
 import { Button } from "@/components/ui/button";
 import { TaskFormDialog } from "@/components/crm/tasks/task-form-dialog";
 import { TaskKanbanColumn, type TaskColumnKey } from "@/components/crm/tasks/task-kanban-column";
@@ -29,7 +30,7 @@ export function TasksTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = useBoardSensors();
 
   const scoped = useMemo(
     () => visibleTasks(allTasks, currentUser.id, currentUser.role === "no-role" ? "staff" : currentUser.role, scope),
@@ -118,7 +119,7 @@ export function TasksTab() {
       </div>
 
       <DndContext id="tasks-kanban" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="flex gap-3 overflow-x-auto scrollbar-thin pb-2">
+        <div className="flex gap-3 overflow-x-auto overscroll-x-contain scrollbar-thin pb-2">
           <TaskKanbanColumn columnKey="pending" label="Pending" dotClassName="bg-warning" tasks={pending} />
           <TaskKanbanColumn columnKey="completed" label="Completed" dotClassName="bg-success" tasks={completed} />
         </div>

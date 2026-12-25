@@ -21,7 +21,13 @@ export function LeadFiles({ lead, nameOf }: { lead: Lead; nameOf: (userId: strin
       emptyText="No files yet. Add AutoCAD, PDF, photo, Word or Excel files, up to 100 MB each."
       sourceOf={(f) => (f.source === "email" ? "From email" : nameOf(f.uploadedById))}
       removeNote={`will be removed from this lead.${lead.customerId ? " The copy in the customer's gallery stays." : " This cannot be undone."}`}
-      onUpload={(file, onProgress) => leadsStore.addFile(lead.id, file, onProgress)}
+      onUpload={async (files, onProgress) => {
+        const failed: string[] = [];
+        for (const [i, file] of files.entries()) {
+          await leadsStore.addFile(lead.id, file, (percent) => onProgress(i, percent)).catch(() => failed.push(file.name));
+        }
+        return failed;
+      }}
       onRemove={(fileId) => leadsStore.removeFile(lead.id, fileId)}
       className="border-b border-grey-100 p-5"
     />
