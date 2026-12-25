@@ -16,6 +16,7 @@ import { PhotoCapture } from "@/components/attendance/photo-capture";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 import { formatWorkingHours } from "@shared/attendance-config";
+import { typedNote } from "@/lib/capital-first";
 
 type AttendanceRow = {
   id: string;
@@ -514,7 +515,7 @@ function ConfirmStep({
 
       <input
         value={note}
-        onChange={(e) => onNoteChange(e.target.value)}
+        onChange={(e) => onNoteChange(typedNote(e))}
         placeholder="Optional — add a note about your check-in"
         className="w-full rounded-md border border-grey-200 px-3 py-2 text-sm font-body text-grey-900 focus:border-primary focus:outline-none"
       />

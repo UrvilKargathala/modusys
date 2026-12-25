@@ -22,6 +22,7 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
+import { typedNote } from "@/lib/capital-first";
 
 const taskSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -107,7 +108,7 @@ export function TaskFormDialog({
               id="task-description"
               rows={3}
               placeholder="Add any extra context"
-              {...register("description")}
+              {...register("description")} onChange={(e) => { typedNote(e); void register("description").onChange(e); }}
               className="w-full resize-none rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
             />
           </div>

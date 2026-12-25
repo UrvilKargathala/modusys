@@ -28,6 +28,7 @@ import { autoPopulateCabinets, cloneHardware, cloneLineItem } from "@/lib/quotes
 import type { QuoteUnit, QuoteCabinet } from "@shared/models/quote";
 import type { UnitType } from "@shared/models/unit-type";
 import { cn, selectedFirst } from "@/lib/utils";
+import { typedNote } from "@/lib/capital-first";
 
 export const UNIT_ROW_GRID = "grid grid-cols-[20px_28px_28px_112px_minmax(160px,1fr)_52px_52px_52px_44px_52px_84px_84px_150px] items-center gap-x-1.5";
 export const UNIT_ROW_GRID_TICK = "grid grid-cols-[36px_28px_28px_112px_minmax(160px,1fr)_52px_52px_52px_44px_52px_84px_84px_150px] items-center gap-x-1";
@@ -284,7 +285,7 @@ export function QuoteUnitCard({
           className="bg-card"
           placeholder="Internal note"
           value={unit.remark ?? ""}
-          onChange={(e) => onChange({ remark: e.target.value })}
+          onChange={(e) => onChange({ remark: typedNote(e) })}
         />
       </div>
 

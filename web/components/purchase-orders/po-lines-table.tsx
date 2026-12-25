@@ -22,6 +22,7 @@ import { useVendors } from "@/lib/store/vendors-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { purchaseFurnitureStore, type NewPurchaseFurnitureInput } from "@/lib/store/purchase-furniture-store";
 import { lineAmount, panelSqft, sortOtherPanel, type PoGroup, type PurchaseOrderLine } from "@shared/purchase-order";
+import { typedNote } from "@/lib/capital-first";
 
 export const PoVendorContext = createContext<(srNo: number) => string>(() => "");
 export const PoDefaultVendorContext = createContext("");
@@ -399,7 +400,7 @@ export function PoLinesTable({
                           {...selectOnClick}
                           className={c.key === "designType" ? `${cell} text-error` : cell}
                           value={String(l[c.key as keyof PurchaseOrderLine] ?? "")}
-                          onChange={(e) => patch(l.id, { [c.key]: e.target.value })}
+                          onChange={(e) => patch(l.id, { [c.key]: c.key === "remarks" ? typedNote(e) : e.target.value })}
                         />
                       ) : c.key === "rate" ? (
                         <RateCell value={l.rate} onCommit={(n) => patch(l.id, { rate: n })} />

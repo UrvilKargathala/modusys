@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LEAVE_TYPES } from "@shared/attendance-config";
 import { toastStore } from "@/lib/store/toast-store";
+import { typedNote } from "@/lib/capital-first";
 
 function weekdaysBetweenClient(from: string, to: string): number {
   if (!from || !to) return 0;
@@ -174,7 +175,7 @@ export function LeaveApplyForm({ onDone }: { onDone?: () => void } = {}) {
           <Label>Reason</Label>
           <textarea
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => setReason(typedNote(e))}
             required
             rows={4}
             className="w-full rounded-md border border-grey-200 px-3 py-2 text-sm font-body text-grey-900 focus:border-primary focus:outline-none"

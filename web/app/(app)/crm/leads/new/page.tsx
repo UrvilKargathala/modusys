@@ -12,6 +12,7 @@ import { leadPhoneKey, leadSources, leadStatusLabel, leadWants } from "@shared/c
 import { leadPanelStore, leadsStore, useLeads } from "@/lib/store/leads-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";
+import { typedNote } from "@/lib/capital-first";
 
 const QUICK_SOURCES = ["phone-call", "whatsapp", "instagram", "google-profile", "walk-in", "other"];
 
@@ -145,7 +146,7 @@ export default function QuickAddLeadPage() {
           id="ql-msg"
           rows={3}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(e) => setMessage(typedNote(e))}
           className="rounded-lg border border-grey-100 bg-card px-3 py-2 text-base font-body text-grey-800 outline-none focus:border-primary"
         />
       </section>

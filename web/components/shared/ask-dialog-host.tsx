@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { askStore, useAskRequest, type AskRequest } from "@/lib/store/ask-store";
 import { cn } from "@/lib/utils";
+import { typedNote } from "@/lib/capital-first";
 
 const cancel = (req: AskRequest) => askStore.answer(req.kind === "text" ? null : false);
 
@@ -41,7 +42,7 @@ function AskBody({ req }: { req: AskRequest }) {
           <div className="flex flex-col gap-1.5">
             {req.label && <Label htmlFor="ask-input">{req.label}</Label>}
             {req.multiline ? (
-              <textarea id="ask-input" autoFocus rows={3} value={value} maxLength={req.maxLength} placeholder={req.placeholder} onChange={(e) => setValue(e.target.value)}
+              <textarea id="ask-input" autoFocus rows={3} value={value} maxLength={req.maxLength} placeholder={req.placeholder} onChange={(e) => setValue(typedNote(e))}
                 className="rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
             ) : (
               <Input id="ask-input" autoFocus value={value} maxLength={req.maxLength} placeholder={req.placeholder} onChange={(e) => setValue(e.target.value)} onFocus={(e) => e.currentTarget.select()} />

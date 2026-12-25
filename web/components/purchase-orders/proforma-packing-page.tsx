@@ -29,6 +29,7 @@ import { formatPoDate } from "@/components/purchase-orders/po-dates";
 import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purchase-orders/mfg-history-dialog";
 import { cn } from "@/lib/utils";
 import { cutListHeaders, poDetailSections, psLabel } from "@/lib/purchase-orders/purchase-order-export";
+import { typedNote } from "@/lib/capital-first";
 
 function UsedColourSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
   const list = [...new Set([...options, value].filter(Boolean))];
@@ -1305,7 +1306,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                     return (
                       <td key={h} className="overflow-hidden text-ellipsis whitespace-nowrap border border-grey-100 px-2 py-1.5 font-number">
                         {f && showAction && editKey === key ? (
-                          <input aria-label={`${f} of row ${cells[0]}`} value={rowDraft[f] ?? String(value ?? "")} onChange={(e) => setRowDraft((d) => ({ ...d, [f]: e.target.value }))} className="w-full min-w-12 rounded border border-grey-200 bg-white px-1 py-0.5 font-number text-xs" />
+                          <input aria-label={`${f} of row ${cells[0]}`} value={rowDraft[f] ?? String(value ?? "")} onChange={(e) => { const text = f === "Remarks" ? typedNote(e) : e.target.value; setRowDraft((d) => ({ ...d, [f]: text })); }} className="w-full min-w-12 rounded border border-grey-200 bg-white px-1 py-0.5 font-number text-xs" />
                         ) : value}
                       </td>
                     );
@@ -1382,7 +1383,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                         {pieces.map((pc, k) => (
                           <div key={k} className="flex h-7 items-center gap-2">
                             <span className="w-6 shrink-0 text-right font-number text-[11px] text-grey-500">{k + 1}.</span>
-                            <Input value={pc.note} onChange={(e) => setPiece(key, qty, k, { note: e.target.value })} aria-label={`Note for piece ${k + 1} of row ${cells[0]}`} placeholder="Note" className="h-7 min-w-40 text-xs" />
+                            <Input value={pc.note} onChange={(e) => setPiece(key, qty, k, { note: typedNote(e) })} aria-label={`Note for piece ${k + 1} of row ${cells[0]}`} placeholder="Note" className="h-7 min-w-40 text-xs" />
                           </div>
                         ))}
                       </div>
@@ -1395,7 +1396,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                         <div key={k} className="flex items-center gap-2">
                           <input type="checkbox" aria-label={`Piece ${k + 1} of row ${cells[0]} packed`} checked={pc.done} onChange={(e) => setPiece(key, qty, k, { done: e.target.checked })} className="h-4 w-4 accent-primary" />
                           {pc.done && pc.seq ? <span className="whitespace-nowrap text-center font-number text-[11px] font-semibold text-primary">{pc.seq} · {psLabel(po.poNumber, pc.tr ?? 0)}</span> : null}
-                          {pc.done && <Input value={pc.note} onFocus={() => { if (!pc.seq) numberGroup(); }} onChange={(e) => shareNote(pc.seq, pc.tr, e.target.value)} placeholder="Note" className="h-7 min-w-48 text-xs" />}
+                          {pc.done && <Input value={pc.note} onFocus={() => { if (!pc.seq) numberGroup(); }} onChange={(e) => shareNote(pc.seq, pc.tr, typedNote(e))} placeholder="Note" className="h-7 min-w-48 text-xs" />}
                         </div>
                       ))}
                     </div>

@@ -35,6 +35,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { LeadFiles } from "@/components/crm/leads/lead-files";
 import { dmyTime, fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";
+import { typedNote } from "@/lib/capital-first";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -271,7 +272,7 @@ export function LeadPanel() {
                       }} />
                   </Field>
                   <Field label="Message / call notes">
-                    <textarea key={`${lead.id}-msg-${lead.message}`} defaultValue={lead.message} rows={4}
+                    <textarea key={`${lead.id}-msg-${lead.message}`} defaultValue={lead.message} rows={4} onChange={typedNote}
                       onBlur={(e) => e.target.value.trim() !== lead.message && save({ message: e.target.value.trim() })}
                       className="w-full resize-none rounded-lg border border-grey-100 bg-card p-2.5 text-sm font-body text-grey-800 outline-none focus:border-primary" />
                   </Field>
@@ -281,7 +282,7 @@ export function LeadPanel() {
 
                 <div className="flex flex-col gap-3 p-5">
                   <h3 className="font-heading text-sm font-semibold text-grey-800">Notes & history</h3>
-                  <textarea value={noteText} onChange={(e) => setNote({ id: lead.id, text: e.target.value })}
+                  <textarea value={noteText} onChange={(e) => setNote({ id: lead.id, text: typedNote(e) })}
                     onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void addNote(); }}
                     rows={2} placeholder="Internal note (only the team sees this)"
                     className="w-full resize-none rounded-lg border border-grey-100 bg-card p-2.5 text-sm font-body outline-none focus:border-primary" />

@@ -14,6 +14,7 @@ import { fullName } from "@shared/models/architect";
 import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import { quoteChanges } from "@/lib/quotes/quote-changes";
 import type { Quote } from "@shared/models/quote";
+import { typedNote } from "@/lib/capital-first";
 
 export function QuoteSaveRemarksDialog({
   before,
@@ -72,7 +73,7 @@ export function QuoteSaveRemarksDialog({
             autoFocus
             rows={3}
             value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
+            onChange={(e) => setRemarks(typedNote(e))}
             placeholder="e.g. Customer asked for Blum hinges and a wider sink unit"
             className="rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
           />

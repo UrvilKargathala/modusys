@@ -13,6 +13,7 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useQuoteTemplateSettings } from "@/lib/store/quote-template-store";
 import { applyPdfColours } from "@/lib/layout/palette";
 import { quoteRawTotal, quoteWaterfall, unitTotal, evaluateFormula, carcassUnitFor } from "@/lib/quotes/quote-pricing";
+import { mainShutterFinish, printedShutterFinishes, variantOfFinish } from "@/lib/quotes/shutter-finishes";
 import { fullName } from "@shared/models/architect";
 import type { MaterialItem } from "@shared/models/material";
 import type { FurnitureLineItem, UnitTypeHardware } from "@shared/models/unit-type";
@@ -71,7 +72,7 @@ function BrandMark({ className }: { className?: string }) {
   );
 }
 
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
+function Field({ label, value }: { label: React.ReactNode; value: React.ReactNode }) {
   return (
     <div className="flex gap-2 leading-relaxed">
       <span className="pdf-cream-dim w-28 shrink-0 font-bold tracking-wide">{label}</span>
@@ -272,14 +273,11 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
     quote.installationFreightCost
   );
   const { branding, layout, banking, signature, notes, terms, paymentTerms } = settings;
-  const shutterVariantDescription = furnitureItems.find(
-    (i) =>
-      !i.deleted &&
-      i.thicknessId === quote.shutterFinishThicknessId &&
-      i.rawMaterialTypeId === quote.shutterFinishRawMaterialId &&
-      i.internalColourId === quote.shutterFinishInternalColourId &&
-      i.externalColourId === quote.shutterFinishExternalColourId
-  )?.description?.trim();
+  const shutterVariantDescription = variantOfFinish(furnitureItems, mainShutterFinish(quote))?.description?.trim();
+  const extraFinishes = printedShutterFinishes(quote).map((f) => ({
+    id: f.id,
+    text: variantOfFinish(furnitureItems, f)?.description?.trim() || descOf(externalColours, f.externalColourId),
+  }));
 
   const customerAddressLine = customer
     ? [customer.address, [customer.city, customer.state, customer.postcode].filter(Boolean).join(", ")].filter(Boolean).join(", ")
@@ -658,6 +656,9 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
           <Field label="Product Type" value={numFont([nameOf(productTypes, quote.productTypeId), nameOf(externalColours, quote.shutterFinishId), nameOf(tandemDrawerTypes, quote.tandemDrawerTypeId)].filter((v) => v !== "—").join(" + "))} />
           <Field label="Cabinet Description" value={numFont(descOf(rawMaterialDescriptions, quote.materialDescriptionId))} />
           <Field label="External Finish" value={numFont(shutterVariantDescription || descOf(externalColours, quote.shutterFinishExternalColourId || quote.shutterFinishId))} />
+          {extraFinishes.map((f, i) => (
+            <Field key={f.id} label={numFont(`External Finish ${i + 2}`)} value={numFont(f.text)} />
+          ))}
           <Field label="Tandem Runner" value={numFont(nameOf(tandemDrawerTypes, quote.tandemDrawerTypeId))} />
           <Field label="Hinges" value={numFont(descOf(hingesTypes, quote.hingesTypeId))} />
           <Field label="Handle" value={numFont(descOf(handleTypes, quote.handleTypeId))} />

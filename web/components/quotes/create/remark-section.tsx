@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Quote } from "@shared/models/quote";
+import { typedNote } from "@/lib/capital-first";
 
 export function RemarkSection({
   quote,
@@ -30,7 +31,7 @@ export function RemarkSection({
       <textarea
         id="q-remark"
         value={quote.remark ?? ""}
-        onChange={(e) => onChange({ remark: e.target.value })}
+        onChange={(e) => onChange({ remark: typedNote(e) })}
         placeholder="Notes, follow-up items, internal comments…"
         rows={4}
         className="w-full flex-1 resize-y rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none placeholder:text-grey-300 focus:border-primary"

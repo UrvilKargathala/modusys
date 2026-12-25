@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { nextStatuses, statusConfig, statusPickerClass, type StatusKey, type StatusNote } from "@shared/status";
 import { cn } from "@/lib/utils";
+import { typedNote } from "@/lib/capital-first";
 
 export function StatusPicker({
   value,
@@ -110,7 +111,7 @@ export function StatusPicker({
             placeholder={noteFor === "cancelled" ? "Reason for cancelling" : "e.g. confirmed by client on call"}
             className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => setReason(typedNote(e))}
           />
         </label>
         <DialogFooter className="gap-2">

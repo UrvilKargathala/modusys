@@ -19,6 +19,7 @@ import { formatInr } from "@/lib/format";
 import { ENTRY_TYPES, PARTY_LABEL, TYPE_LABEL, entryNoLabel, entrySchema, type EntryInput, type EntryValues } from "@shared/accounts";
 import type { EntryRow } from "@backend/server/accounts-data";
 import { useMasters } from "./masters-context";
+import { typedNote } from "@/lib/capital-first";
 
 const SELECT = "h-9 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const partyLabel = (name: string, type: string) => (type ? `${name} · ${PARTY_LABEL[type]}` : name);
@@ -219,7 +220,7 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="acc-remarks">Remarks</Label>
-                <textarea id="acc-remarks" rows={2} {...register("remarks")} placeholder="Purpose, invoice number or reference" className="rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                <textarea id="acc-remarks" rows={2} {...register("remarks")} onChange={(e) => { typedNote(e); void register("remarks").onChange(e); }} placeholder="Purpose, invoice number or reference" className="rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
                 {err("remarks")}
               </div>
 
