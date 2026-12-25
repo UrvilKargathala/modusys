@@ -14,14 +14,14 @@ import { useProformaStatusChange } from "@/components/purchase-orders/proforma-s
 import { StatusMenu } from "@/components/shared/status-menu";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, Plus, Trash2, Download, Columns3, Truck } from "lucide-react";
+import { Search, ShoppingCart, Plus, Trash2, Download, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { ColumnPicker } from "@/components/shared/column-picker";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
-import { GlassPop as Popover, GlassPopContent as PopoverContent, GlassPopTrigger as PopoverTrigger } from "@/components/shared/glass-popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
@@ -302,26 +302,12 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
       <div className="overflow-hidden">
       <div className="flex flex-col items-start gap-1.5 py-1">
         <div className="flex flex-wrap items-center justify-end gap-1.5 self-end">
-          <Popover>
-            <PopoverTrigger className="flex h-6 items-center gap-1 rounded-md border! border-grey-100! bg-card! px-2 text-[11px] font-body text-grey-900 hover:bg-light-600!">
-              <Columns3 className="h-3 w-3" />
-              Columns{extraShown.length ? ` (+${extraShown.filter((k) => extraCols.some((c) => c.key === k)).length})` : ""}
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-64 p-2">
-              <p className="px-1 pb-1 text-xs font-body text-grey-500">Add fields from {proforma ? "Proforma Invoice" : "Purchase Order"} Details to this list:</p>
-              {extraCols.map((c) => (
-                <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm font-body text-grey-900 hover:bg-light-600">
-                  <input
-                    type="checkbox"
-                    checked={extraShown.includes(c.key)}
-                    onChange={(e) => setExtraShown((x) => (e.target.checked ? [...x, c.key] : x.filter((k) => k !== c.key)))}
-                    className="h-4 w-4 accent-primary"
-                  />
-                  {c.head}
-                </label>
-              ))}
-            </PopoverContent>
-          </Popover>
+          <ColumnPicker
+            hint={`Add fields from ${proforma ? "Proforma Invoice" : "Purchase Order"} Details to this list:`}
+            columns={extraCols}
+            shown={extraShown}
+            onChange={setExtraShown}
+          />
           {colDrag.customized && (
             <button type="button" onClick={colDrag.reset} className="text-[11px] font-body text-primary hover:underline">
               Reset columns
