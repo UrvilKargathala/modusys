@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { SelectField } from "@/components/shared/select-field";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -20,7 +20,8 @@ import { UserPicker } from "@/components/crm/tasks/user-picker";
 import { TaskFilePicker, type PickedFile } from "@/components/crm/tasks/task-files";
 import { tasksStore, type TaskUpload } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
-import { useCustomers } from "@/lib/store/customers-store";
+import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
+import { customersStore, useCustomers } from "@/lib/store/customers-store";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ const taskSchema = z.object({
   assigneeId: z.string().min(1, "Assignee is required"),
   priority: z.enum(["low", "normal", "high", "urgent"]),
   customerId: z.string(),
+  moveToStage: z.string(),
 });
 
 type TaskFormValues = z.infer<typeof taskSchema>;
@@ -53,6 +55,7 @@ export function TaskFormDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
@@ -63,8 +66,15 @@ export function TaskFormDialog({
       assigneeId: currentUser.id,
       priority: "normal",
       customerId: "",
+      moveToStage: "",
     },
   });
+
+  const stages = useEffectivePipelineStages();
+  const customerId = useWatch({ control, name: "customerId" });
+  const customer = customers.find((c) => c.id === customerId);
+  const currentStage = stages.find((s) => s.key === customer?.stage);
+  const customerField = register("customerId");
 
   const clear = () => {
     attempt.current += 1;
@@ -97,6 +107,7 @@ export function TaskFormDialog({
     const mine = attempt.current;
     const files = await uploadPicked(() => attempt.current === mine);
     if (!files) return;
+    const stage = values.customerId ? stages.find((s) => s.key === values.moveToStage) : undefined;
     try {
       await tasksStore.createTask({
         title: values.title,
@@ -106,10 +117,12 @@ export function TaskFormDialog({
         priority: values.priority,
         customerId: values.customerId || null,
         files,
+        moveToStage: stage?.key,
       });
+      if (stage) customersStore.stageMovedOnServer(values.customerId, stage.key);
       clear();
       onOpenChange(false);
-      toastStore.show("Task created", "success");
+      toastStore.show(stage ? `Task created and customer moved to ${stage.label}` : "Task created", "success");
     } catch (err) {
       toastStore.show(err instanceof Error ? err.message : "Failed to create task", "error");
     }
@@ -186,7 +199,11 @@ export function TaskFormDialog({
             <Label htmlFor="task-customer">Linked Customer (optional)</Label>
             <SelectField
               id="task-customer"
-              {...register("customerId")}
+              {...customerField}
+              onChange={(e) => {
+                setValue("moveToStage", "");
+                void customerField.onChange(e);
+              }}
               defaultValue=""
               className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
             >
@@ -197,6 +214,35 @@ export function TaskFormDialog({
                 </option>
               ))}
             </SelectField>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="task-stage">Move to stage (optional)</Label>
+            <Controller
+              control={control}
+              name="moveToStage"
+              render={({ field }) => (
+                <SelectField
+                  id="task-stage"
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  disabled={!customer}
+                  searchPlaceholder="Search stages"
+                  className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
+                >
+                  <option value="">
+                    {!customer ? "Pick a customer first" : currentStage ? `Keep current stage (${currentStage.label})` : "Keep current stage"}
+                  </option>
+                  {stages
+                    .filter((s) => s.key !== customer?.stage)
+                    .map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                </SelectField>
+              )}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">

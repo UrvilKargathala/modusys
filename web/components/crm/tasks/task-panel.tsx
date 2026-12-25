@@ -105,7 +105,7 @@ export function TaskPanel() {
                     type="button"
                     onClick={() => {
                       taskPanelStore.close();
-                      customerPanelStore.open(customer.id);
+                      customerPanelStore.open(customer.id, task.files.length > 0 ? { tab: "media" } : undefined);
                     }}
                     className="flex items-center gap-1.5 text-sm font-body text-primary hover:underline text-left"
                   >

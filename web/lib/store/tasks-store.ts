@@ -34,7 +34,7 @@ export type Task = {
 
 export type TaskUpload = { key: string; name: string };
 
-type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "assigneeId" | "customerId"> & { files?: TaskUpload[] };
+type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "assigneeId" | "customerId"> & { files?: TaskUpload[]; moveToStage?: string };
 
 const replaceTask = (updated: Task) => {
   tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
@@ -94,6 +94,7 @@ export const tasksStore = {
         assigneeId: input.assigneeId,
         linkedCustomerId: input.customerId ?? null,
         files: input.files ?? [],
+        moveToStage: input.moveToStage || undefined,
       }),
     });
     if (!res.ok) {

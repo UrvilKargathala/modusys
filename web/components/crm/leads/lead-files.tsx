@@ -16,6 +16,7 @@ export function LeadFiles({ lead, nameOf }: { lead: Lead; nameOf: (userId: strin
     <AttachedFiles
       files={lead.files ?? []}
       rules={RULES}
+      owner={lead.name || "Lead"}
       inputLabel="Add files to this lead"
       emptyText="No files yet. Add AutoCAD, PDF, photo, Word or Excel files, up to 100 MB each."
       sourceOf={(f) => (f.source === "email" ? "From email" : nameOf(f.uploadedById))}

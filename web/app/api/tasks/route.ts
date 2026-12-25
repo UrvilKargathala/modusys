@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { pushToUsers } from "@backend/server/push";
+import { findActiveStage } from "@backend/server/pipeline-stages";
 import { serializeTask } from "@backend/server/serialize";
 import { createTaskWithFiles, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
 
@@ -61,15 +62,20 @@ export async function POST(req: Request) {
 
   const [assignee, customer] = await Promise.all([
     prisma.user.findUnique({ where: { id: assigneeId }, select: { id: true } }),
-    linkedCustomerId ? prisma.customer.findFirst({ where: { id: linkedCustomerId, deletedAt: null }, select: { id: true } }) : null,
+    linkedCustomerId ? prisma.customer.findFirst({ where: { id: linkedCustomerId, deletedAt: null }, select: { id: true, name: true, city: true } }) : null,
   ]);
   if (!assignee) return NextResponse.json({ error: "Assignee not found" }, { status: 400 });
   if (linkedCustomerId && !customer) return NextResponse.json({ error: "Customer not found" }, { status: 400 });
 
+  const stageKey = typeof b.moveToStage === "string" ? b.moveToStage : "";
+  const moveTo = stageKey ? await findActiveStage(stageKey) : null;
+  if (stageKey && !customer) return NextResponse.json({ error: "Pick a customer to move" }, { status: 400 });
+  if (stageKey && !moveTo) return NextResponse.json({ error: "Stage not found" }, { status: 400 });
+
   const uploads = await readTaskUploads(b.files, auth.user.id);
   if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
 
-  const row = await createTaskWithFiles(
+  const { task: row, moved } = await createTaskWithFiles(
     {
       title: b.title.trim(),
       description: typeof b.description === "string" ? b.description : "",
@@ -81,6 +87,7 @@ export async function POST(req: Request) {
       linkedCustomerId,
     },
     uploads.files,
+    moveTo,
   );
 
   if (assigneeId !== auth.user.id) {
@@ -102,6 +109,16 @@ export async function POST(req: Request) {
     details: { assigneeId, priority: row.priority, files: row.files.length },
     req,
   });
+
+  if (moved && customer) {
+    void logAudit({
+      action: "CUSTOMER_UPDATED",
+      actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
+      target: { type: "CUSTOMER", id: customer.id, label: `${customer.name}${customer.city ? ` — ${customer.city}` : ""}` },
+      details: { fields: ["stage"], stage: moveTo?.key, taskId: row.id },
+      req,
+    });
+  }
 
   return NextResponse.json(serializeTask(row), { status: 201 });
 }

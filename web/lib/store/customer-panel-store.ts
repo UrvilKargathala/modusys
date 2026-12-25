@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
-type PanelState = { customerId: string; showActivity: boolean } | null;
+export type CustomerPanelTab = "details" | "media";
+type PanelState = { customerId: string; showActivity: boolean; tab?: CustomerPanelTab } | null;
 
 let state: PanelState = null;
 const listeners = new Set<() => void>();
@@ -22,8 +23,8 @@ export const customerPanelStore = {
   getServerSnapshot() {
     return null;
   },
-  open(customerId: string, options?: { showActivity?: boolean }) {
-    state = { customerId, showActivity: options?.showActivity ?? true };
+  open(customerId: string, options?: { showActivity?: boolean; tab?: CustomerPanelTab }) {
+    state = { customerId, showActivity: options?.showActivity ?? true, tab: options?.tab };
     emit();
   },
   close() {
@@ -48,4 +49,13 @@ export function usePanelShowActivity() {
     customerPanelStore.getServerSnapshot
   );
   return s?.showActivity ?? true;
+}
+
+export function usePanelOpenedTab() {
+  const s = useSyncExternalStore(
+    customerPanelStore.subscribe,
+    customerPanelStore.getSnapshot,
+    customerPanelStore.getServerSnapshot
+  );
+  return s?.tab;
 }
