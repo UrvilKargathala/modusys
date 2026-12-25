@@ -338,7 +338,7 @@ function CreateQuotePage() {
             <ClientDetailsSection bare quote={quote} onChange={patchQuote} confirmChanges={!!editId} />
           </div>
           <div role="tabpanel" className={panelCls("material")}>
-            <MaterialSpecificationSection bare quote={quote} onChange={patchQuote} confirmChanges={!!editId} />
+            <MaterialSpecificationSection bare readonly={readonly} quote={quote} onChange={patchQuote} confirmChanges={!!editId} />
           </div>
           <div role="tabpanel" className={cn("flex-col gap-2", tab === "summary" ? "flex" : "hidden")}>
             <QuoteSummarySection bare quote={quote} onChange={patchQuote} onSaveRemark={handleSaveRemark} />

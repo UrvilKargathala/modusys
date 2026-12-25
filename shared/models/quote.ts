@@ -50,6 +50,7 @@ export type Quote = {
   shutterFinishRawMaterialId: string;
   shutterFinishInternalColourId: string;
   shutterFinishExternalColourId: string;
+  shutterFinishes: ShutterFinish[];
   handleTypeId: string;
   hingesTypeId: string;
   clientResponsibilityId: string;
@@ -62,6 +63,14 @@ export type Quote = {
   finishOptions: FinishOption[];
   createdAt: string;
   updatedAt: string;
+};
+
+export type ShutterFinish = {
+  id: string;
+  thicknessId: string;
+  rawMaterialId: string;
+  internalColourId: string;
+  externalColourId: string;
 };
 
 export type FinishOption = {
@@ -113,6 +122,7 @@ export function blankQuote(quoteNumber: string, defaultMarkup: number): Quote {
     shutterFinishRawMaterialId: "",
     shutterFinishInternalColourId: "",
     shutterFinishExternalColourId: "",
+    shutterFinishes: [],
     handleTypeId: "",
     hingesTypeId: "",
     clientResponsibilityId: "",

@@ -329,6 +329,7 @@ model Quote {
   shutterFinishRawMaterialId    String   @default("")
   shutterFinishInternalColourId String   @default("")
   shutterFinishExternalColourId String   @default("")
+  shutterFinishes               Json     @default("[]")
   handleTypeId                  String   @default("")
   hingesTypeId                  String   @default("")
   clientResponsibilityId        String   @default("")

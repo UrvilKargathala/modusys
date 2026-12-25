@@ -39,7 +39,7 @@ async function loadPricing(): Promise<Pricing> {
 
 type QuoteRow = Awaited<ReturnType<typeof prisma.quote.findMany>>[number];
 const toQuote = (q: QuoteRow): Quote =>
-  ({ ...q, units: (q.units ?? []) as unknown, finishOptions: (q.finishOptions ?? []) as unknown, createdAt: q.createdAt.toISOString(), updatedAt: q.updatedAt.toISOString() }) as Quote;
+  ({ ...q, units: (q.units ?? []) as unknown, finishOptions: (q.finishOptions ?? []) as unknown, shutterFinishes: (q.shutterFinishes ?? []) as unknown, createdAt: q.createdAt.toISOString(), updatedAt: q.updatedAt.toISOString() }) as Quote;
 
 async function loadQuotes(where: { customerId?: string } = {}): Promise<Quote[]> {
   const rows = await prisma.quote.findMany({ where: { ...where, deletedAt: null }, orderBy: { createdAt: "desc" } });

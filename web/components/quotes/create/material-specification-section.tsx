@@ -1,16 +1,19 @@
 "use client";
 
 import { useState, useCallback, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SpecTable, L, V, SectionRow } from "@/components/quotes/create/spec-table";
+import { ShutterFinishRows } from "@/components/quotes/create/shutter-finish-rows";
 import { VariantIdSelect } from "@/components/quotes/create/variant-id-select";
 import { useFinishColours } from "@/components/templates/finish-colours";
 import { useFurniturePriceItems } from "@/lib/store/pricing-list-store";
 import type { FurniturePriceItem } from "@shared/models/pricing";
-import type { Quote } from "@shared/models/quote";
+import type { Quote, ShutterFinish } from "@shared/models/quote";
+import { blankShutterFinish, isShutterFinishBlank, mainShutterFinish } from "@/lib/quotes/shutter-finishes";
 import { cn } from "@/lib/utils";
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
@@ -24,20 +27,30 @@ function Field({ label, required, children }: { label: string; required?: boolea
 
 const PICK = "h-8 py-0";
 
+const mainFinishPatch = (patch: Partial<ShutterFinish>): Partial<Quote> => ({
+  ...(patch.thicknessId !== undefined && { shutterFinishThicknessId: patch.thicknessId }),
+  ...(patch.rawMaterialId !== undefined && { shutterFinishRawMaterialId: patch.rawMaterialId }),
+  ...(patch.internalColourId !== undefined && { shutterFinishInternalColourId: patch.internalColourId }),
+  ...(patch.externalColourId !== undefined && { shutterFinishExternalColourId: patch.externalColourId }),
+});
+
 export function MaterialSpecificationSection({
   quote,
   onChange,
   confirmChanges = false,
   bare = false,
+  readonly = false,
 }: {
   quote: Quote;
   onChange: (patch: Partial<Quote>) => void;
   confirmChanges?: boolean;
   bare?: boolean;
+  readonly?: boolean;
 }) {
   const [collapsedState, setCollapsed] = useState(true);
   const collapsed = !bare && collapsedState;
-  const [pending, setPending] = useState<{ label: string; patch: Partial<Quote> } | null>(null);
+  const [pending, setPending] = useState<{ label: string; patch: Partial<Quote>; remove?: boolean } | null>(null);
+  const [openFinishes, setOpenFinishes] = useState<Set<string>>(() => new Set(["main"]));
   const furnitureItems = useFurniturePriceItems();
 
   const shutterComplete = !!(quote.shutterFinishThicknessId && quote.shutterFinishRawMaterialId && quote.shutterFinishInternalColourId && quote.shutterFinishExternalColourId);
@@ -85,6 +98,34 @@ export function MaterialSpecificationSection({
       shutterFinishInternalColourId: item.internalColourId,
       shutterFinishExternalColourId: item.externalColourId,
     });
+
+  const extraFinishes = quote.shutterFinishes ?? [];
+
+  const toggleFinish = (id: string) =>
+    setOpenFinishes((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const addFinish = () => {
+    const finish = blankShutterFinish();
+    setOpenFinishes((prev) => new Set(prev).add(finish.id));
+    onChange({ shutterFinishes: [...extraFinishes, finish] });
+  };
+
+  const changeExtra = (finish: ShutterFinish, label: string, patch: Partial<ShutterFinish>) => {
+    const shutterFinishes = extraFinishes.map((f) => (f.id === finish.id ? { ...f, ...patch } : f));
+    const overwrites = (Object.keys(patch) as (keyof ShutterFinish)[]).some((k) => finish[k] && finish[k] !== patch[k]);
+    if (overwrites) confirmChange(label, { shutterFinishes });
+    else onChange({ shutterFinishes });
+  };
+
+  const removeExtra = (finish: ShutterFinish, number: number) => {
+    const patch = { shutterFinishes: extraFinishes.filter((f) => f.id !== finish.id) };
+    if (isShutterFinishBlank(finish)) onChange(patch);
+    else setPending({ label: `Shutter Finish ${number}`, patch, remove: true });
+  };
 
   return (
     <section className={cn("flex flex-col gap-6 quote-form", !bare && "rounded-xl border border-blush bg-blush", !bare && (collapsed ? "p-4" : "p-6"))}>
@@ -195,41 +236,45 @@ export function MaterialSpecificationSection({
                 </V>
               </tr>
               <tr>
-                <SectionRow>Shutter Finish Details</SectionRow>
+                <SectionRow>
+                  <span className="flex items-center gap-4">
+                    Shutter Finish Details
+                    {!readonly && (
+                      <Button type="button" size="xs" variant="outline" onClick={addFinish}>
+                        <Plus className="h-3.5 w-3.5" />
+                        Add Shutter Finish
+                      </Button>
+                    )}
+                  </span>
+                </SectionRow>
               </tr>
-              <tr>
-                <L required>Variant ID</L>
-                <V span={3}>
-                  <VariantIdSelect selectedId={matchedVariant?.id} onSelect={applyVariant} />
-                  {shutterComplete && !matchedVariant && (
-                    <p className="mt-1 text-xs font-body text-grey-500">Custom combination — no Variant ID matches these materials.</p>
-                  )}
-                </V>
-              </tr>
-              <tr>
-                <L>Thickness</L>
-                <V>
-                  <MaterialReferenceSelect category="thickness" sorted triggerClassName={PICK} value={quote.shutterFinishThicknessId} onChange={(id) => confirmChange("Shutter Finish Thickness", { shutterFinishThicknessId: id })} />
-                </V>
-                <L>Internal Colour</L>
-                <V>
-                  <MaterialReferenceSelect {...colourPick("internal-colour", "shutterFinishInternalColourId", "Shutter Finish Internal Colour")} wide sorted triggerClassName={PICK} />
-                </V>
-              </tr>
-              <tr>
-                <L>Raw Material</L>
-                <V>
-                  <MaterialReferenceSelect category="raw-material-type" wide sorted triggerClassName={PICK} value={quote.shutterFinishRawMaterialId} onChange={(id) => confirmChange("Shutter Finish Raw Material", { shutterFinishRawMaterialId: id })} />
-                </V>
-                <L>External Colour</L>
-                <V>
-                  <MaterialReferenceSelect {...colourPick("external-colour", "shutterFinishExternalColourId", "Shutter Finish External Colour")} wide sorted triggerClassName={PICK} />
-                </V>
-              </tr>
-              <tr>
-                <L>Description</L>
-                <V span={3}>{variantDescription}</V>
-              </tr>
+              <ShutterFinishRows
+                number={1}
+                finish={mainShutterFinish(quote)}
+                open={openFinishes.has("main")}
+                onToggle={() => toggleFinish("main")}
+                onChange={(label, patch) => confirmChange(label, mainFinishPatch(patch))}
+                onVariant={applyVariant}
+              />
+              {extraFinishes.map((finish, i) => (
+                <ShutterFinishRows
+                  key={finish.id}
+                  number={i + 2}
+                  finish={finish}
+                  open={openFinishes.has(finish.id)}
+                  onToggle={() => toggleFinish(finish.id)}
+                  onChange={(label, patch) => changeExtra(finish, label, patch)}
+                  onVariant={(item) =>
+                    changeExtra(finish, `Shutter Finish ${i + 2} Variant ID`, {
+                      thicknessId: item.thicknessId,
+                      rawMaterialId: item.rawMaterialTypeId,
+                      internalColourId: item.internalColourId,
+                      externalColourId: item.externalColourId,
+                    })
+                  }
+                  onRemove={readonly ? undefined : () => removeExtra(finish, i + 2)}
+                />
+              ))}
               <tr>
                 <SectionRow>Hardware</SectionRow>
               </tr>
@@ -256,9 +301,13 @@ export function MaterialSpecificationSection({
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
-        title={`Change ${pending?.label ?? ""}?`}
-        description={`Are you sure you want to change the ${pending?.label?.toLowerCase() ?? ""} for this quote?`}
-        confirmLabel="Change"
+        title={`${pending?.remove ? "Remove" : "Change"} ${pending?.label ?? ""}?`}
+        description={
+          pending?.remove
+            ? `${pending.label} will be removed from this quote and its PDF.`
+            : `Are you sure you want to change the ${pending?.label?.toLowerCase() ?? ""} for this quote?`
+        }
+        confirmLabel={pending?.remove ? "Remove" : "Change"}
         onConfirm={() => {
           if (pending) onChange(pending.patch);
         }}

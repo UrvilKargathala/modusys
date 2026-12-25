@@ -40,6 +40,17 @@ export function quoteChanges(before: Quote, after: Quote, nameOf: (id: string) =
   for (const [key, label] of FIELDS) {
     if (!same(before[key] ?? "", after[key] ?? "")) out.push(`${label}: ${show(before[key])} → ${show(after[key])}`);
   }
+  const finishNames = (q: Quote) =>
+    (q.shutterFinishes ?? []).map((f) => [f.thicknessId, f.rawMaterialId, f.internalColourId, f.externalColourId].filter(Boolean).map((id) => nameOf(id) || id).join(" · ") || "—");
+  const oldFinishes = finishNames(before);
+  const newFinishes = finishNames(after);
+  for (let i = 0; i < Math.max(oldFinishes.length, newFinishes.length); i++) {
+    const was = oldFinishes[i];
+    const now = newFinishes[i];
+    if (was === now) continue;
+    const label = `Shutter Finish ${i + 2}`;
+    out.push(was === undefined ? `${label} added: ${now}` : now === undefined ? `${label} removed: ${was}` : `${label}: ${was} → ${now}`);
+  }
   if (before.status !== after.status) {
     const s = (k: string) => statusConfig[k as StatusKey]?.label ?? k;
     out.push(`Status: ${s(before.status)} → ${s(after.status)}`);

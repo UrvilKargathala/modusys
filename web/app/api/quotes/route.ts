@@ -43,6 +43,7 @@ export async function POST(req: Request) {
     shutterFinishRawMaterialId: b.shutterFinishRawMaterialId ?? "",
     shutterFinishInternalColourId: b.shutterFinishInternalColourId ?? "",
     shutterFinishExternalColourId: b.shutterFinishExternalColourId ?? "",
+    ...(Array.isArray(b.shutterFinishes) && { shutterFinishes: b.shutterFinishes }),
     handleTypeId: b.handleTypeId ?? "", hingesTypeId: b.hingesTypeId ?? "",
     clientResponsibilityId: b.clientResponsibilityId ?? "",
     tandemDrawerTypeId: b.tandemDrawerTypeId ?? "",
