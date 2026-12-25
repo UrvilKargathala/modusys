@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { use, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import type { PoExportPart } from "@/lib/purchase-orders/purchase-order-export";
@@ -31,7 +32,9 @@ function PurchaseOrderPdfPageContent({ params }: { params: Promise<{ id: string 
   const po = stored && wo ? workOrderView(stored, wo) : stored;
   const vendor = vendors.find((v) => v.id === po?.vendorId);
   const customer = useCustomers().find((c) => c.id === po?.customerId);
-  const quoteNumber = useQuotes().find((q) => q.id === po?.quoteId)?.quoteNumber;
+  const quoteNo = useQuoteNo();
+  const quote = useQuotes().find((q) => q.id === po?.quoteId);
+  const quoteNumber = quote && quoteNo(quote);
 
   const noComponentCabinets = new Set<number>();
 

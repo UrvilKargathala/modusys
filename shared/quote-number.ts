@@ -24,3 +24,11 @@ export function supersededSubQuoteIds(quotes: { id: string; customerId: string |
       .map((q) => q.id)
   );
 }
+
+const SHORT_CODE = /^[A-Z0-9]{1,8}$/;
+
+export const cleanShortCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+
+export function quoteNumberWithCode(quoteNumber: string, code?: string | null): string {
+  return code && SHORT_CODE.test(code) ? `${quoteNumber}-${code}` : quoteNumber;
+}

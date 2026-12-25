@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { fetchJson } from "@/lib/store/api-sync";
@@ -27,6 +28,7 @@ const KIND: Record<Entry["action"], { label: string; cls: string }> = {
 };
 
 export function QuoteHistoryDialog({ quote, onClose }: { quote: Quote; onClose: () => void }) {
+  const quoteNo = useQuoteNo();
   const [entries, setEntries] = useState<Entry[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -40,7 +42,7 @@ export function QuoteHistoryDialog({ quote, onClose }: { quote: Quote; onClose: 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>History — {quote.quoteNumber}</DialogTitle>
+          <DialogTitle>History — {quoteNo(quote)}</DialogTitle>
           <DialogDescription>Every save of this quote, newest first.</DialogDescription>
         </DialogHeader>
         {entries === null ? (

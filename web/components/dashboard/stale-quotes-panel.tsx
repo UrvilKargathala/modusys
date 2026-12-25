@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, BellPlus, Check } from "lucide-react";
@@ -14,6 +15,7 @@ type Tab = "all" | "30" | "60";
 
 export function StaleQuotesPanel() {
   const stale = useStaleQuotes();
+  const quoteNo = useQuoteNo();
   const customerName = useCustomerName();
   const { followed, followUp } = useFollowUp();
   const [tab, setTab] = useState<Tab>("all");
@@ -47,7 +49,7 @@ export function StaleQuotesPanel() {
               <li key={q.id} className="group flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-light-600">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Link href={`/quotes/new?id=${q.id}`} className="truncate text-[13px] font-body font-medium text-grey-800 hover:text-primary">
-                    {customerName(q.customerId)} <span className="font-number text-grey-400">· {q.quoteNumber}</span>
+                    {customerName(q.customerId)} <span className="font-number text-grey-400">· {quoteNo(q)}</span>
                   </Link>
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-24 overflow-hidden rounded-full bg-light-600">

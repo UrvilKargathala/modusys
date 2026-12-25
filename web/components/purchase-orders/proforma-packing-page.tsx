@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { nextWorkOrderNo, withWorkOrder, workOrderView, workOrdersOf } from "@/lib/purchase-orders/pi-progress";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -293,6 +294,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   const wo = useMemo(() => (stored && isProd ? (woId !== undefined ? workOrdersOf(stored).find((w) => w.id === woId) : workOrdersOf(stored)[0]) : stored && woId !== undefined ? workOrdersOf(stored).find((w) => w.id === woId) : undefined), [stored, isProd, woId]);
   const po = useMemo(() => (stored && (isProd || woId !== undefined) ? (wo ? workOrderView(stored, wo) : undefined) : stored), [stored, isProd, woId, wo]);
   const vendors = useAllVendors();
+  const quoteNo = useQuoteNo();
   const customers = useCustomers();
   const quotes = useQuotes();
   const settings = usePurchaseTemplateSettings();
@@ -527,7 +529,8 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
 
   const vendor = vendors.find((v) => v.id === po.vendorId);
   const customer = customers.find((c) => c.id === po.customerId);
-  const quoteNumber = quotes.find((q) => q.id === po.quoteId)?.quoteNumber;
+  const quote = quotes.find((q) => q.id === po.quoteId);
+  const quoteNumber = quote && quoteNo(quote);
   const sections = poDetailSections(po, { vendor, vendors, customer, quoteNumber, branding: settings.branding });
 
   const qtyOf = (cells: (string | number)[]) => Math.max(0, Number(cells[8]) || 0);

@@ -1,5 +1,6 @@
 "use client";
 
+import { quoteNoOf } from "@/lib/quotes/quote-no";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import type { Quote, QuoteUnit, QuoteCabinet } from "@shared/models/quote";
@@ -321,7 +322,7 @@ function headerBlock(deps: Deps): (string | number)[][] {
     ["CONTACT NO.: +91 9925618895 | EMAIL ID: info@thefurn.co"],
     [],
     ["CUSTOMER NAME:", deps.customer?.name ?? "—"],
-    ["CUSTOMER REF NO:", deps.quote.quoteNumber],
+    ["CUSTOMER REF NO:", quoteNoOf(deps.quote)],
     ["DATE:", ddmmyyyy(deps.quote.date)],
     [],
   ];
@@ -340,6 +341,7 @@ function workbookBlob(sheetName: string, sheet: XLSX.WorkSheet): ArrayBuffer {
 
 export async function downloadQuoteExportZip(deps: Deps) {
   const { quote } = deps;
+  const quoteNo = quoteNoOf(quote);
   const header = headerBlock(deps);
 
   const manufacturingSheet = sheetFromRows(header, CUT_LIST_HEADER, manufacturingRows(quote, deps));
@@ -352,16 +354,16 @@ export async function downloadQuoteExportZip(deps: Deps) {
   const unitWiseSheet = sheetFromRows(header, UNIT_WISE_HEADER, unitWiseRows(quote, deps));
 
   const zip = new JSZip();
-  zip.file(`Manufacturing_${quote.quoteNumber}.xlsx`, workbookBlob("Manufacturing", manufacturingSheet));
-  zip.file(`PO_${quote.quoteNumber}.xlsx`, workbookBlob("PO", poSheet));
-  zip.file(`Hardware_${quote.quoteNumber}.xlsx`, workbookBlob("Hardware", hardwareSheet));
-  zip.file(`Unit Wise_${quote.quoteNumber}.xlsx`, workbookBlob("Manufacturing", unitWiseSheet));
+  zip.file(`Manufacturing_${quoteNo}.xlsx`, workbookBlob("Manufacturing", manufacturingSheet));
+  zip.file(`PO_${quoteNo}.xlsx`, workbookBlob("PO", poSheet));
+  zip.file(`Hardware_${quoteNo}.xlsx`, workbookBlob("Hardware", hardwareSheet));
+  zip.file(`Unit Wise_${quoteNo}.xlsx`, workbookBlob("Manufacturing", unitWiseSheet));
 
   const blob = await zip.generateAsync({ type: "blob" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `Export_${quote.quoteNumber}.zip`;
+  a.download = `Export_${quoteNo}.zip`;
   a.click();
   URL.revokeObjectURL(url);
 }

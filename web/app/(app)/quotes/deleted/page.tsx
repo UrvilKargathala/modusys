@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, RotateCcw, Trash2 } from "lucide-react";
@@ -21,6 +22,7 @@ const dateTime = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default function DeletedQuotesPage() {
+  const quoteNo = useQuoteNo();
   const router = useRouter();
   const customers = useCustomers();
   const furnitureItems = useFurniturePriceItems();
@@ -63,7 +65,7 @@ export default function DeletedQuotesPage() {
       toastStore.show(result.error ?? "Could not restore the quote.", "error");
       return;
     }
-    toastStore.show(`${q.quoteNumber} restored`);
+    toastStore.show(`${quoteNo(q)} restored`);
     setData((prev) => (prev ? { ...prev, quotes: prev.quotes.filter((x) => x.id !== q.id) } : prev));
   };
 
@@ -115,7 +117,7 @@ export default function DeletedQuotesPage() {
             <tbody>
               {rows.map((q) => (
                 <tr key={q.id} className="border-t border-grey-100 text-grey-700">
-                  <td className="px-3 py-2.5 font-medium text-grey-900">{q.quoteNumber}</td>
+                  <td className="px-3 py-2.5 font-medium text-grey-900">{quoteNo(q)}</td>
                   <td className="px-3 py-2.5">{customerName(q.customerId)}</td>
                   <td className="px-3 py-2.5 text-right">{formatInr(finalAmount(q))}</td>
                   <td className="px-3 py-2.5">{statusConfig[q.status as StatusKey]?.label ?? q.status}</td>

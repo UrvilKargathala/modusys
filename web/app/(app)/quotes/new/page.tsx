@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -57,6 +58,7 @@ function CreateQuotePage() {
   const readonly = params.get("mode") === "view";
 
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const [quote, setQuote] = useState<Quote | null>(() => (editId ? null : initialQuote()));
   const [clearOpen, setClearOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -148,7 +150,7 @@ function CreateQuotePage() {
       return;
     }
     const saved = quotesStore.saveQuote(quotesStore.assignSubQuoteNumber(quote));
-    toastStore.show(`${saved.quoteNumber} saved`);
+    toastStore.show(`${quoteNo(saved)} saved`);
     router.push("/quotes");
   };
 
@@ -176,7 +178,7 @@ function CreateQuotePage() {
     if (!quote || !remarksFor) return;
     const saved = quotesStore.saveQuote(quote, history);
     setRemarksFor(null);
-    toastStore.show(`${saved.quoteNumber} saved`);
+    toastStore.show(`${quoteNo(saved)} saved`);
     if (remarksFor.leave) router.push("/quotes");
   };
 
@@ -224,7 +226,7 @@ function CreateQuotePage() {
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <h1 className="font-heading text-2xl font-semibold text-grey-900">{title}</h1>
-            <span className="rounded-md bg-primary-transparent px-2.5 py-1 font-number text-xs font-medium text-primary">{quote.quoteNumber}</span>
+            <span className="rounded-md bg-primary-transparent px-2.5 py-1 font-number text-xs font-medium text-primary">{quoteNo(quote)}</span>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {editId && <QuotePoActions quoteId={editId} />}

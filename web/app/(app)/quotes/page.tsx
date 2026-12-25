@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -86,6 +87,7 @@ export default function QuotesPage() {
   const customers = useCustomers();
   const architects = useArchitects();
   const productTypes = useMaterialItems("product-type");
+  const quoteNo = useQuoteNo();
   const furnitureItems = useFurniturePriceItems();
   const hardwareItems = useHardwarePriceItems();
   const unitTypes = useUnitTypes();
@@ -129,7 +131,7 @@ export default function QuotesPage() {
     const statusName = statusFilter === "all" ? "All statuses" : statusConfig[statusFilter as StatusKey]?.label ?? String(statusFilter);
     printQuotesReport(
       filtered.map((q) => ({
-        quoteNo: q.quoteNumber,
+        quoteNo: quoteNo(q),
         date: formatDate(q.date),
         customer: customerName(q.customerId),
         architect: q.architectId ? (() => { const a = architects.find((x) => x.id === q.architectId); return a ? fullName(a) : "—"; })() : "—",
@@ -162,7 +164,7 @@ export default function QuotesPage() {
       updatedAt: now,
     };
     const saved = quotesStore.saveQuote(quotesStore.assignSubQuoteNumber(copy));
-    toastStore.show(`Duplicated as ${saved.quoteNumber}`, "success");
+    toastStore.show(`Duplicated as ${quoteNo(saved)}`, "success");
   };
 
   const exportZip = (q: Quote) => {
@@ -194,7 +196,7 @@ export default function QuotesPage() {
     downloadCsv(`modusys-quotes-${stamp}.csv`, [
       ["Quote No.", "Customer", "Date", "Product Type", "Final Amount", "Status", "Revision"],
       ...rows.map((q) => [
-        q.quoteNumber,
+        quoteNo(q),
         customerName(q.customerId),
         formatDate(q.date),
         productTypeName(q.productTypeId),
@@ -229,7 +231,7 @@ export default function QuotesPage() {
       toastStore.show(result.error ?? "Could not delete the quote.", "error", { durationMs: 6000 });
       return;
     }
-    toastStore.show(`${q.quoteNumber} moved to Deleted Quotes`, "success", {
+    toastStore.show(`${quoteNo(q)} moved to Deleted Quotes`, "success", {
       durationMs: 10000,
       action: {
         label: "Undo",
@@ -249,7 +251,7 @@ export default function QuotesPage() {
       .filter(
         (quote) =>
           !q ||
-          quote.quoteNumber.toLowerCase().includes(q) ||
+          quoteNo(quote).toLowerCase().includes(q) ||
           customerName(quote.customerId).toLowerCase().includes(q)
       );
     if (!sort) return base;
@@ -272,7 +274,7 @@ export default function QuotesPage() {
       return 0;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quotes, customers, search, statusFilter, sort, productTypes, furnitureItems, hardwareItems, view]);
+  }, [quotes, customers, search, statusFilter, sort, productTypes, quoteNo, furnitureItems, hardwareItems, view]);
 
   const entries = useMemo(() => {
     const out: { key: string; quotes: Quote[] }[] = [];
@@ -338,7 +340,7 @@ export default function QuotesPage() {
     const cells: Record<string, React.ReactNode> = {
       quoteNumber: (
                         <td key="quoteNumber" className={cn("whitespace-nowrap px-2 py-0.5 font-number font-medium text-grey-800", sub && "pl-8")}>
-                          {quote.quoteNumber}
+                          {quoteNo(quote)}
                           <EditedTag id={quote.id} />
                         </td>
       ),
@@ -363,7 +365,7 @@ export default function QuotesPage() {
                             value={status}
                             onChange={(next, note) => {
                               quotesStore.saveQuote({ ...quote, status: next, ...(note ? { remark: remarkWithStatusNote(quote.remark, next, note) } : {}) });
-                              toastStore.show(`${quote.quoteNumber} marked ${statusConfig[next].label}`, "success");
+                              toastStore.show(`${quoteNo(quote)} marked ${statusConfig[next].label}`, "success");
                             }}
                             className="h-7 w-auto px-2 py-0 text-xs"
                           />
@@ -646,7 +648,7 @@ export default function QuotesPage() {
                               <td key={k} className="whitespace-nowrap px-2 py-0.5 font-number font-semibold text-grey-900">
                                 <span className="inline-flex items-center gap-1.5">
                                   {isOpen ? <ChevronDown className="h-4 w-4 text-grey-500" /> : <ChevronRight className="h-4 w-4 text-grey-500" />}
-                                  {latest.quoteNumber}
+                                  {quoteNo(latest)}
                                   <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{entry.quotes.length} quotes</span>
                                 </span>
                               </td>
@@ -684,7 +686,7 @@ export default function QuotesPage() {
         title="Delete this quote?"
         description={
           deleteTarget
-            ? `${deleteTarget.quoteNumber} moves to Deleted Quotes, where it can be restored any time. Quotes with a Requirement Order or purchase order can't be deleted; cancel them instead.`
+            ? `${quoteNo(deleteTarget)} moves to Deleted Quotes, where it can be restored any time. Quotes with a Requirement Order or purchase order can't be deleted; cancel them instead.`
             : ""
         }
         onConfirm={() => {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
+import { quoteNoReader } from "@backend/server/quote-no";
 import { requireRole } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { QUOTE_BIN_ROLES } from "@backend/server/quote-bin";
@@ -13,7 +14,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const auth = await requireRole(QUOTE_BIN_ROLES);
   if (auth.response) return auth.response;
   const { id } = await params;
-  const quote = await prisma.quote.findUnique({ where: { id }, select: { quoteNumber: true, deletedAt: true } });
+  const quote = await prisma.quote.findUnique({ where: { id }, select: { quoteNumber: true, productTypeId: true, deletedAt: true } });
   if (!quote) return NextResponse.json({ error: "Quote not found" }, { status: 404 });
   if (quote.deletedAt) return NextResponse.json({ ok: true, alreadyDeleted: true });
 
@@ -24,7 +25,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (requirementOrder || purchaseOrders > 0) {
     const what = [requirementOrder ? "a Requirement Order" : "", purchaseOrders > 0 ? "purchase orders" : ""].filter(Boolean).join(" and ");
     return NextResponse.json(
-      { error: `${quote.quoteNumber} has ${what}, so it can't be deleted. Cancel it instead.`, code: "QUOTE_IN_USE" },
+      { error: `${(await quoteNoReader())(quote)} has ${what}, so it can't be deleted. Cancel it instead.`, code: "QUOTE_IN_USE" },
       { status: 409 }
     );
   }

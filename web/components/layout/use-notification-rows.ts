@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useRouter } from "next/navigation";
 import { useNotifications, notificationsStore } from "@/lib/store/notifications-store";
 import { virtualReadStore, useReadVirtualIds } from "@/lib/store/virtual-read-store";
@@ -24,13 +25,14 @@ export function useNotificationRows() {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const customers = useCustomers();
   const tasks = useTasks();
   const users = useOrgUsers();
   const customerName = (id: string | null) => (id ? customers.find((c) => c.id === id)?.name ?? "" : "");
   const userName = (id: string) => users.find((u) => u.id === id)?.name ?? "Someone";
   const liveFeed = useLiveFeed();
-  const computed = getVirtualNotifications(quotes, customers, customerName, tasks, currentUser.id, userName);
+  const computed = getVirtualNotifications(quotes.map((q) => ({ ...q, quoteNumber: quoteNo(q) })), customers, customerName, tasks, currentUser.id, userName);
   const computedIds = new Set(computed.map((n) => n.id));
   const virtualNotifications = [...computed, ...liveFeed.filter((n) => !computedIds.has(n.id) && virtualNotificationStyle[n.kind])];
 

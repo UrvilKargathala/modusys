@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { cn } from "@/lib/utils";
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,7 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
   const customers = useCustomers();
   const architects = useArchitects();
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
 
   useEffect(() => {
     if (variant !== "row") return;
@@ -55,12 +57,12 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
         icon: <FileText />,
         items: quotes.map((q) => {
           const name = customerName(q.customerId);
-          return { value: q.id, label: q.quoteNumber, description: name || undefined, keywords: name ? [name] : undefined };
+          return { value: q.id, label: quoteNo(q), description: name || undefined, keywords: name ? [name] : undefined };
         }),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [customers, architects, quotes]
+    [customers, architects, quotes, quoteNo]
   );
 
   const goToCustomer = (id: string) => {

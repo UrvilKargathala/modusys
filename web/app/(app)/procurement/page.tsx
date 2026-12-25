@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ClipboardList, Eye, Search } from "lucide-react";
@@ -26,6 +27,7 @@ const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB") : 
 export default function ProcurementPage() {
   const rows = useProcurementQuotes();
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const customers = useCustomers();
   const [search, setSearch] = useState("");
   const orders = usePurchaseOrders();
@@ -40,8 +42,8 @@ export default function ProcurementPage() {
         const customer = customers.find((c) => c.id === r.data.customerId)?.name ?? "";
         return { r, quote, customer, progress: requirementState(r, orders, ctx).progress };
       })
-      .filter(({ r, customer }) => `${r.number ?? ""} ${r.data.quoteNumber} ${customer}`.toLowerCase().includes(q));
-  }, [rows, quotes, customers, search, orders, ctx]);
+      .filter(({ r, customer }) => `${r.number ?? ""} ${quoteNo(r.data)} ${customer}`.toLowerCase().includes(q));
+  }, [rows, quotes, customers, search, orders, ctx, quoteNo]);
   const list = useMemo(() => all.filter((x) => statusFilter === "all" || x.progress.status === statusFilter), [all, statusFilter]);
   const { page, setPage, pageCount, paged, totalItems, pageSize } = usePagination(list);
   useRecentEdits();
@@ -105,7 +107,7 @@ export default function ProcurementPage() {
                   </td>
                     ),
                     quote: (
-                  <td key="quote" className="px-2 py-0.5 font-number text-xs text-grey-700">{r.data.quoteNumber}</td>
+                  <td key="quote" className="px-2 py-0.5 font-number text-xs text-grey-700">{quoteNo(r.data)}</td>
                     ),
                     customer: (
                   <td key="customer" className="px-2 py-0.5 text-xs font-body text-grey-900">{customer || "—"}</td>

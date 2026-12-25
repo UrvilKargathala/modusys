@@ -1,5 +1,6 @@
 "use client";
 
+import { quoteNoOf, useQuoteNo } from "@/lib/quotes/quote-no";
 import { useCallback, useMemo, useState } from "react";
 import { FileText, UserPlus, CheckCircle2, Package, Edit3, AlertCircle, Clock } from "lucide-react";
 import type { ReactNode } from "react";
@@ -55,15 +56,15 @@ export function useFollowUp() {
     const me = getCurrentUser();
     try {
       await tasksStore.createTask({
-        title: `Follow up ${q.quoteNumber} · ${customerName(q.customerId)}`,
-        description: `Quote ${q.quoteNumber} has had no activity for ${daysSinceIso(q.updatedAt)} days.`,
+        title: `Follow up ${quoteNoOf(q)} · ${customerName(q.customerId)}`,
+        description: `Quote ${quoteNoOf(q)} has had no activity for ${daysSinceIso(q.updatedAt)} days.`,
         dueDate: istDateString(),
         priority: "high",
         assigneeId: me.id,
         customerId: q.customerId,
       });
       setFollowed((s) => new Set(s).add(q.id));
-      toastStore.show(`Follow-up task added for ${q.quoteNumber}`, "success");
+      toastStore.show(`Follow-up task added for ${quoteNoOf(q)}`, "success");
     } catch (e) {
       toastStore.show(e instanceof Error ? e.message : "Could not add the task", "error");
     }
@@ -138,6 +139,7 @@ function timeAgo(iso: string) {
 const stageLabel = (key: string) => pipelineStages.find((s) => s.key === key)?.label ?? key;
 
 export function useActivityItems() {
+  const quoteNo = useQuoteNo();
   const quotes = useQuotes();
   const customers = useCustomers();
   const tasks = useTasks();
@@ -160,7 +162,7 @@ export function useActivityItems() {
         title: isNew ? `New quote created` : `Quote updated`,
         subtitle: (
           <>
-            <span className="font-number">{q.quoteNumber}</span> · {name} · {status}
+            <span className="font-number">{quoteNo(q)}</span> · {name} · {status}
           </>
         ),
         time: timeAgo(q.updatedAt),

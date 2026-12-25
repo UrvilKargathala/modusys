@@ -1,4 +1,5 @@
 "use client";
+import { useQuoteNo } from "@/lib/quotes/quote-no";
 import { SelectField } from "@/components/shared/select-field";
 import { Nums } from "@/components/shared/nums";
 
@@ -46,6 +47,7 @@ export function FurniturePriceTable() {
   const [editTarget, setEditTarget] = useState<FurniturePriceItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FurniturePriceItem | null>(null);
   const quotes = useQuotes();
+  const quoteNo = useQuoteNo();
   const unitTypes = useUnitTypes();
   const deleteUsedIn: PriceUsageRef[] = (() => {
     if (!deleteTarget) return [];
@@ -68,7 +70,7 @@ export function FurniturePriceTable() {
           ]),
         }))
         .filter((x) => x.w)
-        .map(({ q, w }) => ({ id: q.id, label: `${q.quoteNumber} — ${q.status} (${w})`, kind: "quote" as const })),
+        .map(({ q, w }) => ({ id: q.id, label: `${quoteNo(q)} — ${q.status} (${w})`, kind: "quote" as const })),
     ];
   })();
 
