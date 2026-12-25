@@ -450,6 +450,19 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
 
+        <SectionLabel>Material Specification</SectionLabel>
+        <div className="flex flex-col gap-1.5 p-3 pt-2 text-[11px]">
+          <Field label="Product Type" value={numFont([nameOf(productTypes, quote.productTypeId), nameOf(externalColours, quote.shutterFinishId), nameOf(tandemDrawerTypes, quote.tandemDrawerTypeId)].filter((v) => v !== "—").join(" + "))} />
+          <Field label="Cabinet Description" value={numFont(descOf(rawMaterialDescriptions, quote.materialDescriptionId))} />
+          <Field label="External Finish" value={numFont(shutterVariantDescription || descOf(externalColours, quote.shutterFinishExternalColourId || quote.shutterFinishId))} />
+          {extraFinishes.map((f, i) => (
+            <Field key={f.id} label={numFont(`External Finish ${i + 2}`)} value={numFont(f.text)} />
+          ))}
+          <Field label="Tandem Runner" value={numFont(nameOf(tandemDrawerTypes, quote.tandemDrawerTypeId))} />
+          <Field label="Hinges" value={numFont(descOf(hingesTypes, quote.hingesTypeId))} />
+          <Field label="Handle" value={numFont(descOf(handleTypes, quote.handleTypeId))} />
+        </div>
+
         {isUnitWise ? (
           <>
         <SectionLabel>Unit Wise Pricing</SectionLabel>
@@ -651,23 +664,6 @@ function QuotePdfPageContent({ params }: { params: Promise<{ id: string }> }) {
           </>
         ) : (
           <>
-        {!isUnitDetails && (
-          <>
-        <SectionLabel>Material Specification</SectionLabel>
-        <div className="flex flex-col gap-1.5 p-3 pt-2 text-[11px]">
-          <Field label="Product Type" value={numFont([nameOf(productTypes, quote.productTypeId), nameOf(externalColours, quote.shutterFinishId), nameOf(tandemDrawerTypes, quote.tandemDrawerTypeId)].filter((v) => v !== "—").join(" + "))} />
-          <Field label="Cabinet Description" value={numFont(descOf(rawMaterialDescriptions, quote.materialDescriptionId))} />
-          <Field label="External Finish" value={numFont(shutterVariantDescription || descOf(externalColours, quote.shutterFinishExternalColourId || quote.shutterFinishId))} />
-          {extraFinishes.map((f, i) => (
-            <Field key={f.id} label={numFont(`External Finish ${i + 2}`)} value={numFont(f.text)} />
-          ))}
-          <Field label="Tandem Runner" value={numFont(nameOf(tandemDrawerTypes, quote.tandemDrawerTypeId))} />
-          <Field label="Hinges" value={numFont(descOf(hingesTypes, quote.hingesTypeId))} />
-          <Field label="Handle" value={numFont(descOf(handleTypes, quote.handleTypeId))} />
-        </div>
-          </>
-        )}
-
         <SectionLabel>Unit Details</SectionLabel>
         <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] table-fixed border-collapse text-[11px] print:min-w-0">
