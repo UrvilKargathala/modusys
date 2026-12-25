@@ -1,9 +1,11 @@
+import { uploadContentType } from "@shared/file-types";
+
 export async function uploadToStorage(
   presignUrl: string,
   file: File | Blob,
   onProgress?: (percent: number) => void
 ): Promise<string> {
-  const contentType = file.type || "application/octet-stream";
+  const contentType = file instanceof File ? uploadContentType(file.name, file.type) : file.type || "application/octet-stream";
   const ext = contentType.split("/")[1]?.split(";")[0] || "bin";
   const name = file instanceof File ? file.name : `${Date.now()}.${ext}`;
 

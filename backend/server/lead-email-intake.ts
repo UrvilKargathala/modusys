@@ -3,12 +3,18 @@ import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { prisma } from "./prisma";
 import { intakeLeadWithRetry, logIntake } from "./leads";
-import { emailSkipReason, emailToLead, htmlToText, type MailHeaders } from "@shared/leads-email";
+import { addLeadFile } from "./lead-files";
+import { deleteKey, newKey, putServerFile } from "./s3";
+import { emailSkipReason, emailToLead, htmlToText, pickMailFiles, type MailHeaders, type MailPart } from "@shared/leads-email";
+import { fileKind } from "@shared/file-types";
 
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const OWN_DOMAINS = ["thefurn.co"];
 const MAX_PER_RUN = 50;
+const MAX_FILE_MAILS_PER_RUN = 10;
+const MAX_FILE_TRIES = 5;
+const FILES_ROUTE = "email-files";
 
 type Key = { client_email: string; private_key: string };
 
@@ -55,15 +61,14 @@ async function gmail<T>(token: string, path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-type Part = { mimeType?: string; filename?: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] };
-type FullMessage = { id: string; internalDate: string; labelIds?: string[]; payload: Part };
+type FullMessage = { id: string; internalDate: string; labelIds?: string[]; payload: MailPart };
 
 const decode = (d?: string) => (d ? Buffer.from(d, "base64url").toString("utf8") : "");
 
-function bodyText(p: Part): string {
+function bodyText(p: MailPart): string {
   const plain: string[] = [];
   const html: string[] = [];
-  const walk = (x: Part) => {
+  const walk = (x: MailPart) => {
     if (x.filename) return;
     if (x.mimeType === "text/plain") plain.push(decode(x.body?.data));
     else if (x.mimeType === "text/html") html.push(decode(x.body?.data));
@@ -73,12 +78,68 @@ function bodyText(p: Part): string {
   return plain.join("\n").trim() || htmlToText(html.join("\n"));
 }
 
-export type EmailPollResult = { looked: number; created: number; merged: number; skipped: Record<string, number>; errors: number; note?: string };
+export type EmailPollResult = { looked: number; created: number; merged: number; files: number; skipped: Record<string, number>; errors: number; note?: string };
+
+async function saveEmailFiles(token: string, messageId: string, leadId: string): Promise<number> {
+  const lead = await prisma.lead.findFirst({ where: { id: leadId, deletedAt: null }, select: { id: true } });
+  if (!lead) return 0;
+  const m = await gmail<FullMessage>(token, `/messages/${messageId}?format=full`);
+  const { files, notSaved } = pickMailFiles(m.payload);
+  if (!files.length && !notSaved.length) return 0;
+  const receivedAt = new Date(Number(m.internalDate));
+
+  for (const f of files) {
+    const sourceRef = `gmail:${messageId}:${f.index}`;
+    if (await prisma.leadFile.count({ where: { sourceRef } })) continue;
+    const data = f.data ?? (await gmail<{ data: string }>(token, `/messages/${messageId}/attachments/${f.attachmentId}`)).data;
+    const bytes = Buffer.from(data, "base64url");
+    const key = newKey("leads", leadId, f.name);
+    await putServerFile(key, bytes, f.mime);
+    try {
+      const saved = await addLeadFile({ leadId, type: fileKind(f.mime), name: f.name, key, sizeBytes: bytes.length, source: "email", sourceRef, createdAt: receivedAt });
+      if (!saved) throw new Error("Lead was deleted");
+    } catch (e) {
+      await deleteKey(key).catch(() => {});
+      throw e;
+    }
+  }
+
+  const text = [
+    files.length && `Files from email: ${files.map((f) => f.name).join(", ")}`,
+    notSaved.length && `Not saved, open the email in Gmail: ${notSaved.join(", ")}`,
+  ].filter(Boolean).join("\n");
+  await prisma.leadEvent.create({ data: { leadId, kind: "file", source: "email", text, createdAt: receivedAt } });
+  return files.length;
+}
+
+async function pollEmailFiles(token: string, ids: string[], out: EmailPollResult) {
+  const keyIds = ids.map((i) => `gmail:${i}`);
+  const [mails, tries] = await Promise.all([
+    prisma.leadIntakeLog.findMany({ where: { route: "email", keyId: { in: keyIds }, leadId: { not: null } }, select: { keyId: true, leadId: true }, orderBy: { createdAt: "asc" } }),
+    prisma.leadIntakeLog.findMany({ where: { route: FILES_ROUTE, keyId: { in: keyIds } }, select: { keyId: true, status: true } }),
+  ]);
+  const settled = (keyId: string) => {
+    const mine = tries.filter((t) => t.keyId === keyId);
+    return mine.some((t) => t.status === 200) || mine.length >= MAX_FILE_TRIES;
+  };
+  const todo = mails.filter((m) => !settled(m.keyId!)).slice(0, MAX_FILE_MAILS_PER_RUN);
+  for (const { keyId, leadId } of todo) {
+    try {
+      const saved = await saveEmailFiles(token, keyId!.slice("gmail:".length), leadId!);
+      out.files += saved;
+      await logIntake({ route: FILES_ROUTE, keyId, status: 200, outcome: `saved:${saved}`, leadId });
+    } catch (e) {
+      out.errors++;
+      console.error(`[Modusys] leads-email: files of ${keyId} failed:`, e instanceof Error ? e.message : e);
+      await logIntake({ route: FILES_ROUTE, keyId, status: 500, outcome: "failed", leadId });
+    }
+  }
+}
 
 let running = false;
 
 export async function pollEmailLeads(): Promise<EmailPollResult> {
-  const out: EmailPollResult = { looked: 0, created: 0, merged: 0, skipped: {}, errors: 0 };
+  const out: EmailPollResult = { looked: 0, created: 0, merged: 0, files: 0, skipped: {}, errors: 0 };
   const { mailbox, since, blockList } = emailIntakeSettings();
   const key = loadKey();
   if (!key) return { ...out, note: "No Gmail key set (LEADS_GMAIL_KEY_JSON)" };
@@ -132,6 +193,7 @@ export async function pollEmailLeads(): Promise<EmailPollResult> {
         console.error(`[Modusys] leads-email: ${id} failed:`, e instanceof Error ? e.message : e);
       }
     }
+    await pollEmailFiles(token, ids, out);
     return out;
   } finally {
     running = false;

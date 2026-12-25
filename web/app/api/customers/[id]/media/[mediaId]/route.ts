@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
-import { deleteKey } from "@backend/server/s3";
+import { deleteUploadIfUnused } from "@backend/server/s3";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,10 +19,6 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   }
 
   await prisma.mediaAttachment.delete({ where: { id: mediaId } });
-  try {
-    await deleteKey(media.pathname);
-  } catch (e) {
-    console.warn("[storage] gallery deleteKey failed", (e as { name?: string })?.name);
-  }
+  await deleteUploadIfUnused(media.pathname);
   return NextResponse.json({ ok: true });
 }

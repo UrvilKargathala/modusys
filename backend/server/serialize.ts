@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "crypto";
-import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, MessageReaction, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
+import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, LeadFile, MessageReaction, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
 import { asPoStatus, type VendorContact, type PoGroup, type GstMode, type PoMaterial } from "@shared/purchase-order";
 import type { ArchitectSiteEngineer } from "@shared/models/architect";
 
@@ -153,6 +153,20 @@ export function serializeMediaAttachment(m: MediaAttachment) {
     durationSec: m.durationSec ?? undefined,
     uploadedAt: m.uploadedAt.toISOString(),
     status: "done" as const,
+  };
+}
+
+export function serializeLeadFile(f: LeadFile) {
+  return {
+    id: f.id,
+    leadId: f.leadId,
+    type: f.type as "image" | "document",
+    name: f.name,
+    url: `/api/files/lead_${f.id}`,
+    sizeBytes: f.sizeBytes,
+    source: f.source as "upload" | "email",
+    uploadedById: f.uploadedById,
+    createdAt: f.createdAt.toISOString(),
   };
 }
 

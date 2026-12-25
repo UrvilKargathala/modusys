@@ -2,8 +2,9 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { uploadToStorage } from "@/lib/upload-to-storage";
+import { fileKind, uploadContentType, type FileKind } from "@shared/file-types";
 
-export type MediaType = "image" | "video" | "document";
+export type MediaType = FileKind;
 
 export type MediaAttachment = {
   id: string;
@@ -51,12 +52,6 @@ function setItem(customerId: string, id: string, patch: Partial<MediaAttachment>
   emit();
 }
 
-function typeOf(file: File): MediaType {
-  if (file.type.startsWith("image/")) return "image";
-  if (file.type.startsWith("video/")) return "video";
-  return "document";
-}
-
 export const customerMediaStore = {
   subscribe(listener: () => void) {
     listeners.add(listener);
@@ -70,7 +65,7 @@ export const customerMediaStore = {
 
   async addFile(customerId: string, file: File) {
     const tempId = `pending-${Date.now()}-${Math.random()}`;
-    const type = typeOf(file);
+    const type = fileKind(uploadContentType(file.name, file.type));
     const list = byCustomer.get(customerId) ?? [];
     byCustomer.set(customerId, [
       ...list,

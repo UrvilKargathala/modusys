@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { MediaLightbox } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import { customerMediaStore, useCustomerMedia, type MediaAttachment, type MediaType } from "@/lib/store/customer-media-store";
 import { cn } from "@/lib/utils";
+import { formatFileSize } from "@shared/file-types";
 
 const filters: { label: string; value: MediaType | "all" }[] = [
   { label: "All", value: "all" },
@@ -13,11 +14,6 @@ const filters: { label: string; value: MediaType | "all" }[] = [
   { label: "Videos", value: "video" },
   { label: "Documents", value: "document" },
 ];
-
-function formatSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function dateGroup(iso: string) {
   const date = new Date(iso);
@@ -144,7 +140,7 @@ export function MediaGallery({ customerId }: { customerId: string }) {
                     <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center">
                       <FileText className="h-6 w-6 text-grey-400" />
                       <span className="w-full truncate text-[10px] text-grey-500">{item.name}</span>
-                      <span className="text-[9px] font-number text-grey-300">{formatSize(item.sizeBytes)}</span>
+                      <span className="text-[9px] font-number text-grey-300">{formatFileSize(item.sizeBytes)}</span>
                     </div>
                   )}
 
@@ -174,6 +170,7 @@ export function MediaGallery({ customerId }: { customerId: string }) {
           index={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
           onNavigate={setLightboxIndex}
+          onDelete={(id) => customerMediaStore.deleteFile(customerId, id)}
         />
       )}
     </div>

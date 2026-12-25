@@ -5,7 +5,7 @@ import { newKey, presignPut } from "./s3";
 
 export async function handlePresign(
   req: Request,
-  opts: { prefix: string; owner: string; accept: string[]; maxBytes: number; maxBytesByType?: Record<string, number> }
+  opts: { prefix: string; owner: string; accept: string[]; maxBytes: number; maxBytesByType?: Record<string, number>; allowName?: (name: string) => boolean }
 ) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
@@ -16,7 +16,7 @@ export async function handlePresign(
   const size = typeof b?.size === "number" ? b.size : NaN;
 
   const base = contentType.split(";")[0].trim().toLowerCase();
-  if (!name || !opts.accept.includes(base)) {
+  if (!name || !opts.accept.includes(base) || opts.allowName?.(name) === false) {
     return NextResponse.json({ error: "File type not allowed" }, { status: 400 });
   }
   const maxBytes = opts.maxBytesByType?.[base] ?? opts.maxBytes;

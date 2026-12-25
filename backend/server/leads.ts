@@ -11,6 +11,7 @@ import {
   type LeadSource,
   type LeadStatus,
 } from "@shared/constants/leads";
+import { leadFileToMedia } from "./lead-files";
 import type { ReportEvent } from "@shared/leads-reports";
 
 export type LeadInput = {
@@ -246,6 +247,8 @@ export async function moveLeadToTicket(id: string, user: { id: string; role: str
     });
     await tx.message.create({ data: { customerId: c.id, kind: "system", senderId: null, text: ticketSummary(lead, events) } });
     await tx.lead.update({ where: { id }, data: { customerId: c.id, lastActivity: new Date() } });
+    const files = await tx.leadFile.findMany({ where: { leadId: id } });
+    if (files.length) await tx.mediaAttachment.createMany({ data: files.map((f) => leadFileToMedia(f, c.id)) });
     await tx.leadEvent.create({ data: { leadId: id, kind: "moved-to-ticket", userId: user.id, text: `Moved to Tickets by ${user.name}` } });
     return c.id;
   });

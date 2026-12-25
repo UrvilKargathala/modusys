@@ -850,12 +850,30 @@ model Lead {
   deletedAt      DateTime?
 
   events LeadEvent[]
+  files  LeadFile[]
 
   @@index([status])
   @@index([phoneKey])
   @@index([email])
   @@index([deletedAt])
   @@index([receivedAt])
+}
+
+model LeadFile {
+  id           String   @id @default(cuid())
+  leadId       String
+  lead         Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  type         String
+  name         String
+  key          String
+  sizeBytes    Int
+  source       String   @default("upload")
+  sourceRef    String?  @unique
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([key])
 }
 
 model LeadEvent {
