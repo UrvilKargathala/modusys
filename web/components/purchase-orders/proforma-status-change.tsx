@@ -10,6 +10,7 @@ import { purchaseOrdersStore } from "@/lib/store/purchase-orders-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { formatInr } from "@/lib/format";
 import { asPoStatus, poStatusLabel, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
+import { typedNote } from "@/lib/capital-first";
 
 type Ask = (po: PurchaseOrder, status: PoStatus) => void;
 const Ctx = createContext<Ask>(() => {});
@@ -100,7 +101,7 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
             )}
             <label className="flex flex-col gap-1.5 text-sm font-body text-grey-700">
               Notes
-              <textarea value={changeNote} onChange={(e) => setChangeNote(e.target.value)} rows={3} className="rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary" />
+              <textarea value={changeNote} onChange={(e) => setChangeNote(typedNote(e))} rows={3} className="rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary" />
             </label>
             {pendingChange?.status === "in-production" && (
               <>
@@ -110,7 +111,7 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
                       <Input type="date" value={r.date} onChange={(e) => editExtra(i, { date: e.target.value })} className="h-8 bg-light-600 font-number text-grey-500" />
                       <button type="button" aria-label="Remove" onClick={() => setExtraRows((x) => x.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-grey-400 hover:bg-light-600 hover:text-error"><Trash2 className="h-4 w-4" /></button>
                     </div>
-                    <textarea value={r.note} onChange={(e) => editExtra(i, { note: e.target.value })} rows={2} placeholder="Notes" className="rounded-lg border border-grey-100 bg-light-600 px-3 py-1.5 text-sm font-body text-grey-500 outline-none focus:border-primary" />
+                    <textarea value={r.note} onChange={(e) => editExtra(i, { note: typedNote(e) })} rows={2} placeholder="Notes" className="rounded-lg border border-grey-100 bg-light-600 px-3 py-1.5 text-sm font-body text-grey-500 outline-none focus:border-primary" />
                   </div>
                 ))}
                 <Button type="button" variant="outline" onClick={() => setExtraRows((x) => [...x, { date: new Date().toISOString().slice(0, 10), note: "" }])}>

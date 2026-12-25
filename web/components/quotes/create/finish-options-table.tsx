@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type { FinishOption } from "@shared/models/quote";
+import { typedNote } from "@/lib/capital-first";
 
 const letterAt = (idx: number) => String.fromCharCode(65 + (idx % 26));
 
@@ -174,7 +175,7 @@ export function FinishOptionsTable({
                       type="text"
                       placeholder="Remarks"
                       value={row.remarks ?? ""}
-                      onChange={(e) => update(row.id, { remarks: e.target.value })}
+                      onChange={(e) => update(row.id, { remarks: typedNote(e) })}
                       className="min-w-40 font-body"
                     />
                   </td>

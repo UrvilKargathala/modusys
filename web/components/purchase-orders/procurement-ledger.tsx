@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { procBalance, type ProcItem, type ProcReceipt } from "@shared/purchase-order";
 import { useAllVendors } from "@/lib/store/vendors-store";
 import { cn } from "@/lib/utils";
+import { typedNote } from "@/lib/capital-first";
 
 const SECTIONS = [["board", "Boards"], ["band", "Edge Band"], ["hardware", "Hardware"]] as const;
 const blank = (): ProcReceipt => ({ id: `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, billNo: "", billDate: "", qty: 0, amount: 0, vendor: "", remark: "" });
@@ -81,7 +82,7 @@ export function ProcurementLedger({ items, onSave }: { items: ProcItem[]; onSave
                       <td className={cn(td, "w-24")}><input type="number" min={0} aria-label="Received Qty" value={r.qty || ""} onChange={(e) => editReceipt(i.key, r.id, { qty: Math.max(0, Number(e.target.value) || 0) })} className={num} /></td>
                       <td className={cn(td, "w-28")}><input type="number" min={0} aria-label="Amount" value={r.amount || ""} onChange={(e) => editReceipt(i.key, r.id, { amount: Math.max(0, Number(e.target.value) || 0) })} className={num} /></td>
                       <td className={cn(td, "w-40")}><input list="proc-vendors" aria-label="Vendor Name" value={r.vendor} onChange={(e) => editReceipt(i.key, r.id, { vendor: e.target.value })} className={input} /></td>
-                      <td className={cn(td, "w-40")}><input aria-label="Remark" value={r.remark} onChange={(e) => editReceipt(i.key, r.id, { remark: e.target.value })} className={input} /></td>
+                      <td className={cn(td, "w-40")}><input aria-label="Remark" value={r.remark} onChange={(e) => editReceipt(i.key, r.id, { remark: typedNote(e) })} className={input} /></td>
                       <td className={cn(td, "w-14 whitespace-nowrap")}>
                         {k === 0 ? (
                           <button type="button" aria-label={`Add another bill for ${i.name}`} title="Add another bill" onClick={() => edit(i.key, (x) => ({ ...x, receipts: [...(x.receipts.length ? x.receipts : [{ ...blank(), id: r.id }]), blank()] }))} className="rounded p-1 text-grey-500 hover:bg-light-600 hover:text-primary">

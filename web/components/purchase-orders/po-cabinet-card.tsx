@@ -23,6 +23,7 @@ import { PO_GROUPS, lineAmount, mostUsed, type PoCabinet, type PurchaseOrderLine
 
 export { selectOnClick } from "@/components/shared/select-on-click";
 import { selectOnClick } from "@/components/shared/select-on-click";
+import { typedNote } from "@/lib/capital-first";
 export const fieldInput = "h-9 w-full rounded-lg border border-grey-100 bg-card px-2 text-[13px] font-body text-grey-900 outline-none focus:border-primary";
 export function Field({ label, children, stacked }: { label: string; children: React.ReactNode; stacked?: boolean }) {
   return (
@@ -256,7 +257,7 @@ export function PoCabinetCard({
         {proforma && <div className="cell num justify-end text-grey-700">{totalSqft.toFixed(2)}</div>}
         <div className="cell num justify-end font-semibold text-grey-900">{formatInr(total)}</div>
         <div className="cell">
-          <input aria-label={`Cabinet ${srNo} remark`} {...selectOnClick} placeholder="Remark" value={cab.remark ?? ""} onChange={(e) => onCabinetChange({ ...cab, remark: e.target.value })} />
+          <input aria-label={`Cabinet ${srNo} remark`} {...selectOnClick} placeholder="Remark" value={cab.remark ?? ""} onChange={(e) => onCabinetChange({ ...cab, remark: typedNote(e) })} />
         </div>
         <div className="cell justify-center gap-0.5">
           {onCopyCabinet && (

@@ -10,6 +10,7 @@ import { PoBrandVendorContext } from "@/components/purchase-orders/po-lines-tabl
 import { formatInr } from "@/lib/format";
 import { useVendors } from "@/lib/store/vendors-store";
 import { lineAmount, type PurchaseOrderLine } from "@shared/purchase-order";
+import { typedNote } from "@/lib/capital-first";
 
 export type HardwareReceipt = { id: string; vendorId?: string; billNo: string; qty: number; date: string; remark: string };
 export type HardwareStock = Record<string, { stock?: number; receipts?: HardwareReceipt[] }>;
@@ -93,7 +94,7 @@ function ReceivedDialog({
                 <input aria-label="Bill No" className={cell} value={r.billNo} onChange={(e) => patch(r.id, { billNo: e.target.value })} />
                 <input aria-label="Qty" type="number" min={0} step="any" className={`${cell} text-right font-number ${noSpin}`} value={r.qty || ""} onChange={(e) => patch(r.id, { qty: Math.max(0, Number(e.target.value) || 0) })} />
                 <input aria-label="Date" type="date" className={cell} value={r.date} onChange={(e) => patch(r.id, { date: e.target.value })} />
-                <input aria-label="Remark" className={cell} value={r.remark} onChange={(e) => patch(r.id, { remark: e.target.value })} />
+                <input aria-label="Remark" className={cell} value={r.remark} onChange={(e) => patch(r.id, { remark: typedNote(e) })} />
                 <button type="button" aria-label="Remove" onClick={() => setRemoveId(r.id)} className="rounded-md p-1 text-grey-400 hover:bg-light-600 hover:text-error">
                   <X className="h-4 w-4" />
                 </button>

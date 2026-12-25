@@ -16,6 +16,7 @@ import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { mostUsed, type PoCabinet, type PoGroup, type PurchaseOrderLine } from "@shared/purchase-order";
+import { typedNote } from "@/lib/capital-first";
 
 export function PoCabinetBlock({
   group,
@@ -139,7 +140,7 @@ export function PoCabinetBlock({
               {proforma && group !== "hardware" && <div className="cell num justify-end text-grey-700">{totalSqft.toFixed(2)}</div>}
               <div className="cell num justify-end font-semibold text-grey-900">{formatInr(total)}</div>
               <div className="cell">
-                <input aria-label={`Cabinet ${srNo} remark`} {...selectOnClick} placeholder="Remark" value={cab.remark ?? ""} onChange={(e) => onCabinetChange({ ...cab, remark: e.target.value })} />
+                <input aria-label={`Cabinet ${srNo} remark`} {...selectOnClick} placeholder="Remark" value={cab.remark ?? ""} onChange={(e) => onCabinetChange({ ...cab, remark: typedNote(e) })} />
               </div>
               <div className="cell justify-center gap-0.5">
                 <button type="button" className={iconBtn} aria-label="Copy cabinet" title="Copy this whole cabinet with all its rows" onClick={onCopyCabinet}>

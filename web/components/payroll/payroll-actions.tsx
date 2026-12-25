@@ -9,6 +9,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { ask } from "@/lib/store/ask-store";
 import { formatInr } from "@/lib/format";
 import { holidayRanges } from "@shared/payroll";
+import { typedNote } from "@/lib/capital-first";
 
 async function send(url: string, init: RequestInit, ok: string) {
   const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...init });
@@ -104,7 +105,7 @@ export function AdjustmentsPanel({ employeeId, period, rows, locked }: { employe
             <option value="ADDITION">Addition</option>
           </select>
           <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount ₹" className="h-9 w-32" aria-label="Amount" />
-          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" className="h-9 min-w-48 flex-1" aria-label="Reason" />
+          <Input value={reason} onChange={(e) => setReason(typedNote(e))} placeholder="Reason" className="h-9 min-w-48 flex-1" aria-label="Reason" />
           <Button type="button" size="sm" disabled={busy || !amount || !reason.trim()} onClick={() => void add()}>
             <Plus className="h-3.5 w-3.5" /> Add
           </Button>

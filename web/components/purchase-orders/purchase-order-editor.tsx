@@ -49,6 +49,7 @@ import { PoLibraryContext, libKey } from "@/components/purchase-orders/po-librar
 import { materialCategories, parseFinishRule, statusColourStyle } from "@shared/models/material";
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
 import { PO_GROUPS, asPoStatus, buildPoNumber, poStatusLabel, poStatusList, poStatusStyle, customerCode, lineAmount, mostUsed, gstModeFor, poTotals, brandKey, type GstMode, type PoCabinet, type PurchaseOrder, type PurchaseOrderLine, type WorkOrder } from "@shared/purchase-order";
+import { typedNote } from "@/lib/capital-first";
 
 const NEW_VENDOR = "__new-vendor__";
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
@@ -1467,7 +1468,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
               <h2 className="font-heading text-sm font-semibold text-grey-900">Remarks</h2>
               <textarea
                 value={draft.remarks}
-                onChange={(e) => set({ remarks: e.target.value })}
+                onChange={(e) => set({ remarks: typedNote(e) })}
                 rows={3}
                 placeholder="Additional remarks"
                 className="h-0 min-h-24 flex-1 resize-none rounded-lg border border-grey-100 bg-card p-3 text-xs font-body text-grey-900 outline-none focus:border-primary"

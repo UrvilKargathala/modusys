@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { TimeField } from "@/components/payroll/employee-form-dialog";
 import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
+import { typedNote } from "@/lib/capital-first";
 
 async function send(url: string, method: string, body: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -59,7 +60,7 @@ export function EditTimesDialog({ employeeId, name, date, checkIn, checkOut, ope
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fix-note">Reason</Label>
-            <Input id="fix-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Forgot to check out, confirmed on call" />
+            <Input id="fix-note" value={note} onChange={(e) => setNote(typedNote(e))} placeholder="e.g. Forgot to check out, confirmed on call" />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -125,7 +126,7 @@ export function RequestFixButton() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="req-note">Message *</Label>
-              <Input id="req-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Forgot to check out, left at 6:30 PM" />
+              <Input id="req-note" value={note} onChange={(e) => setNote(typedNote(e))} placeholder="e.g. Forgot to check out, left at 6:30 PM" />
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
