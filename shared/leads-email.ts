@@ -1,3 +1,5 @@
+import { fileKind, leadFileMime, LEAD_FILE_MAX_BYTES } from "./file-types";
+
 export type MailHeaders = Record<string, string>;
 
 export function parseFrom(raw: string): { name: string; email: string } {
@@ -101,4 +103,45 @@ export function emailToLead(m: { from: string; subject: string; body: string }):
   const subject = (m.subject ?? "").trim();
   const message = [subject ? `Subject: ${subject}` : "", body].filter(Boolean).join("\n\n").slice(0, 3500);
   return { name, email, phone: findMobile(body) || findMobile(subject), message };
+}
+
+export type MailPart = {
+  mimeType?: string;
+  filename?: string;
+  body?: { data?: string; attachmentId?: string; size?: number };
+  parts?: MailPart[];
+  headers?: { name: string; value: string }[];
+};
+
+export type MailFile = { index: number; name: string; mime: string; size: number; data?: string; attachmentId?: string };
+
+const SIGNATURE_IMAGE_MAX = 150 * 1024;
+const MAIL_NOISE = /\.(ics|p7s|p7m|vcf|asc|eml|dat)$/i;
+
+export function pickMailFiles(payload: MailPart): { files: MailFile[]; notSaved: string[] } {
+  const files: MailFile[] = [];
+  const notSaved: string[] = [];
+  let index = 0;
+  const walk = (p: MailPart) => {
+    const name = (p.filename ?? "").trim();
+    if (name) {
+      const at = index++;
+      const size = p.body?.size ?? 0;
+      const mime = leadFileMime(name);
+      const header = (h: string) => p.headers?.find((x) => x.name.toLowerCase() === h)?.value ?? "";
+      const inline = header("content-id") !== "" || /^\s*inline/i.test(header("content-disposition"));
+      const isImage = (p.mimeType ?? "").startsWith("image/") || (mime !== null && fileKind(mime) === "image");
+      const isSignature = isImage && inline && size < SIGNATURE_IMAGE_MAX;
+      if (!isSignature && !MAIL_NOISE.test(name)) {
+        if (mime && size > 0 && size <= LEAD_FILE_MAX_BYTES) {
+          files.push({ index: at, name: name.slice(0, 200), mime, size, data: p.body?.data, attachmentId: p.body?.attachmentId });
+        } else {
+          notSaved.push(name.slice(0, 200));
+        }
+      }
+    }
+    p.parts?.forEach(walk);
+  };
+  walk(payload);
+  return { files, notSaved };
 }

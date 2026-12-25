@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cleanEmailBody, emailSkipReason, emailToLead, findMobile, htmlToText, parseFrom } from "./leads-email";
+import { cleanEmailBody, emailSkipReason, emailToLead, findMobile, htmlToText, parseFrom, pickMailFiles } from "./leads-email";
 
 assert.deepEqual(parseFrom('"Ravi Shah" <Ravi@Example.com>'), { name: "Ravi Shah", email: "ravi@example.com" });
 assert.deepEqual(parseFrom("ravi@example.com"), { name: "", email: "ravi@example.com" });
@@ -42,5 +42,28 @@ assert.equal(
   cleanEmailBody("I am planning the interiors for my new 3BHK flat in Surat and would like to\nknow more.\n\nBest regards,\nUrvil"),
   "I am planning the interiors for my new 3BHK flat in Surat and would like to know more.\n\nBest regards,\nUrvil",
 );
+
+const inlineLogo = [{ name: "Content-ID", value: "<logo>" }, { name: "Content-Disposition", value: "inline" }];
+const picked = pickMailFiles({
+  mimeType: "multipart/mixed",
+  parts: [
+    { mimeType: "text/plain", filename: "", body: { data: "aGk", size: 2 } },
+    { mimeType: "image/png", filename: "image001.png", headers: inlineLogo, body: { attachmentId: "a0", size: 9_000 } },
+    { mimeType: "image/jpeg", filename: "IMG_2041.jpg", headers: inlineLogo, body: { attachmentId: "a1", size: 2_400_000 } },
+    { mimeType: "image/jpeg", filename: "small-plan.jpg", headers: [{ name: "Content-Disposition", value: "attachment" }], body: { attachmentId: "a2", size: 40_000 } },
+    { mimeType: "application/octet-stream", filename: "Kitchen Plan.DWG", body: { attachmentId: "a3", size: 800_000 } },
+    { mimeType: "application/zip", filename: "drawings.zip", body: { attachmentId: "a4", size: 800_000 } },
+    { mimeType: "text/calendar", filename: "invite.ics", body: { attachmentId: "a5", size: 900 } },
+    { mimeType: "message/rfc822", filename: "forwarded.eml", parts: [{ mimeType: "application/pdf", filename: "layout.pdf", body: { attachmentId: "a6", size: 50_000 } }] },
+  ],
+});
+assert.deepEqual(picked.files.map((f) => [f.index, f.name, f.mime]), [
+  [1, "IMG_2041.jpg", "image/jpeg"],
+  [2, "small-plan.jpg", "image/jpeg"],
+  [3, "Kitchen Plan.DWG", "application/acad"],
+  [7, "layout.pdf", "application/pdf"],
+]);
+assert.deepEqual(picked.notSaved, ["drawings.zip"]);
+assert.deepEqual(pickMailFiles({ mimeType: "text/plain", body: { data: "aGk", size: 2 } }), { files: [], notSaved: [] });
 
 console.log("leads-email ok");

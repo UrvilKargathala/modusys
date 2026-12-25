@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { handlePresign } from "@backend/server/presign";
 import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
+import { CAD_MIMES } from "@shared/file-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ const ACCEPT = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ...CAD_MIMES,
 ];
 
 type Ctx = { params: Promise<{ id: string }> };

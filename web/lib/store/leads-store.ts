@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { LeadStatus } from "@shared/constants/leads";
+import { uploadToStorage } from "@/lib/upload-to-storage";
 
 export type LeadEvent = {
   id: string;
@@ -11,6 +12,18 @@ export type LeadEvent = {
   source: string;
   text: string;
   userId: string | null;
+  createdAt: string;
+};
+
+export type LeadFile = {
+  id: string;
+  leadId: string;
+  type: "image" | "document";
+  name: string;
+  url: string;
+  sizeBytes: number;
+  source: "upload" | "email";
+  uploadedById: string | null;
   createdAt: string;
 };
 
@@ -35,6 +48,7 @@ export type Lead = {
   lastActivity: string;
   createdAt: string;
   events?: LeadEvent[];
+  files?: LeadFile[];
 };
 
 export type LeadPatch = Partial<Pick<Lead, "status" | "ownerId" | "lostReason" | "name" | "phone" | "email" | "area" | "wants" | "message" | "receivedAt">>;
@@ -66,8 +80,8 @@ async function refetch() {
     const res = await fetch("/api/leads", { cache: "no-store" });
     if (!res.ok) return;
     const data = (await res.json()) as { leads: Lead[] };
-    const events = new Map(rows.map((r) => [r.id, r.events]));
-    rows = data.leads.map((r) => ({ ...r, events: events.get(r.id) }));
+    const prev = new Map(rows.map((r) => [r.id, r]));
+    rows = data.leads.map((r) => ({ ...r, events: prev.get(r.id)?.events, files: prev.get(r.id)?.files }));
     emit();
   } catch {
   }
@@ -75,7 +89,7 @@ async function refetch() {
 
 function replace(row: Lead) {
   const prev = rows.find((r) => r.id === row.id);
-  const merged = { ...row, events: row.events ?? prev?.events };
+  const merged = { ...row, events: row.events ?? prev?.events, files: row.files ?? prev?.files };
   rows = prev ? rows.map((r) => (r.id === row.id ? merged : r)) : [merged, ...rows];
   emit();
 }
@@ -135,6 +149,23 @@ export const leadsStore = {
       body: JSON.stringify({ text }),
     });
     if (!res.ok) throw new Error(await readError(res, "Could not add note"));
+    await this.loadOne(id);
+  },
+
+  async addFile(id: string, file: File, onProgress: (percent: number) => void) {
+    const key = await uploadToStorage(`/api/leads/${id}/files/presign`, file, onProgress);
+    const res = await fetch(`/api/leads/${id}/files`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, name: file.name }),
+    });
+    if (!res.ok) throw new Error(await readError(res, "Could not save the file"));
+    await this.loadOne(id);
+  },
+
+  async removeFile(id: string, fileId: string) {
+    const res = await fetch(`/api/leads/${id}/files/${fileId}`, { method: "DELETE" });
+    if (!res.ok) throw new Error(await readError(res, "Could not remove the file"));
     await this.loadOne(id);
   },
 

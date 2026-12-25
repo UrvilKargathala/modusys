@@ -63,6 +63,21 @@ export const putServerFile = (Key: string, Body: Buffer, ContentType: string) =>
 export const deleteKey = (Key: string) =>
   s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key }));
 
+export async function deleteUploadIfUnused(Key: string) {
+  const [media, lead] = await Promise.all([
+    prisma.mediaAttachment.count({ where: { pathname: Key } }),
+    prisma.leadFile.count({ where: { key: Key } }),
+  ]);
+  if (media + lead > 0) return false;
+  try {
+    await deleteKey(Key);
+    return true;
+  } catch (e) {
+    console.warn("[storage] deleteUploadIfUnused failed", (e as { name?: string })?.name);
+    return false;
+  }
+}
+
 export async function deleteKeyIfUnreferenced(Key: string) {
   const refs = await prisma.message.count({
     where: { OR: [{ imageKeys: { has: Key } }, { audioKey: Key }, { pdfKey: Key }] },

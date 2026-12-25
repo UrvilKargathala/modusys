@@ -33,6 +33,7 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
+import { LeadFiles } from "@/components/crm/leads/lead-files";
 import { dmyTime, fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -275,6 +276,8 @@ export function LeadPanel() {
                       className="w-full resize-none rounded-lg border border-grey-100 bg-card p-2.5 text-sm font-body text-grey-800 outline-none focus:border-primary" />
                   </Field>
                 </div>
+
+                <LeadFiles key={lead.id} lead={lead} nameOf={nameOf} />
 
                 <div className="flex flex-col gap-3 p-5">
                   <h3 className="font-heading text-sm font-semibold text-grey-800">Notes & history</h3>

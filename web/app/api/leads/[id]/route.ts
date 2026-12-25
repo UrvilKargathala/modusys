@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
+import { serializeLeadFile } from "@backend/server/serialize";
 import { LeadInputError, updateLead } from "@backend/server/leads";
 import { leadLostReasonKeys, leadStatusKeys, leadWantKeys } from "@shared/constants/leads";
 
@@ -12,9 +13,9 @@ export async function GET(_req: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
   const { id } = await params;
-  const lead = await prisma.lead.findFirst({ where: { id, deletedAt: null }, include: { events: { orderBy: { createdAt: "desc" } } } });
+  const lead = await prisma.lead.findFirst({ where: { id, deletedAt: null }, include: { events: { orderBy: { createdAt: "desc" } }, files: { orderBy: { createdAt: "asc" } } } });
   if (!lead) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ lead });
+  return NextResponse.json({ lead: { ...lead, files: lead.files.map(serializeLeadFile) } });
 }
 
 const Patch = z.object({
