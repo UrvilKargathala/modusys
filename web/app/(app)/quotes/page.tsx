@@ -3,7 +3,7 @@
 import { useQuoteNo } from "@/lib/quotes/quote-no";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Plus, FileStack, Search, Eye, Pencil, Copy, Trash2, Download, FileDown, Printer, ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, ChevronRight, Upload, FileArchive, ListOrdered, LayoutList, FileText, LayoutGrid, Layers, ClipboardList, ShoppingCart, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -15,7 +15,7 @@ import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { useQuotes, quotesStore } from "@/lib/store/quotes-store";
 import { useCustomers } from "@/lib/store/customers-store";
-import { useMaterialItems } from "@/lib/store/material-spec-store";
+import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 import { useFurniturePriceItems, useHardwarePriceItems } from "@/lib/store/pricing-list-store";
 import { useUnitTypes } from "@/lib/store/unit-type-store";
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
@@ -36,6 +36,11 @@ import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { Quote } from "@shared/models/quote";
 import { cn } from "@/lib/utils";
+import { Nums } from "@/components/shared/nums";
+import { ColumnPicker } from "@/components/shared/column-picker";
+import { useLocalStorage } from "@/lib/hooks/use-local-storage";
+import { QUOTE_SPEC_COLUMNS, quoteSpecValues } from "@/lib/quotes/quote-spec-columns";
+import { useOrgUsers } from "@/lib/store/users-store";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 
@@ -113,7 +118,7 @@ export default function QuotesPage() {
   }, [poList]);
   const role = getCurrentUser().role;
   const canCreatePo = role === "super-admin" || role === "admin";
-  type SortKey = "quoteNumber" | "customer" | "date" | "productType" | "finalAmount" | "revision" | "status";
+  type SortKey = string;
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s?.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null));
@@ -126,6 +131,30 @@ export default function QuotesPage() {
     const shutter = externalColours.find((c) => c.id === q.shutterFinishId)?.name;
     const parts = [tandem, shutter].filter(Boolean);
     return parts.length > 0 ? `${base} (${parts.join(" + ")})` : base;
+  };
+  const materials = useSyncExternalStore(materialSpecStore.subscribe, materialSpecStore.getSnapshot, materialSpecStore.getServerSnapshot);
+  const users = useOrgUsers();
+  const specLookups = useMemo(() => {
+    const names = new Map(users.map((u) => [u.id, u.name]));
+    for (const m of materials) if (!m.deleted) names.set(m.id, m.name);
+    return { nameOf: (id: string) => names.get(id) ?? "", prices: furnitureItems };
+  }, [materials, users, furnitureItems]);
+  const [specShown, setSpecShown] = useLocalStorage<string[]>("quote-extra-columns", []);
+  const specCols = QUOTE_SPEC_COLUMNS.filter((c) => specShown.includes(c.key));
+  const heads: Record<string, string> = { ...Q_HEADS, ...Object.fromEntries(specCols.map((c) => [c.key, c.head])) };
+  const specCell = (key: string, q: Quote) => {
+    const values = quoteSpecValues(key, q, specLookups);
+    return (
+      <td key={key} className="px-2 py-0.5 text-grey-700">
+        {values.length === 0
+          ? "—"
+          : values.map((v, i) => (
+              <div key={i} title={v} className="max-w-56 truncate">
+                <Nums>{v}</Nums>
+              </div>
+            ))}
+      </td>
+    );
   };
   const pdfReport = () => {
     const statusName = statusFilter === "all" ? "All statuses" : statusConfig[statusFilter as StatusKey]?.label ?? String(statusFilter);
@@ -265,6 +294,7 @@ export default function QuotesPage() {
         case "finalAmount": return finalAmount(q);
         case "revision": return q.revision;
         case "status": return (statusConfig[q.status as StatusKey]?.label ?? q.status).toLowerCase();
+        default: return quoteSpecValues(sort.key, q, specLookups).join(" ").toLowerCase();
       }
     };
     return [...base].sort((a, b) => {
@@ -274,7 +304,7 @@ export default function QuotesPage() {
       return 0;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quotes, customers, search, statusFilter, sort, productTypes, quoteNo, furnitureItems, hardwareItems, view]);
+  }, [quotes, customers, search, statusFilter, sort, productTypes, quoteNo, specLookups, furnitureItems, hardwareItems, view]);
 
   const entries = useMemo(() => {
     const out: { key: string; quotes: Quote[] }[] = [];
@@ -312,7 +342,7 @@ export default function QuotesPage() {
     if (entry.quotes.length > 1) setOpenGroups((s) => new Set(s).add(entry.key));
     scrollToEditedRow(target);
   }, [entries, editVersion, pageSize, setPage]);
-  const qCols = useColumnOrder("quote-columns", Object.keys(Q_HEADS));
+  const qCols = useColumnOrder("quote-columns", Object.keys(Q_HEADS).flatMap((k) => (k === "productType" ? [k, ...specCols.map((c) => c.key)] : [k])));
 
   const SortHeader = ({ label, k, align = "left" }: { label: string; k: SortKey; align?: "left" | "right" }) => {
     const active = sort?.key === k;
@@ -523,7 +553,7 @@ export default function QuotesPage() {
       ),
     };
     return (
-      <tr key={quote.id} data-row-id={quote.id} className={cn("hover:bg-light-600/60", sub && "bg-light-600/40", editedRowClass(quote.id))}>{qCols.order.map((k) => cells[k])}</tr>
+      <tr key={quote.id} data-row-id={quote.id} className={cn("hover:bg-light-600/60", sub && "bg-light-600/40", editedRowClass(quote.id))}>{qCols.order.map((k) => cells[k] ?? specCell(k, quote))}</tr>
     );
   };
 
@@ -592,6 +622,8 @@ export default function QuotesPage() {
                 className="w-full rounded-lg border border-grey-100 bg-card py-2 pl-9 pr-3 text-sm font-body text-grey-700 outline-none placeholder:text-grey-300 focus:border-primary"
               />
             </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+            <ColumnPicker hint="Add fields from Material Specification to this list:" columns={QUOTE_SPEC_COLUMNS} shown={specShown} onChange={setSpecShown} />
             {view === "all" && (
             <GlassTabs
               aria-label="Filter by status"
@@ -606,6 +638,7 @@ export default function QuotesPage() {
               ]}
             />
             )}
+            </div>
           </div>
           {qCols.customized && (
             <div className="flex justify-end px-2">
@@ -620,7 +653,7 @@ export default function QuotesPage() {
                     k === "actions" ? (
                       <th key={k} {...qCols.thProps(k)} className={cn("whitespace-nowrap px-2 py-0.5 text-right", qCols.thClass(k))}>Actions</th>
                     ) : (
-                      <SortHeader key={k} label={Q_HEADS[k]} k={k as SortKey} />
+                      <SortHeader key={k} label={heads[k]} k={k} />
                     )
                   )}
                 </tr>
@@ -628,7 +661,7 @@ export default function QuotesPage() {
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-grey-400">
+                    <td colSpan={qCols.order.length} className="px-4 py-8 text-center text-grey-400">
                       {view === "all" || search.trim() ? "No quotes match your filters." : `No ${view} quotes yet.`}
                     </td>
                   </tr>
@@ -660,8 +693,10 @@ export default function QuotesPage() {
                               <td key={k} className="px-2 py-0.5 text-grey-700">{productTypeLabel(latest)}</td>
                             ) : k === "finalAmount" ? (
                               <td key={k} className="whitespace-nowrap px-2 py-0.5 font-number font-medium text-grey-800">{formatInr(finalAmount(latest))}</td>
-                            ) : (
+                            ) : k in Q_HEADS ? (
                               <td key={k} />
+                            ) : (
+                              specCell(k, latest)
                             )
                           )}
                         </tr>
