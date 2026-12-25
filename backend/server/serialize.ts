@@ -1,8 +1,9 @@
 import "server-only";
 import { createHash } from "crypto";
-import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, LeadFile, MessageReaction, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
+import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, LeadFile, MessageReaction, Task, TaskFile, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
 import { asPoStatus, type VendorContact, type PoGroup, type GstMode, type PoMaterial } from "@shared/purchase-order";
 import type { ArchitectSiteEngineer } from "@shared/models/architect";
+import type { FileKind } from "@shared/file-types";
 
 export function serializeUser(u: User) {
   return {
@@ -167,6 +168,32 @@ export function serializeLeadFile(f: LeadFile) {
     source: f.source as "upload" | "email",
     uploadedById: f.uploadedById,
     createdAt: f.createdAt.toISOString(),
+  };
+}
+
+export function serializeTask(t: Task & { files: TaskFile[] }) {
+  return {
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    dueDate: t.dueDate,
+    priority: t.priority,
+    assigneeId: t.assigneeId,
+    createdById: t.createdById,
+    customerId: t.linkedCustomerId,
+    completed: t.status === "completed",
+    createdAt: t.createdAt.toISOString(),
+    updatedAt: t.updatedAt.toISOString(),
+    completedAt: t.completedAt?.toISOString() ?? null,
+    files: t.files.map((f) => ({
+      id: f.id,
+      type: f.type as FileKind,
+      name: f.name,
+      url: `/api/files/task_${f.id}`,
+      sizeBytes: f.sizeBytes,
+      uploadedById: f.uploadedById,
+      createdAt: f.createdAt.toISOString(),
+    })),
   };
 }
 

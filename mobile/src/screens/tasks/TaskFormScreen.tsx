@@ -1,5 +1,4 @@
 import React, { useLayoutEffect, useMemo, useState } from 'react';
-import { Text } from '../../components/Text';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +12,6 @@ import { DateField, FormScreen, SelectField, TextArea, type Option } from '../..
 import { Button, Card, Notice, TextField } from '../../components/ui';
 import { istToday } from '../../lib/format';
 import type { RootStackParamList } from '../../navigation/types';
-import { type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TaskForm'>;
 
@@ -29,7 +27,6 @@ type Form = z.infer<typeof schema>;
 
 export function TaskFormScreen({ route, navigation }: Props) {
   const me = useUser();
-  const canAssignOthers = me.role === 'super-admin';
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const taskId = route.params?.taskId;
@@ -39,7 +36,7 @@ export function TaskFormScreen({ route, navigation }: Props) {
   useLayoutEffect(() => navigation.setOptions({ title: editing ? 'Edit task' : 'Create task' }), [navigation, editing]);
 
   const customers = useQuery({ queryKey: ['customers'], queryFn: listCustomers, staleTime: 5 * 60_000 });
-  const users = useQuery({ queryKey: ['users'], queryFn: listUsers, staleTime: 5 * 60_000, enabled: canAssignOthers });
+  const users = useQuery({ queryKey: ['users'], queryFn: listUsers, staleTime: 5 * 60_000 });
 
   const { control, handleSubmit, formState } = useForm<Form>({
     resolver: zodResolver(schema),
@@ -72,7 +69,7 @@ export function TaskFormScreen({ route, navigation }: Props) {
         dueDate: v.dueDate,
         priority: v.priority as TaskPriority,
         linkedCustomerId: v.customerId,
-        assigneeId: canAssignOthers ? v.assigneeId : me.id,
+        assigneeId: v.assigneeId,
       };
       return editing ? updateTask(editing.id, input) : createTask(input);
     },
@@ -102,17 +99,12 @@ export function TaskFormScreen({ route, navigation }: Props) {
         )} />
       </Card>
       <Card>
-        {canAssignOthers ? (
-          <Controller control={control} name="assigneeId" render={({ field }) => (
-            <SelectField label="Assignee" value={field.value} options={userOptions} onChange={field.onChange} error={e.assigneeId?.message} />
-          )} />
-        ) : (
-          <TextField label="Assignee" value={`${me.name} (you)`} editable={false} />
-        )}
+        <Controller control={control} name="assigneeId" render={({ field }) => (
+          <SelectField label="Assignee" value={field.value} options={userOptions} onChange={field.onChange} error={e.assigneeId?.message} />
+        )} />
         <Controller control={control} name="customerId" render={({ field }) => (
           <SelectField label="Linked customer (optional)" placeholder="None" value={field.value} options={customerOptions} onChange={field.onChange} />
         )} />
-        {!canAssignOthers ? <Text style={type.small}>Only a super admin can give a task to someone else.</Text> : null}
       </Card>
     </FormScreen>
   );

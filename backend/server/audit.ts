@@ -35,6 +35,8 @@ export type AuditAction =
   | "TASK_CREATED"
   | "TASK_UPDATED"
   | "TASK_DELETED"
+  | "TASK_FILE_ADDED"
+  | "TASK_FILE_REMOVED"
   | "LEAVE_REQUESTED"
   | "LEAVE_APPROVED"
   | "LEAVE_REJECTED"

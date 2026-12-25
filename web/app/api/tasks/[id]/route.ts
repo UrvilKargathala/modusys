@@ -3,33 +3,14 @@ import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { pushToUsers } from "@backend/server/push";
+import { serializeTask } from "@backend/server/serialize";
+import { deleteTaskWithFiles, updateTaskAndGallery } from "@backend/server/task-files";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function effectiveRole(role: string) {
   return role === "no-role" ? "staff" : role;
-}
-
-function serialize(row: {
-  id: string; title: string; description: string; dueDate: string;
-  priority: string; status: string; assigneeId: string; createdById: string;
-  linkedCustomerId: string | null; createdAt: Date; updatedAt: Date; completedAt: Date | null;
-}) {
-  return {
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    dueDate: row.dueDate,
-    priority: row.priority,
-    assigneeId: row.assigneeId,
-    createdById: row.createdById,
-    customerId: row.linkedCustomerId,
-    completed: row.status === "completed",
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    completedAt: row.completedAt?.toISOString() ?? null,
-  };
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -74,7 +55,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data.completedAt = nextStatus === "completed" ? new Date() : null;
   }
 
-  const row = await prisma.task.update({ where: { id }, data });
+  if (typeof data.linkedCustomerId === "string" && data.linkedCustomerId !== existing.linkedCustomerId) {
+    const customer = await prisma.customer.findFirst({ where: { id: data.linkedCustomerId, deletedAt: null }, select: { id: true } });
+    if (!customer) return NextResponse.json({ error: "Customer not found" }, { status: 400 });
+  }
+
+  const row = await updateTaskAndGallery(id, data);
 
   if (nextStatus === "completed" && existing.createdById !== existing.assigneeId) {
     const n = await prisma.notification.create({
@@ -98,7 +84,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     req,
   });
 
-  return NextResponse.json(serialize(row));
+  return NextResponse.json(serializeTask(row));
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -114,7 +100,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     return NextResponse.json({ error: "Only super-admin can delete tasks" }, { status: 403 });
   }
 
-  await prisma.task.delete({ where: { id } });
+  await deleteTaskWithFiles(id);
   void logAudit({
     action: "TASK_DELETED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },

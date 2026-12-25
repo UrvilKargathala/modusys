@@ -3,6 +3,7 @@
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { Users, Calendar, Check, UserRound, UserRoundPlus } from "lucide-react";
 import { useOpenTaskId, taskPanelStore } from "@/lib/store/task-panel-store";
 import { useTasks, tasksStore } from "@/lib/store/tasks-store";
@@ -10,6 +11,9 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { getPriority } from "@shared/constants/priority";
+import { useCurrentUser } from "@/lib/auth/session";
+import { TaskFiles } from "@/components/crm/tasks/task-files";
+import { canToggleTask } from "@shared/task-rules";
 import { cn } from "@/lib/utils";
 
 function formatDueDate(iso: string) {
@@ -21,12 +25,17 @@ export function TaskPanel() {
   const taskId = useOpenTaskId();
   const tasks = useTasks();
   const users = useOrgUsers();
+  const user = useCurrentUser();
   const customers = useCustomers();
   const userName = (id: string) => users.find((u) => u.id === id)?.name ?? "Unknown";
   const task = taskId ? tasks.find((t) => t.id === taskId) : undefined;
   const customer = task?.customerId ? customers.find((c) => c.id === task.customerId) : null;
   const priority = task ? getPriority(task.priority) : null;
   const differentPeople = task ? task.createdById !== task.assigneeId : false;
+
+  useEffect(() => {
+    if (taskId) void tasksStore.refetch();
+  }, [taskId]);
 
   return (
     <Sheet open={taskId !== null} onOpenChange={(open) => !open && taskPanelStore.close()}>
@@ -107,14 +116,18 @@ export function TaskPanel() {
               )}
             </div>
 
-            <Button
-              variant={task.completed ? "outline" : "default"}
-              className="mt-2"
-              onClick={() => tasksStore.toggleComplete(task.id)}
-            >
-              <Check className="h-4 w-4" />
-              {task.completed ? "Mark as Pending" : "Mark Complete"}
-            </Button>
+            <TaskFiles key={task.id} task={task} nameOf={userName} />
+
+            {canToggleTask(user, task) && (
+              <Button
+                variant={task.completed ? "outline" : "default"}
+                className="mt-2"
+                onClick={() => tasksStore.toggleComplete(task.id)}
+              >
+                <Check className="h-4 w-4" />
+                {task.completed ? "Mark as Pending" : "Mark Complete"}
+              </Button>
+            )}
           </div>
         )}
       </SheetContent>

@@ -3,6 +3,18 @@
 import { useSyncExternalStore } from "react";
 import type { TaskPriority } from "@shared/constants/priority";
 import type { RoleKey } from "@shared/constants/roles";
+import type { FileKind } from "@shared/file-types";
+import { uploadToStorage } from "@/lib/upload-to-storage";
+
+export type TaskFile = {
+  id: string;
+  type: FileKind;
+  name: string;
+  url: string;
+  sizeBytes: number;
+  uploadedById: string | null;
+  createdAt: string;
+};
 
 export type Task = {
   id: string;
@@ -17,6 +29,16 @@ export type Task = {
   createdAt?: string;
   updatedAt?: string;
   completedAt?: string | null;
+  files: TaskFile[];
+};
+
+export type TaskUpload = { key: string; name: string };
+
+type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "assigneeId" | "customerId"> & { files?: TaskUpload[] };
+
+const replaceTask = (updated: Task) => {
+  tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
+  emit();
 };
 
 let tasks: Task[] = [];
@@ -59,7 +81,7 @@ export const tasksStore = {
     return tasks;
   },
   refetch,
-  async createTask(input: Omit<Task, "id" | "completed" | "createdById" | "createdAt" | "updatedAt" | "completedAt">) {
+  async createTask(input: NewTask) {
     ensureHydrated();
     const res = await fetch("/api/tasks", {
       method: "POST",
@@ -71,6 +93,7 @@ export const tasksStore = {
         priority: input.priority,
         assigneeId: input.assigneeId,
         linkedCustomerId: input.customerId ?? null,
+        files: input.files ?? [],
       }),
     });
     if (!res.ok) {
@@ -105,6 +128,28 @@ export const tasksStore = {
       await refetch();
     }
   },
+  uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
+    return uploadToStorage("/api/tasks/files/presign", file, onProgress);
+  },
+  async addFile(id: string, file: File, onProgress: (percent: number) => void) {
+    const key = await this.uploadFile(file, onProgress);
+    const res = await fetch(`/api/tasks/${id}/files`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ files: [{ key, name: file.name }] }),
+    });
+    if (!res.ok) throw new Error("Could not save the file");
+    replaceTask((await res.json()) as Task);
+  },
+  async removeFile(id: string, fileId: string) {
+    const res = await fetch(`/api/tasks/${id}/files/${fileId}`, { method: "DELETE" });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error ?? "Could not remove the file");
+    }
+    tasks = tasks.map((t) => (t.id === id ? { ...t, files: t.files.filter((f) => f.id !== fileId) } : t));
+    emit();
+  },
   async deleteTask(id: string) {
     ensureHydrated();
     const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" });
@@ -128,8 +173,8 @@ export function useTasks() {
 export type TaskScope = "mine" | "all" | "assigned-by-me";
 
 export function visibleTasks(all: Task[], userId: string, role: RoleKey, scope: TaskScope): Task[] {
-  const canSeeAll = role === "super-admin" || role === "admin";
+  const canSeeAll = role === "super-admin";
   if (scope === "all" && canSeeAll) return all;
   if (scope === "assigned-by-me") return all.filter((t) => t.createdById === userId);
-  return all.filter((t) => t.assigneeId === userId || t.createdById === userId);
+  return all.filter((t) => t.assigneeId === userId || (canSeeAll && t.createdById === userId));
 }

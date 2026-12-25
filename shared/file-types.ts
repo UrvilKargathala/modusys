@@ -17,12 +17,23 @@ const MIME_BY_EXT: Record<string, string> = {
   dxf: "application/dxf",
 };
 
+const VIDEO_MIME_BY_EXT: Record<string, string> = {
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+};
+
 const VIEWABLE_IMAGES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export const CAD_MIMES = [MIME_BY_EXT.dwg, MIME_BY_EXT.dxf];
 export const LEAD_FILE_MIMES = [...new Set(Object.values(MIME_BY_EXT))];
 export const LEAD_FILE_ACCEPT = Object.keys(MIME_BY_EXT).map((e) => `.${e}`).join(",");
 export const LEAD_FILE_MAX_BYTES = 100 * 1024 * 1024;
+
+export const TASK_FILE_MIMES = [...LEAD_FILE_MIMES, ...Object.values(VIDEO_MIME_BY_EXT)];
+export const TASK_FILE_ACCEPT = [LEAD_FILE_ACCEPT, ...Object.keys(VIDEO_MIME_BY_EXT).map((e) => `.${e}`)].join(",");
+export const TASK_FILE_MAX_BYTES = LEAD_FILE_MAX_BYTES;
+export const TASK_FILE_MAX_COUNT = 20;
 
 export function fileExt(name: string): string {
   const m = name.trim().toLowerCase().match(/\.([a-z0-9]{1,8})$/);
@@ -36,9 +47,13 @@ export function leadFileMime(name: string): string | null {
   return MIME_BY_EXT[fileExt(name)] ?? null;
 }
 
+export function taskFileMime(name: string): string | null {
+  return leadFileMime(name) ?? VIDEO_MIME_BY_EXT[fileExt(name)] ?? null;
+}
+
 export function uploadContentType(name: string, browserType: string): string {
   if (isCadFile(name)) return MIME_BY_EXT[fileExt(name)];
-  return browserType || leadFileMime(name) || "application/octet-stream";
+  return browserType || taskFileMime(name) || "application/octet-stream";
 }
 
 export function fileKind(contentType: string): FileKind {
