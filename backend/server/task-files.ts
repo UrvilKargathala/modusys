@@ -58,11 +58,25 @@ async function addToGallery(tx: Prisma.TransactionClient, customerId: string, fi
   });
 }
 
-export async function createTaskWithFiles(data: Prisma.TaskUncheckedCreateInput, files: NewTaskFile[]) {
+export async function createTaskWithFiles(
+  data: Prisma.TaskUncheckedCreateInput,
+  files: NewTaskFile[],
+  moveTo: { key: string; label: string } | null,
+) {
   return prisma.$transaction(async (tx) => {
     const task = await tx.task.create({ data: { ...data, files: { create: files } }, include: TASK_WITH_FILES });
-    if (task.linkedCustomerId) await addToGallery(tx, task.linkedCustomerId, task.files);
-    return task;
+    if (!task.linkedCustomerId) return { task, moved: false };
+    await addToGallery(tx, task.linkedCustomerId, task.files);
+    if (!moveTo) return { task, moved: false };
+    const { count } = await tx.customer.updateMany({
+      where: { id: task.linkedCustomerId, stage: { not: moveTo.key } },
+      data: { stage: moveTo.key, lastActivity: new Date() },
+    });
+    if (count === 0) return { task, moved: false };
+    await tx.message.create({
+      data: { customerId: task.linkedCustomerId, kind: "system", text: `Stage changed to ${moveTo.label}` },
+    });
+    return { task, moved: true };
   });
 }
 

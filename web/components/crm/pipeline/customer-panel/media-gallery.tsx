@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Paperclip, Play, FileText, ImageIcon, AlertCircle } from "lucide-react";
+import { Paperclip, Play, FileText, ImageIcon, AlertCircle, Check } from "lucide-react";
+import { BulkDownloadBar, useBulkDownload } from "@/components/shared/bulk-download";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MediaLightbox } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import { customerMediaStore, useCustomerMedia, type MediaAttachment, type MediaType } from "@/lib/store/customer-media-store";
@@ -24,7 +25,7 @@ function dateGroup(iso: string) {
   return date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 }
 
-export function MediaGallery({ customerId }: { customerId: string }) {
+export function MediaGallery({ customerId, customerName }: { customerId: string; customerName: string }) {
   const media = useCustomerMedia(customerId);
   const [filter, setFilter] = useState<MediaType | "all">("all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -37,6 +38,7 @@ export function MediaGallery({ customerId }: { customerId: string }) {
   );
 
   const viewableItems = useMemo(() => filtered.filter((m) => m.status === "done"), [filtered]);
+  const bulk = useBulkDownload(viewableItems, customerName);
 
   const groups = useMemo(() => {
     const map = new Map<string, MediaAttachment[]>();
@@ -100,6 +102,8 @@ export function MediaGallery({ customerId }: { customerId: string }) {
         />
       </div>
 
+      <BulkDownloadBar bulk={bulk} />
+
       {filtered.length === 0 ? (
         <EmptyState
           icon={ImageIcon}
@@ -117,8 +121,18 @@ export function MediaGallery({ customerId }: { customerId: string }) {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => item.status === "done" && setLightboxIndex(viewableItems.indexOf(item))}
-                  className="group relative aspect-square overflow-hidden rounded-lg border border-grey-100 bg-light-600"
+                  title={item.name}
+                  aria-label={bulk.selecting ? `Select ${item.name}` : `Open ${item.name}`}
+                  aria-pressed={bulk.selecting ? bulk.isTicked(item.id) : undefined}
+                  onClick={() => {
+                    if (item.status !== "done") return;
+                    if (bulk.selecting) bulk.toggle(item.id);
+                    else setLightboxIndex(viewableItems.indexOf(item));
+                  }}
+                  className={cn(
+                    "group relative aspect-square overflow-hidden rounded-lg border bg-light-600",
+                    bulk.selecting && bulk.isTicked(item.id) ? "border-primary ring-2 ring-primary" : "border-grey-100"
+                  )}
                 >
                   {item.type === "image" && (
                     <img src={item.url} alt={item.name} className="h-full w-full object-cover" />
@@ -142,6 +156,17 @@ export function MediaGallery({ customerId }: { customerId: string }) {
                       <span className="w-full truncate text-[10px] text-grey-500">{item.name}</span>
                       <span className="text-[9px] font-number text-grey-300">{formatFileSize(item.sizeBytes)}</span>
                     </div>
+                  )}
+
+                  {bulk.selecting && item.status === "done" && (
+                    <span
+                      className={cn(
+                        "absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded border",
+                        bulk.isTicked(item.id) ? "border-primary bg-primary text-white" : "border-grey-300 bg-card"
+                      )}
+                    >
+                      {bulk.isTicked(item.id) && <Check className="h-3.5 w-3.5" />}
+                    </span>
                   )}
 
                   {item.status === "uploading" && (

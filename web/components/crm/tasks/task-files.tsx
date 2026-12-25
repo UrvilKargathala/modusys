@@ -31,6 +31,7 @@ export function TaskFiles({ task, nameOf }: { task: Task; nameOf: (userId: strin
     <AttachedFiles
       files={task.files}
       rules={RULES}
+      owner={task.title}
       inputLabel="Add files to this task"
       emptyText="No files yet. Add photos, videos, PDF, Word, Excel or AutoCAD files, up to 100 MB each."
       sourceOf={(f) => (f.uploadedById ? nameOf(f.uploadedById) : "Unknown")}

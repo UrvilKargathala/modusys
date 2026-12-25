@@ -14,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { BulkDownloadBar, useBulkDownload } from "@/components/shared/bulk-download";
 import { MediaLightbox } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import { dmyTime } from "@/components/crm/leads/lead-format";
 import { toastStore } from "@/lib/store/toast-store";
@@ -43,6 +44,7 @@ export function fileIcon(name: string, type: FileKind) {
 export function AttachedFiles<T extends AttachedFile>({
   files,
   rules,
+  owner,
   inputLabel,
   emptyText,
   sourceOf,
@@ -54,6 +56,7 @@ export function AttachedFiles<T extends AttachedFile>({
 }: {
   files: T[];
   rules: FileRules;
+  owner: string;
   inputLabel: string;
   emptyText: string;
   sourceOf: (file: T) => string;
@@ -69,6 +72,7 @@ export function AttachedFiles<T extends AttachedFile>({
   const [viewing, setViewing] = useState<number | null>(null);
   const [removing, setRemoving] = useState<T | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const bulk = useBulkDownload(files, owner);
 
   const upload = async (file: File) => {
     const problem = fileProblem(file, rules);
@@ -121,6 +125,8 @@ export function AttachedFiles<T extends AttachedFile>({
           onChange={(e) => { const list = e.target.files; void uploadAll(list).finally(() => { if (input.current) input.current.value = ""; }); }} />
       </div>
 
+      <BulkDownloadBar bulk={bulk} />
+
       {files.length === 0 && uploads.length === 0 && (
         <p className="text-xs font-body text-grey-400">{emptyText}</p>
       )}
@@ -148,6 +154,15 @@ export function AttachedFiles<T extends AttachedFile>({
             const row = "flex min-w-0 flex-1 items-center gap-2.5 text-left";
             return (
               <li key={f.id} className="flex items-center gap-1 rounded-lg border border-grey-100 bg-card p-2">
+                {bulk.selecting && (
+                  <input
+                    type="checkbox"
+                    checked={bulk.isTicked(f.id)}
+                    onChange={() => bulk.toggle(f.id)}
+                    aria-label={`Select ${f.name}`}
+                    className="mx-1 h-4 w-4 shrink-0 accent-primary"
+                  />
+                )}
                 {canView(f)
                   ? <button type="button" className={row} aria-label={`Open ${f.name}`} onClick={() => setViewing(viewable.indexOf(f))}>{body}</button>
                   : <div className={row}>{body}</div>}

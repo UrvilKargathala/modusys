@@ -8,7 +8,7 @@ import { DetailsMediaSection } from "@/components/crm/pipeline/customer-panel/de
 import { ActivityFeed } from "@/components/crm/pipeline/customer-panel/activity-feed";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { DeleteCustomerDialog } from "@/components/customers/delete-customer-dialog";
-import { useOpenCustomerId, usePanelShowActivity, customerPanelStore } from "@/lib/store/customer-panel-store";
+import { useOpenCustomerId, usePanelShowActivity, usePanelOpenedTab, customerPanelStore } from "@/lib/store/customer-panel-store";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-profile-overrides-store";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
@@ -30,6 +30,7 @@ function PanelSkeleton() {
 export function CustomerPanel() {
   const customerId = useOpenCustomerId();
   const showActivity = usePanelShowActivity();
+  const openedTab = usePanelOpenedTab();
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -43,7 +44,7 @@ export function CustomerPanel() {
   useEffect(() => {
     if (!customerId) return;
     setLoading(true);
-    setDetailsExpanded(!showActivity);
+    setDetailsExpanded(!showActivity || openedTab !== undefined);
     const t = setTimeout(() => setLoading(false), 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,7 +98,8 @@ export function CustomerPanel() {
               <DetailsMediaSection
                 customer={customer}
                 expanded={detailsExpanded}
-                onCollapse={() => setDetailsExpanded(false)}
+                onExpandedChange={setDetailsExpanded}
+                initialTab={openedTab}
                 fill={!showActivity}
               />
               {showActivity && <ActivityFeed customerId={customer.id} />}

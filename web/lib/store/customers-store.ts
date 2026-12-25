@@ -105,6 +105,12 @@ export const customersStore = {
       if (!r.ok) throw new Error("stage update failed");
     });
   },
+  stageMovedOnServer(id: string, stage: string) {
+    markEdited(id);
+    writeVersion++;
+    all = all.map((c) => (c.id === id ? { ...c, stage: stage as Customer["stage"] } : c));
+    emit();
+  },
   updateCustomer(id: string, fields: Partial<Customer>) {
     markEdited(id);
     ensureHydrated();
