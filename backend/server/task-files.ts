@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma, TaskFile } from "@prisma/client";
 import { prisma } from "./prisma";
 import { deleteUploadIfUnused, headObject } from "./s3";
+import { taskChatMessages } from "@shared/task-chat";
 import { fileKind, TASK_FILE_MAX_COUNT, taskFileMime } from "@shared/file-types";
 
 export const TASK_WITH_FILES = { files: { orderBy: { createdAt: "asc" } } } satisfies Prisma.TaskInclude;
@@ -36,26 +37,41 @@ export async function readTaskUploads(input: unknown, userId: string): Promise<{
 }
 
 async function addToGallery(tx: Prisma.TransactionClient, customerId: string, files: (NewTaskFile & { createdAt?: Date })[]) {
-  if (files.length === 0) return;
+  if (files.length === 0) return [];
   const there = await tx.mediaAttachment.findMany({
     where: { customerId, pathname: { in: files.map((f) => f.key) } },
     select: { pathname: true },
   });
   const have = new Set(there.map((m) => m.pathname));
+  const added = files.filter((f) => !have.has(f.key));
   await tx.mediaAttachment.createMany({
-    data: files
-      .filter((f) => !have.has(f.key))
-      .map((f) => ({
-        customerId,
-        type: f.type,
-        name: f.name,
-        url: "",
-        pathname: f.key,
-        sizeBytes: f.sizeBytes,
-        uploadedById: f.uploadedById,
-        uploadedAt: f.createdAt,
-      })),
+    data: added.map((f) => ({
+      customerId,
+      type: f.type,
+      name: f.name,
+      url: "",
+      pathname: f.key,
+      sizeBytes: f.sizeBytes,
+      uploadedById: f.uploadedById,
+      uploadedAt: f.createdAt,
+    })),
   });
+  return added;
+}
+
+async function shareWithCustomer(
+  tx: Prisma.TransactionClient,
+  customerId: string,
+  files: (NewTaskFile & { createdAt?: Date })[],
+  chat: { title: string; senderId: string; assigneeId: string | null },
+) {
+  const added = await addToGallery(tx, customerId, files);
+  const start = Date.now();
+  const messages = taskChatMessages(chat.title, added, chat.assigneeId);
+  await tx.message.createMany({
+    data: messages.map((m, i) => ({ ...m, customerId, senderId: chat.senderId, createdAt: new Date(start + i) })),
+  });
+  return new Date(start + messages.length);
 }
 
 export async function createTaskWithFiles(
@@ -66,7 +82,11 @@ export async function createTaskWithFiles(
   return prisma.$transaction(async (tx) => {
     const task = await tx.task.create({ data: { ...data, files: { create: files } }, include: TASK_WITH_FILES });
     if (!task.linkedCustomerId) return { task, moved: false };
-    await addToGallery(tx, task.linkedCustomerId, task.files);
+    const next = await shareWithCustomer(tx, task.linkedCustomerId, task.files, {
+      title: task.title,
+      senderId: task.createdById,
+      assigneeId: task.assigneeId,
+    });
     if (!moveTo) return { task, moved: false };
     const { count } = await tx.customer.updateMany({
       where: { id: task.linkedCustomerId, stage: { not: moveTo.key } },
@@ -74,31 +94,37 @@ export async function createTaskWithFiles(
     });
     if (count === 0) return { task, moved: false };
     await tx.message.create({
-      data: { customerId: task.linkedCustomerId, kind: "system", text: `Stage changed to ${moveTo.label}` },
+      data: { customerId: task.linkedCustomerId, kind: "system", text: `Stage changed to ${moveTo.label}`, createdAt: next },
     });
     return { task, moved: true };
   });
 }
 
-export async function updateTaskAndGallery(id: string, data: Prisma.TaskUncheckedUpdateInput) {
+export async function updateTaskAndGallery(id: string, data: Prisma.TaskUncheckedUpdateInput, actorId: string) {
   return prisma.$transaction(async (tx) => {
     const [before] = await tx.$queryRaw<{ linkedCustomerId: string | null }[]>`
       SELECT "linkedCustomerId" FROM "Task" WHERE "id" = ${id} FOR UPDATE`;
     const task = await tx.task.update({ where: { id }, data, include: TASK_WITH_FILES });
     if (task.linkedCustomerId && task.linkedCustomerId !== before?.linkedCustomerId) {
-      await addToGallery(tx, task.linkedCustomerId, task.files);
+      await shareWithCustomer(tx, task.linkedCustomerId, task.files, {
+        title: task.title,
+        senderId: actorId,
+        assigneeId: task.assigneeId,
+      });
     }
     return task;
   });
 }
 
-export async function addTaskFiles(taskId: string, files: NewTaskFile[]) {
+export async function addTaskFiles(taskId: string, files: NewTaskFile[], actorId: string) {
   return prisma.$transaction(async (tx) => {
-    const [task] = await tx.$queryRaw<{ linkedCustomerId: string | null }[]>`
-      SELECT "linkedCustomerId" FROM "Task" WHERE "id" = ${taskId} FOR UPDATE`;
+    const [task] = await tx.$queryRaw<{ linkedCustomerId: string | null; title: string }[]>`
+      SELECT "linkedCustomerId", "title" FROM "Task" WHERE "id" = ${taskId} FOR UPDATE`;
     if (!task) return null;
     await tx.taskFile.createMany({ data: files.map((f) => ({ ...f, taskId })) });
-    if (task.linkedCustomerId) await addToGallery(tx, task.linkedCustomerId, files);
+    if (task.linkedCustomerId) {
+      await shareWithCustomer(tx, task.linkedCustomerId, files, { title: task.title, senderId: actorId, assigneeId: null });
+    }
     return tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_WITH_FILES });
   });
 }

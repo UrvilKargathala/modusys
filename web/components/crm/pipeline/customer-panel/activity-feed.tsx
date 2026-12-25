@@ -17,7 +17,9 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
   const [userScrolledUp, setUserScrolledUp] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const dragCounter = useRef(0);
-  const prevCount = useRef(messages.length);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const scrolledUp = useRef(false);
+  const lastTop = useRef(0);
   const [replyTarget, setReplyTarget] = useState<{ message: CustomerMessage; imageIndex?: number } | null>(null);
   const messagesById = new Map(messages.map((m) => [m.id, m]));
 
@@ -109,23 +111,29 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
   }, [customerId, messages.length]);
 
   useEffect(() => {
-    const grew = messages.length > prevCount.current;
-    prevCount.current = messages.length;
-    if (!grew) return;
-
-    if (!userScrolledUp) {
-      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-    }
-  }, [messages.length, userScrolledUp]);
+    const el = scrollRef.current;
+    const content = contentRef.current;
+    if (!el || !content) return;
+    const observer = new ResizeObserver(() => {
+      if (!scrolledUp.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setUserScrolledUp(distanceFromBottom > 120);
+    const movedUp = el.scrollTop < lastTop.current;
+    lastTop.current = el.scrollTop;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight <= 120) scrolledUp.current = false;
+    else if (movedUp) scrolledUp.current = true;
+    setUserScrolledUp(scrolledUp.current);
   };
 
   const jumpToBottom = () => {
+    scrolledUp.current = false;
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
     setUserScrolledUp(false);
   };
@@ -198,44 +206,46 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
         </div>
       )}
 
-      <div ref={scrollRef} onScroll={handleScroll} className="relative min-h-0 flex-1 overflow-y-auto p-4" style={{ backgroundImage: "url(/v748-toon-106.jpg)", backgroundSize: "cover", backgroundPosition: "center" }}>
-        {visibleMessages.length === 0 ? (
-          <EmptyState icon={MessageCircle} message={starredOnly ? "No starred messages yet." : "No messages yet — start the conversation."} />
-        ) : (
-          <div className="flex flex-col gap-3">
-            {visibleMessages.map((message, idx) => {
-              const msgDate = new Date(message.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-              const prevDate = idx > 0 ? new Date(visibleMessages[idx - 1].createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : null;
-              const showDate = idx === 0 || msgDate !== prevDate;
-              const isCurrentMatch = matches[currentMatchIdx]?.id === message.id;
-              return (
-                <div
-                  key={message.id}
-                  ref={(el) => {
-                    if (el) messageRefs.current.set(message.id, el);
-                    else messageRefs.current.delete(message.id);
-                  }}
-                  className={isCurrentMatch ? "-m-1 rounded-lg bg-warning-100/60 p-1 transition-colors" : undefined}
-                >
-                  {showDate && (
-                    <div className="flex justify-center py-2">
-                      <span className="rounded-full bg-grey-100 px-3 py-0.5 text-[11px] font-body font-medium text-grey-500">
-                        {msgDate}
-                      </span>
-                    </div>
-                  )}
-                  <MessageBubble
-                    message={message}
-                    replyTo={message.replyToMessageId ? messagesById.get(message.replyToMessageId) ?? null : null}
-                    replyToImageIndex={message.replyToImageIndex}
-                    onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
-                    onOpenImage={setLightboxKey}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
+      <div ref={scrollRef} onScroll={handleScroll} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ backgroundImage: "url(/v748-toon-106.jpg)", backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div ref={contentRef} className="p-4">
+          {visibleMessages.length === 0 ? (
+            <EmptyState icon={MessageCircle} message={starredOnly ? "No starred messages yet." : "No messages yet — start the conversation."} />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {visibleMessages.map((message, idx) => {
+                const msgDate = new Date(message.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+                const prevDate = idx > 0 ? new Date(visibleMessages[idx - 1].createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : null;
+                const showDate = idx === 0 || msgDate !== prevDate;
+                const isCurrentMatch = matches[currentMatchIdx]?.id === message.id;
+                return (
+                  <div
+                    key={message.id}
+                    ref={(el) => {
+                      if (el) messageRefs.current.set(message.id, el);
+                      else messageRefs.current.delete(message.id);
+                    }}
+                    className={isCurrentMatch ? "-m-1 rounded-lg bg-warning-100/60 p-1 transition-colors" : undefined}
+                  >
+                    {showDate && (
+                      <div className="flex justify-center py-2">
+                        <span className="rounded-full bg-grey-100 px-3 py-0.5 text-[11px] font-body font-medium text-grey-500">
+                          {msgDate}
+                        </span>
+                      </div>
+                    )}
+                    <MessageBubble
+                      message={message}
+                      replyTo={message.replyToMessageId ? messagesById.get(message.replyToMessageId) ?? null : null}
+                      replyToImageIndex={message.replyToImageIndex}
+                      onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
+                      onOpenImage={setLightboxKey}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {typingNames.length > 0 && (

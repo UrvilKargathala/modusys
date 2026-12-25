@@ -16,7 +16,7 @@ import { Snowfall } from "@/components/festive/snowfall";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
-      <div className="glass-app relative isolate flex h-screen w-full overflow-hidden bg-[linear-gradient(135deg,var(--page-1)_0%,var(--page-2)_55%,var(--page-3)_100%)]">
+      <div className="glass-app relative isolate flex h-dvh w-full overflow-hidden bg-[linear-gradient(135deg,var(--page-1)_0%,var(--page-2)_55%,var(--page-3)_100%)]">
         <div aria-hidden className="pointer-events-none absolute -top-24 right-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-[#84CEF0]/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#FFD599]/22 blur-3xl" />
         <ResizableTables />

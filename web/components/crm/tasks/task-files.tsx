@@ -35,9 +35,9 @@ export function TaskFiles({ task, nameOf }: { task: Task; nameOf: (userId: strin
       inputLabel="Add files to this task"
       emptyText="No files yet. Add photos, videos, PDF, Word, Excel or AutoCAD files, up to 100 MB each."
       sourceOf={(f) => (f.uploadedById ? nameOf(f.uploadedById) : "Unknown")}
-      removeNote={`will be removed from this task.${task.customerId ? " The copy in the customer's gallery stays." : " This cannot be undone."}`}
+      removeNote={`will be removed from this task.${task.customerId ? " It stays in the customer's Media and chat." : " This cannot be undone."}`}
       canRemove={(f) => canRemoveTaskFile(user, task, f)}
-      onUpload={(file, onProgress) => tasksStore.addFile(task.id, file, onProgress)}
+      onUpload={(files, onProgress) => tasksStore.addFiles(task.id, files, onProgress)}
       onRemove={(fileId) => tasksStore.removeFile(task.id, fileId)}
     />
   );

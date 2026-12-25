@@ -808,7 +808,7 @@ function ImageGallery({
           </button>
         </div>
       ) : message.text ? (
-        <p className="px-1 pt-1 text-sm font-body text-grey-800">{message.text}</p>
+        <p className="whitespace-pre-wrap break-words px-1 pt-1 text-sm font-body text-grey-800">{message.text}</p>
       ) : null}
       {!onOpenImage && openIdx !== null && (
         <ImageLightbox urls={urls} index={openIdx} onClose={() => setOpenIdx(null)} onNavigate={setOpenIdx} />

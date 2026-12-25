@@ -32,7 +32,7 @@ export function KanbanColumn({
     <div
       className={cn(
         "flex w-72 shrink-0 flex-col gap-3 rounded-lg border border-grey-100 bg-light-600 p-3",
-        "max-h-[calc(100vh-260px)]",
+        "max-h-[calc(100dvh-260px)]",
         muted && "bg-grey-transparent/60",
         className
       )}

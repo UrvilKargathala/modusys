@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { useBoardSensors } from "@/components/shared/use-board-sensors";
 import { AlertCircle } from "lucide-react";
 import { KanbanColumn } from "@/components/crm/pipeline/kanban-column";
 import { CustomerCard } from "@/components/crm/pipeline/customer-card";
@@ -29,7 +30,7 @@ export function KanbanBoard({
   onMove: (customerId: string, nextStage: PipelineStageKey) => Promise<void>;
   stageFilter: PipelineStageKey | "all";
 }) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = useBoardSensors();
   const [error, setError] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<{
     customerId: string;
@@ -116,7 +117,7 @@ export function KanbanBoard({
       )}
 
       <DndContext id="pipeline-kanban" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="flex gap-3 overflow-x-auto scrollbar-thin pb-2">
+        <div className="flex gap-3 overflow-x-auto overscroll-x-contain scrollbar-thin pb-2">
           {filteredStage && (
             <KanbanColumn
               stage={filteredStage}

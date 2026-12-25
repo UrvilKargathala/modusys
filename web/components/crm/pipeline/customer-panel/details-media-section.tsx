@@ -29,7 +29,7 @@ export function DetailsMediaSection({
     <div
       className={cn(
         "shrink-0 border-b border-grey-100",
-        expanded && "overflow-y-auto",
+        expanded && "overflow-y-auto overscroll-contain",
         fill ? "flex-1" : "max-h-[45vh]"
       )}
     >

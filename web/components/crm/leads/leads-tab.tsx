@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DndContext, DragOverlay, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, useDroppable, type DragEndEvent } from "@dnd-kit/core";
+import { useBoardSensors } from "@/components/shared/use-board-sensors";
 import Link from "next/link";
 import { Inbox, Plus, RefreshCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ function Column({
   const { setNodeRef, isOver } = useDroppable({ id: status.key });
   const colors = stageColorTokens[status.color];
   return (
-    <div className="flex w-72 shrink-0 flex-col gap-3 rounded-lg border border-grey-100 bg-light-600 p-3 max-h-[calc(100vh-260px)]">
+    <div className="flex w-72 shrink-0 flex-col gap-3 rounded-lg border border-grey-100 bg-light-600 p-3 max-h-[calc(100dvh-260px)]">
       <div className="-mx-3 -mt-3 flex shrink-0 items-center justify-between gap-2 bg-light-600 px-3 pt-3 pb-2">
         <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-body font-semibold text-grey-800">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colors.solid }} />
@@ -71,7 +72,7 @@ export function LeadsTab() {
   const [refreshing, setRefreshing] = useState(false);
   const [active, setActive] = useState<Lead | null>(null);
   const [view, setView] = useState<"board" | "reports" | "keys">("board");
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = useBoardSensors();
 
   useEffect(() => {
     const t = setInterval(() => void leadsStore.refetch(), POLL_MS);
@@ -194,7 +195,7 @@ export function LeadsTab() {
         onDragEnd={onDragEnd}
         onDragCancel={() => setActive(null)}
       >
-        <div className="flex gap-3 overflow-x-auto scrollbar-thin pb-2">
+        <div className="flex gap-3 overflow-x-auto overscroll-x-contain scrollbar-thin pb-2">
           {leadStatuses.map((s) => (
             <Column key={s.key} status={s} items={byStatus[s.key] ?? []} ownerName={ownerName} />
           ))}

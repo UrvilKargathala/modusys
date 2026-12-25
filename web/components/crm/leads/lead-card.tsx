@@ -2,6 +2,7 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { Clock, MapPin, PhoneOff, Repeat, Ticket } from "lucide-react";
+import { BOARD_CARD_TOUCH } from "@/components/shared/use-board-sensors";
 import { cn } from "@/lib/utils";
 import { stageColorTokens, type PipelineStageColor } from "@shared/constants/pipelineStages";
 import { leadSourceLabel, leadWantLabel } from "@shared/constants/leads";
@@ -37,7 +38,8 @@ export function LeadCard({
         transform: !overlay && transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
       className={cn(
-        "group relative flex cursor-grab touch-pan-y flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow active:cursor-grabbing [&_.font-number]:font-normal",
+        "group relative flex cursor-grab flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow active:cursor-grabbing [&_.font-number]:font-normal",
+        BOARD_CARD_TOUCH,
         isDragging && !overlay && "z-10 opacity-60 shadow-lg",
         overlay && "w-72 rotate-2 cursor-grabbing shadow-xl",
         stale && "ring-1 ring-error/40",
@@ -56,7 +58,8 @@ export function LeadCard({
             rel="noopener noreferrer"
             aria-label={`WhatsApp ${lead.name || lead.phone}`}
             title="WhatsApp"
-            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-success hover:bg-success-transparent"
           >

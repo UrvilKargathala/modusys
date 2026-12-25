@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
 import { serializeMessage } from "@backend/server/serialize";
 import { requireUser } from "@backend/server/require-user";
-import { deleteKeyIfUnreferenced } from "@backend/server/s3";
+import { deleteUploadIfUnused } from "@backend/server/s3";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
       });
       response = NextResponse.json(serializeMessage(message, auth.user.id));
     }
-    if (removedKey) await deleteKeyIfUnreferenced(removedKey);
+    if (removedKey) await deleteUploadIfUnused(removedKey);
     return response;
   }
 
@@ -84,7 +84,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
       new Set([...existing.imageKeys, existing.audioKey, existing.pdfKey].filter((k): k is string => !!k))
     );
     await prisma.message.delete({ where: { id: messageId } });
-    await Promise.all(keys.map((k) => deleteKeyIfUnreferenced(k)));
+    await Promise.all(keys.map((k) => deleteUploadIfUnused(k)));
   } else {
     if (!existing.deletedForUserIds.includes(auth.user.id)) {
       await prisma.message.update({
