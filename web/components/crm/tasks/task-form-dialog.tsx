@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { SelectField } from "@/components/shared/select-field";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { UserPicker } from "@/components/crm/tasks/user-picker";
-import { tasksStore } from "@/lib/store/tasks-store";
+import { TaskFilePicker, type PickedFile } from "@/components/crm/tasks/task-files";
+import { tasksStore, type TaskUpload } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useCurrentUser } from "@/lib/auth/session";
@@ -44,7 +46,8 @@ export function TaskFormDialog({
 }) {
   const customers = useCustomers();
   const currentUser = useCurrentUser();
-  const canAssignOthers = currentUser.role === "super-admin";
+  const [picked, setPicked] = useState<PickedFile[]>([]);
+  const attempt = useRef(0);
   const {
     register,
     control,
@@ -63,17 +66,48 @@ export function TaskFormDialog({
     },
   });
 
+  const clear = () => {
+    attempt.current += 1;
+    setPicked([]);
+    reset();
+  };
+
+  const uploadPicked = async (stillOpen: () => boolean): Promise<TaskUpload[] | null> => {
+    const files: TaskUpload[] = [];
+    for (const p of picked) {
+      const patch = (next: Partial<PickedFile>) => setPicked((all) => all.map((x) => (x.id === p.id ? { ...x, ...next } : x)));
+      let key = p.key;
+      if (!key) {
+        try {
+          key = await tasksStore.uploadFile(p.file, (percent) => patch({ percent }));
+        } catch {
+          patch({ percent: null });
+          if (stillOpen()) toastStore.show(`Could not upload ${p.file.name}. Try again.`, "error");
+          return null;
+        }
+        patch({ key, percent: 100 });
+      }
+      if (!stillOpen()) return null;
+      files.push({ key, name: p.file.name });
+    }
+    return files;
+  };
+
   const onSubmit = async (values: TaskFormValues) => {
+    const mine = attempt.current;
+    const files = await uploadPicked(() => attempt.current === mine);
+    if (!files) return;
     try {
       await tasksStore.createTask({
         title: values.title,
         description: values.description,
         dueDate: values.dueDate,
-        assigneeId: canAssignOthers ? values.assigneeId : currentUser.id,
+        assigneeId: values.assigneeId,
         priority: values.priority,
         customerId: values.customerId || null,
+        files,
       });
-      reset();
+      clear();
       onOpenChange(false);
       toastStore.show("Task created", "success");
     } catch (err) {
@@ -85,17 +119,17 @@ export function TaskFormDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) reset();
+        if (!next) clear();
         onOpenChange(next);
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create Task</DialogTitle>
           <DialogDescription>Add a task and assign it to a team member.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="task-title">Title</Label>
             <Input id="task-title" placeholder="e.g. Follow up on quote" {...register("title")} />
@@ -124,6 +158,7 @@ export function TaskFormDialog({
               <SelectField
                 id="task-priority"
                 {...register("priority")}
+                defaultValue="normal"
                 className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
               >
                 {priorities.map((p) => (
@@ -136,18 +171,12 @@ export function TaskFormDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>Assignee {!canAssignOthers && <span className="text-xs text-grey-400">(you)</span>}</Label>
-            {canAssignOthers ? (
-              <Controller
-                control={control}
-                name="assigneeId"
-                render={({ field }) => <UserPicker value={field.value} onChange={field.onChange} />}
-              />
-            ) : (
-              <div className="flex h-9 items-center rounded-lg border border-grey-100 bg-light-600 px-3 text-sm font-body text-grey-700">
-                {currentUser.name}
-              </div>
-            )}
+            <Label>Assignee</Label>
+            <Controller
+              control={control}
+              name="assigneeId"
+              render={({ field }) => <UserPicker value={field.value} onChange={field.onChange} />}
+            />
             {errors.assigneeId && (
               <span className="text-xs font-body text-error">{errors.assigneeId.message}</span>
             )}
@@ -170,9 +199,14 @@ export function TaskFormDialog({
             </SelectField>
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <Label>Files (optional)</Label>
+            <TaskFilePicker picked={picked} onChange={setPicked} disabled={isSubmitting} />
+          </div>
+
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting} className={cn("w-full")}>
-              Create Task
+              {isSubmitting && picked.length > 0 ? "Uploading files…" : "Create Task"}
             </Button>
           </DialogFooter>
         </form>

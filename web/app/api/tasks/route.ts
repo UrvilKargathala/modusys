@@ -3,33 +3,14 @@ import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { pushToUsers } from "@backend/server/push";
+import { serializeTask } from "@backend/server/serialize";
+import { createTaskWithFiles, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function effectiveRole(role: string) {
   return role === "no-role" ? "staff" : role;
-}
-
-function serialize(row: {
-  id: string; title: string; description: string; dueDate: string;
-  priority: string; status: string; assigneeId: string; createdById: string;
-  linkedCustomerId: string | null; createdAt: Date; updatedAt: Date; completedAt: Date | null;
-}) {
-  return {
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    dueDate: row.dueDate,
-    priority: row.priority,
-    assigneeId: row.assigneeId,
-    createdById: row.createdById,
-    customerId: row.linkedCustomerId,
-    completed: row.status === "completed",
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    completedAt: row.completedAt?.toISOString() ?? null,
-  };
 }
 
 export async function GET(req: Request) {
@@ -57,34 +38,39 @@ export async function GET(req: Request) {
   } else if (assigneeParam !== "all") {
     where.assigneeId = assigneeParam;
   } else if (!canSeeAll) {
-    where.assigneeId = auth.user.id;
+    where.OR = [{ assigneeId: auth.user.id }, { createdById: auth.user.id }];
   }
 
   const rows = await prisma.task.findMany({
     where,
+    include: TASK_WITH_FILES,
     orderBy: [{ status: "asc" }, { dueDate: "asc" }, { createdAt: "desc" }],
   });
-  return NextResponse.json(rows.map(serialize));
+  return NextResponse.json(rows.map(serializeTask));
 }
 
 export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
-  const role = effectiveRole(auth.user.role);
-  const canAssignOthers = role === "super-admin";
-
   const b = await req.json().catch(() => null);
   if (!b || typeof b.title !== "string" || !b.title.trim()) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
   }
   const assigneeId = typeof b.assigneeId === "string" && b.assigneeId ? b.assigneeId : auth.user.id;
+  const linkedCustomerId = typeof b.linkedCustomerId === "string" && b.linkedCustomerId ? b.linkedCustomerId : null;
 
-  if (!canAssignOthers && assigneeId !== auth.user.id) {
-    return NextResponse.json({ error: "You can only assign tasks to yourself" }, { status: 403 });
-  }
+  const [assignee, customer] = await Promise.all([
+    prisma.user.findUnique({ where: { id: assigneeId }, select: { id: true } }),
+    linkedCustomerId ? prisma.customer.findFirst({ where: { id: linkedCustomerId, deletedAt: null }, select: { id: true } }) : null,
+  ]);
+  if (!assignee) return NextResponse.json({ error: "Assignee not found" }, { status: 400 });
+  if (linkedCustomerId && !customer) return NextResponse.json({ error: "Customer not found" }, { status: 400 });
 
-  const row = await prisma.task.create({
-    data: {
+  const uploads = await readTaskUploads(b.files, auth.user.id);
+  if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
+
+  const row = await createTaskWithFiles(
+    {
       title: b.title.trim(),
       description: typeof b.description === "string" ? b.description : "",
       dueDate: typeof b.dueDate === "string" ? b.dueDate : "",
@@ -92,9 +78,10 @@ export async function POST(req: Request) {
       status: "pending",
       assigneeId,
       createdById: auth.user.id,
-      linkedCustomerId: typeof b.linkedCustomerId === "string" && b.linkedCustomerId ? b.linkedCustomerId : null,
+      linkedCustomerId,
     },
-  });
+    uploads.files,
+  );
 
   if (assigneeId !== auth.user.id) {
     const n = await prisma.notification.create({
@@ -112,9 +99,9 @@ export async function POST(req: Request) {
     action: "TASK_CREATED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
     target: { type: "TASK", id: row.id, label: row.title },
-    details: { assigneeId, priority: row.priority },
+    details: { assigneeId, priority: row.priority, files: row.files.length },
     req,
   });
 
-  return NextResponse.json(serialize(row), { status: 201 });
+  return NextResponse.json(serializeTask(row), { status: 201 });
 }

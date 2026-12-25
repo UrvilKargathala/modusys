@@ -5,6 +5,7 @@ import { getSessionUser } from "@backend/server/require-user";
 import { getCurrentEmployee } from "@backend/server/current-employee";
 import { getObject, headObject } from "@backend/server/s3";
 import { reportRouteError } from "@backend/server/report-error";
+import { canSeeTask } from "@shared/task-rules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +49,12 @@ async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denie
   if (kind === "lead") {
     const f = await prisma.leadFile.findFirst({ where: { id, lead: { deletedAt: null } }, select: { key: true, name: true } });
     if (!f) return notFound();
+    return { key: f.key, name: f.name };
+  }
+
+  if (kind === "task") {
+    const f = await prisma.taskFile.findUnique({ where: { id }, include: { task: true } });
+    if (!f || !canSeeTask(user, f.task)) return notFound();
     return { key: f.key, name: f.name };
   }
 

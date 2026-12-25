@@ -1,12 +1,14 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
-import { Users } from "lucide-react";
+import { Paperclip, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { tasksStore, type Task } from "@/lib/store/tasks-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { getPriority } from "@shared/constants/priority";
+import { useCurrentUser } from "@/lib/auth/session";
+import { canToggleTask } from "@shared/task-rules";
 import { taskPanelStore } from "@/lib/store/task-panel-store";
 
 function formatDueDate(iso: string) {
@@ -15,9 +17,10 @@ function formatDueDate(iso: string) {
 }
 
 export function TaskCard({ task, overlay }: { task: Task; overlay?: boolean }) {
+  const canToggle = canToggleTask(useCurrentUser(), task);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
-    disabled: overlay,
+    disabled: overlay || !canToggle,
   });
   const users = useOrgUsers();
   const customers = useCustomers();
@@ -36,7 +39,8 @@ export function TaskCard({ task, overlay }: { task: Task; overlay?: boolean }) {
         transform: !overlay && transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
       className={cn(
-        "group flex cursor-grab touch-pan-y flex-col gap-1.5 rounded-lg border border-grey-100 bg-card px-3 py-2.5 text-left shadow-sm transition-shadow active:cursor-grabbing",
+        "group flex touch-pan-y flex-col gap-1.5 rounded-lg border border-grey-100 bg-card px-3 py-2.5 text-left shadow-sm transition-shadow",
+        canToggle ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         isDragging && !overlay && "z-10 opacity-60 shadow-lg",
         overlay && "w-72 rotate-2 cursor-grabbing shadow-xl"
       )}
@@ -45,6 +49,7 @@ export function TaskCard({ task, overlay }: { task: Task; overlay?: boolean }) {
         <input
           type="checkbox"
           checked={task.completed}
+          disabled={!canToggle}
           onClick={(e) => e.stopPropagation()}
           onChange={() => tasksStore.toggleComplete(task.id)}
           aria-label={`Mark "${task.title}" as ${task.completed ? "incomplete" : "complete"}`}
@@ -66,6 +71,15 @@ export function TaskCard({ task, overlay }: { task: Task; overlay?: boolean }) {
             <span className="inline-flex items-center gap-1 text-grey-500">
               <Users className="h-3 w-3" />
               {customer.name}
+            </span>
+          </>
+        )}
+        {task.files.length > 0 && (
+          <>
+            {" · "}
+            <span className="inline-flex items-center gap-1 text-grey-500" title={`${task.files.length} file${task.files.length > 1 ? "s" : ""}`}>
+              <Paperclip className="h-3 w-3" />
+              <span className="font-number">{task.files.length}</span>
             </span>
           </>
         )}

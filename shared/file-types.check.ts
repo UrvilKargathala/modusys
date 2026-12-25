@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { fileExt, fileKind, formatFileSize, isCadFile, leadFileMime, uploadContentType } from "./file-types";
+import { fileExt, fileKind, formatFileSize, isCadFile, leadFileMime, TASK_FILE_ACCEPT, taskFileMime, uploadContentType } from "./file-types";
 
 assert.equal(fileExt("Kitchen Plan.DWG"), "dwg");
 assert.equal(fileExt("no-extension"), "");
@@ -16,6 +16,15 @@ assert.equal(uploadContentType("plan.dwg", "image/vnd.dwg"), "application/acad")
 assert.equal(uploadContentType("photo.jpg", "image/jpeg"), "image/jpeg");
 assert.equal(uploadContentType("rates.xlsx", ""), leadFileMime("rates.xlsx"));
 assert.equal(uploadContentType("thing.bin", ""), "application/octet-stream");
+
+assert.equal(taskFileMime("site.MP4"), "video/mp4");
+assert.equal(taskFileMime("site.mov"), "video/quicktime");
+assert.equal(taskFileMime("plan.dwg"), "application/acad");
+assert.equal(taskFileMime("page.html"), null);
+assert.equal(taskFileMime("logo.svg"), null);
+assert.equal(leadFileMime("site.mp4"), null);
+assert.ok(TASK_FILE_ACCEPT.includes(".pdf,") && TASK_FILE_ACCEPT.endsWith(".mp4,.mov,.webm"));
+assert.equal(uploadContentType("site.mov", ""), "video/quicktime");
 
 assert.equal(isCadFile("a.dxf"), true);
 assert.equal(isCadFile("a.pdf"), false);
