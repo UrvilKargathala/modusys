@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { pushToUsers } from "@backend/server/push";
 import { findActiveStage } from "@backend/server/pipeline-stages";
 import { serializeTask } from "@backend/server/serialize";
-import { createTaskWithFiles, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
+import { createTasksWithFiles, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
+import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const AssigneeIds = z.array(z.string().min(1)).min(1).max(TASK_MAX_ASSIGNEES);
 
 function effectiveRole(role: string) {
   return role === "no-role" ? "staff" : role;
@@ -57,14 +61,17 @@ export async function POST(req: Request) {
   if (!b || typeof b.title !== "string" || !b.title.trim()) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
   }
-  const assigneeId = typeof b.assigneeId === "string" && b.assigneeId ? b.assigneeId : auth.user.id;
+  const forMany = b.assigneeIds !== undefined;
+  const picked = AssigneeIds.safeParse(forMany ? b.assigneeIds : [typeof b.assigneeId === "string" && b.assigneeId ? b.assigneeId : auth.user.id]);
+  if (!picked.success) return NextResponse.json({ error: `Pick 1 to ${TASK_MAX_ASSIGNEES} assignees` }, { status: 400 });
+  const assigneeIds = [...new Set(picked.data)];
   const linkedCustomerId = typeof b.linkedCustomerId === "string" && b.linkedCustomerId ? b.linkedCustomerId : null;
 
-  const [assignee, customer] = await Promise.all([
-    prisma.user.findUnique({ where: { id: assigneeId }, select: { id: true } }),
+  const [found, customer] = await Promise.all([
+    prisma.user.count({ where: { id: { in: assigneeIds } } }),
     linkedCustomerId ? prisma.customer.findFirst({ where: { id: linkedCustomerId, deletedAt: null }, select: { id: true, name: true, city: true } }) : null,
   ]);
-  if (!assignee) return NextResponse.json({ error: "Assignee not found" }, { status: 400 });
+  if (found !== assigneeIds.length) return NextResponse.json({ error: "Assignee not found" }, { status: 400 });
   if (linkedCustomerId && !customer) return NextResponse.json({ error: "Customer not found" }, { status: 400 });
 
   const stageKey = typeof b.moveToStage === "string" ? b.moveToStage : "";
@@ -75,50 +82,56 @@ export async function POST(req: Request) {
   const uploads = await readTaskUploads(b.files, auth.user.id);
   if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
 
-  const { task: row, moved } = await createTaskWithFiles(
+  const { tasks, moved } = await createTasksWithFiles(
     {
       title: b.title.trim(),
       description: typeof b.description === "string" ? b.description : "",
       dueDate: typeof b.dueDate === "string" ? b.dueDate : "",
       priority: typeof b.priority === "string" ? b.priority : "normal",
       status: "pending",
-      assigneeId,
       createdById: auth.user.id,
       linkedCustomerId,
     },
+    assigneeIds,
     uploads.files,
     moveTo,
   );
 
-  if (assigneeId !== auth.user.id) {
-    const n = await prisma.notification.create({
-      data: {
-        userId: assigneeId,
-        type: "assigned",
-        relatedTaskId: row.id,
-        message: `${auth.user.name} assigned you a task: "${row.title}"`,
-      },
-    });
-    pushToUsers([n]);
-  }
+  const alerts = await Promise.all(
+    tasks
+      .filter((t) => t.assigneeId !== auth.user.id)
+      .map((t) =>
+        prisma.notification.create({
+          data: {
+            userId: t.assigneeId,
+            type: "assigned",
+            relatedTaskId: t.id,
+            message: `${auth.user.name} assigned you a task: "${t.title}"`,
+          },
+        }),
+      ),
+  );
+  if (alerts.length > 0) pushToUsers(alerts);
 
-  void logAudit({
-    action: "TASK_CREATED",
-    actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
-    target: { type: "TASK", id: row.id, label: row.title },
-    details: { assigneeId, priority: row.priority, files: row.files.length },
-    req,
-  });
+  for (const t of tasks) {
+    void logAudit({
+      action: "TASK_CREATED",
+      actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
+      target: { type: "TASK", id: t.id, label: t.title },
+      details: { assigneeId: t.assigneeId, priority: t.priority, files: t.files.length },
+      req,
+    });
+  }
 
   if (moved && customer) {
     void logAudit({
       action: "CUSTOMER_UPDATED",
       actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
       target: { type: "CUSTOMER", id: customer.id, label: `${customer.name}${customer.city ? ` — ${customer.city}` : ""}` },
-      details: { fields: ["stage"], stage: moveTo?.key, taskId: row.id },
+      details: { fields: ["stage"], stage: moveTo?.key, taskId: tasks[0].id },
       req,
     });
   }
 
-  return NextResponse.json(serializeTask(row), { status: 201 });
+  return NextResponse.json(forMany ? tasks.map(serializeTask) : serializeTask(tasks[0]), { status: 201 });
 }

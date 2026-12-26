@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  CopyObjectCommand,
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
@@ -59,6 +60,11 @@ export const headObject = (Key: string) =>
 
 export const putServerFile = (Key: string, Body: Buffer, ContentType: string) =>
   s3().send(new PutObjectCommand({ Bucket: bucket(), Key, Body, ContentType }));
+
+export const copyKey = (from: string, Key: string) =>
+  s3().send(
+    new CopyObjectCommand({ Bucket: bucket(), Key, CopySource: `${bucket()}/${from.split("/").map(encodeURIComponent).join("/")}` }),
+  );
 
 export const deleteKey = (Key: string) =>
   s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key }));

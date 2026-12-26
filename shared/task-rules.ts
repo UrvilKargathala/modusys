@@ -11,3 +11,5 @@ export const canToggleTask = (user: Person, task: TaskPeople) =>
 
 export const canRemoveTaskFile = (user: Person, task: TaskPeople, file: { uploadedById: string | null }) =>
   canManageTasks(user) || task.createdById === user.id || (canSeeTask(user, task) && file.uploadedById === user.id);
+
+export const TASK_MAX_ASSIGNEES = 30;

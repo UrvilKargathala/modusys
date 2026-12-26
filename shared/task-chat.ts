@@ -14,9 +14,9 @@ export type TaskChatMessage = {
 
 const isPdf = (f: ChatFile) => /\.pdf$/i.test(f.name.trim());
 
-export function taskChatMessages(title: string, files: ChatFile[], assigneeId: string | null): TaskChatMessage[] {
+export function taskChatMessages(title: string, files: ChatFile[], assigneeIds: string[]): TaskChatMessage[] {
   if (files.length === 0) return [];
-  const mentionedUserIds = assigneeId ? [assigneeId] : [];
+  const mentionedUserIds = [...assigneeIds];
   const images = files.filter((f) => f.type === "image");
   const pdfs = files.filter((f) => f.type !== "image" && isPdf(f));
   const others = files.filter((f) => f.type !== "image" && !isPdf(f));
