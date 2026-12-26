@@ -16,6 +16,7 @@ import {
   renameFile,
   uploadFromStorage,
 } from "./google-drive";
+import { newestProject } from "./customer-projects";
 import { DRIVE_SETTINGS_ID, getDriveSettings } from "./drive-settings";
 import { driveOnFor, type DriveSettings } from "@shared/drive-settings";
 import { driveRetryMinutes } from "@shared/drive-copy";
@@ -61,9 +62,6 @@ async function queueFolderJobs(tx: Prisma.TransactionClient, kind: "move" | "ren
     if (count === 0) await tx.driveJob.create({ data: { projectId, kind } });
   }
 }
-
-const newestProject = (db: Prisma.TransactionClient, customerId: string) =>
-  db.customerProject.findFirst({ where: { customerId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true } });
 
 export async function queueDriveMove(tx: Prisma.TransactionClient, customerId: string) {
   if (!driveReady() || !driveOnFor(await getDriveSettings(tx), customerId)) return;

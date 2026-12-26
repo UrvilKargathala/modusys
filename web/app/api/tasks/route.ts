@@ -7,7 +7,6 @@ import { pushToUsers } from "@backend/server/push";
 import { findActiveStage } from "@backend/server/pipeline-stages";
 import { serializeTask } from "@backend/server/serialize";
 import { startDriveJobs } from "@backend/server/drive-jobs";
-import { InputError, readProjectPick } from "@backend/server/customer-projects";
 import { createTasksWithFiles, isForDrive, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
 import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 
@@ -84,11 +83,9 @@ export async function POST(req: Request) {
   const uploads = await readTaskUploads(b.files, auth.user.id);
   if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
   const forDrive = uploads.files.some(isForDrive);
-  const project = forDrive ? readProjectPick(b.project) : null;
   if (forDrive && !customer) return NextResponse.json({ error: "Pick a customer for files that go to Google Drive" }, { status: 400 });
-  if (forDrive && !project) return NextResponse.json({ error: "Pick a project for the files" }, { status: 400 });
 
-  const saved = await createTasksWithFiles(
+  const { tasks, moved } = await createTasksWithFiles(
     {
       title: b.title.trim(),
       description: typeof b.description === "string" ? b.description : "",
@@ -101,13 +98,7 @@ export async function POST(req: Request) {
     assigneeIds,
     uploads.files,
     moveTo,
-    project && { pick: project, user: auth.user },
-  ).catch((e: unknown) => {
-    if (e instanceof InputError) return { error: e.message };
-    throw e;
-  });
-  if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 });
-  const { tasks, moved } = saved;
+  );
 
   if (forDrive || moved) startDriveJobs();
 

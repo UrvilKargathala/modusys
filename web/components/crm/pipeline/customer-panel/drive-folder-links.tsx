@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ExternalLink, FolderOpen } from "lucide-react";
 import { DriveStatus } from "@/components/shared/drive-status";
-import { useCustomerProjects, useRetryDriveFolder } from "@/lib/hooks/use-project-pick";
+import { useCustomerProjects, useRetryDriveFolder } from "@/lib/hooks/use-customer-projects";
 import type { Customer } from "@shared/models/customer";
 import { driveFolderLabel } from "@shared/drive-copy";
 
@@ -37,7 +37,7 @@ export function DriveFolderLinks({ customer }: { customer: Customer }) {
           >
             <FolderOpen aria-hidden className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">
-              Open Drive folder<span className="text-grey-500"> · {p.name}</span>
+              Open Drive folder{p.name && <span className="text-grey-500"> · {p.name}</span>}
             </span>
             <ExternalLink aria-hidden className="h-3.5 w-3.5 shrink-0 text-grey-400" />
           </a>
@@ -45,7 +45,7 @@ export function DriveFolderLinks({ customer }: { customer: Customer }) {
             <DriveStatus
               copy={p.folder}
               label={driveFolderLabel(p.folder)}
-              retryLabel={`Try again to update the Drive folder for ${p.name}`}
+              retryLabel={`Try again to update the Drive folder for ${p.name || customer.name}`}
               onRetry={() => retryFolder(p.id)}
               className="px-1"
             />

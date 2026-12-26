@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { UsersPicker } from "@/components/crm/tasks/user-picker";
 import { CustomerFormDialog, type CustomerFormOutput } from "@/components/customers/customer-form-dialog";
 import { CustomerSelect } from "@/components/crm/tasks/customer-select";
-import { ProjectField } from "@/components/crm/tasks/project-field";
 import { FileTypeField, NO_CHOICE } from "@/components/crm/tasks/file-choice";
 import { goesToDrive, TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-files";
 import { tasksStore } from "@/lib/store/tasks-store";
@@ -29,7 +28,7 @@ import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customersStore, useCustomers } from "@/lib/store/customers-store";
 import { useDriveUse } from "@/lib/hooks/use-drive-settings";
-import { useProjectPick } from "@/lib/hooks/use-project-pick";
+import { useRefreshProjects } from "@/lib/hooks/use-customer-projects";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { typedNote } from "@/lib/capital-first";
@@ -83,7 +82,7 @@ export function TaskFormDialog({
   const people = useWatch({ control, name: "assigneeIds" }).length;
   const customer = customers.find((c) => c.id === customerId);
   const currentStage = stages.find((s) => s.key === customer?.stage);
-  const project = useProjectPick(customerId);
+  const refreshProjects = useRefreshProjects();
   const [tried, setTried] = useState(false);
   const [fileType, setFileType] = useState(NO_CHOICE);
   const [addCustomerOpen, setAddCustomerOpen] = useState(false);
@@ -119,13 +118,12 @@ export function TaskFormDialog({
     setPicked([]);
     setFileType(NO_CHOICE);
     setTried(false);
-    project.clear();
     reset();
   };
 
   const onSubmit = async (values: TaskFormValues) => {
     if (toDrive) {
-      const missing = !values.customerId ? "task-customer" : driveChoiceProblem(fileType) ? "task-file-type" : !project.pick ? "task-project" : null;
+      const missing = !values.customerId ? "task-customer" : driveChoiceProblem(fileType) ? "task-file-type" : null;
       if (missing) {
         jumpTo.current = missing;
         return;
@@ -144,17 +142,15 @@ export function TaskFormDialog({
         priority: values.priority,
         customerId: values.customerId || null,
         files,
-        project: toDrive ? project.pick : null,
         moveToStage: stage?.key,
       });
       if (stage) customersStore.stageMovedOnServer(values.customerId, stage.key);
-      if (toDrive) project.refresh();
+      if (toDrive) refreshProjects(values.customerId);
       clear();
       onOpenChange(false);
       const created = values.assigneeIds.length > 1 ? `Task given to ${values.assigneeIds.length} people` : "Task created";
       toastStore.show(stage ? `${created} and customer moved to ${stage.label}` : created, "success");
     } catch (err) {
-      if (toDrive) project.refresh();
       toastStore.show(err instanceof Error ? err.message : "Failed to create task", "error");
     }
   };
@@ -294,12 +290,11 @@ export function TaskFormDialog({
               )}
 
               {toDrive && !customerId && (
-                <p className="text-xs font-body text-grey-500">Pick a customer above. Google Drive keeps files under a customer&apos;s project.</p>
+                <p className="text-xs font-body text-grey-500">Pick a customer above. Google Drive keeps files in the customer&apos;s folder.</p>
               )}
               {toDrive && drive.offForCustomer && (
                 <p role="status" className="text-xs font-body text-grey-500">Google Drive is off for this customer, so these files will stay in modusys only.</p>
               )}
-              {toDrive && customerId && <ProjectField id="task-project" project={project} showProblem={tried} disabled={isSubmitting} />}
               </div>
             </div>
 
