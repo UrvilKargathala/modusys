@@ -4,7 +4,10 @@ import { useSyncExternalStore } from "react";
 import type { TaskPriority } from "@shared/constants/priority";
 import type { RoleKey } from "@shared/constants/roles";
 import type { FileKind } from "@shared/file-types";
-import { uploadInBatches, uploadToStorage } from "@/lib/upload-to-storage";
+import type { ProjectPick } from "@/lib/hooks/use-project-pick";
+import type { DriveCopy } from "@shared/drive-copy";
+import type { FileChoice } from "@shared/task-docs";
+import { uploadToStorage } from "@/lib/upload-to-storage";
 
 export type TaskFile = {
   id: string;
@@ -13,6 +16,10 @@ export type TaskFile = {
   url: string;
   sizeBytes: number;
   uploadedById: string | null;
+  docType: string | null;
+  product: string | null;
+  projectName: string | null;
+  drive: DriveCopy | null;
   createdAt: string;
 };
 
@@ -32,9 +39,9 @@ export type Task = {
   files: TaskFile[];
 };
 
-export type TaskUpload = { key: string; name: string };
+export type TaskUpload = { key: string; name: string } & Partial<FileChoice>;
 
-type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; moveToStage?: string };
+type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; project?: ProjectPick | null; moveToStage?: string };
 
 const replaceTask = (updated: Task) => {
   tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
@@ -94,6 +101,7 @@ export const tasksStore = {
         assigneeIds: input.assigneeIds,
         linkedCustomerId: input.customerId ?? null,
         files: input.files ?? [],
+        project: input.project ?? undefined,
         moveToStage: input.moveToStage || undefined,
       }),
     });
@@ -132,17 +140,22 @@ export const tasksStore = {
   uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
     return uploadToStorage("/api/tasks/files/presign", file, onProgress);
   },
-  addFiles(id: string, files: File[], onProgress: (index: number, percent: number) => void): Promise<string[]> {
-    const save = async (batch: TaskUpload[]) => {
-      const res = await fetch(`/api/tasks/${id}/files`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: batch }),
-      });
-      if (!res.ok) throw new Error("save failed");
-      replaceTask((await res.json()) as Task);
-    };
-    return uploadInBatches(files, (file, onPercent) => this.uploadFile(file, onPercent), save, onProgress);
+  async saveFiles(id: string, files: TaskUpload[], target: { customerId: string; project: ProjectPick }) {
+    const res = await fetch(`/api/tasks/${id}/files`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ files, ...target }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error ?? "Could not add the files. Try again.");
+    }
+    replaceTask((await res.json()) as Task);
+  },
+  async retryDrive(id: string, fileId: string) {
+    const res = await fetch(`/api/tasks/${id}/files/${fileId}/drive`, { method: "POST" });
+    if (!res.ok) throw new Error("Could not try again. Check your connection.");
+    replaceTask((await res.json()) as Task);
   },
   async removeFile(id: string, fileId: string) {
     const res = await fetch(`/api/tasks/${id}/files/${fileId}`, { method: "DELETE" });

@@ -1,7 +1,9 @@
 import { fileExt, type FileKind } from "./file-types";
+import { fileChoiceProblem, productLabel, type TaskDocType } from "./task-docs";
 import type { PipelineStageKey } from "./constants/pipelineStages";
 
 export const DRIVE_PROJECTS_FOLDER = "01. Projects";
+export const DRIVE_FIRST_STATUS = "01. Inquiry";
 
 export const DRIVE_STATUS_BY_STAGE: Record<PipelineStageKey, string> = {
   "website-inquiry": "01. Inquiry",
@@ -31,20 +33,33 @@ export function driveProjectFolderName(c: { name: string; srNo: number; customer
   return [clean(c.name) || "Customer", clean(project), clean(id)].filter(Boolean).join(" - ");
 }
 
-export type DriveFileType = "measurement" | "design";
+const FOLDER_BY_DOC: Record<TaskDocType, (product: string) => string[]> = {
+  measurement: (product) => ["01. Received Data", "Measurements", `${product} Measurement`],
+  architect: () => ["01. Received Data", "Architect Files"],
+  design: (product) => ["02. Generated Data", "Drawings", `${product} Design`],
+  selection: () => ["02. Generated Data", "Selections", "Material Selection"],
+  approval: () => ["02. Generated Data", "PDF Documents", "Customer Approval"],
+  proforma: () => ["02. Generated Data", "PI", "Proforma Invoice"],
+  production: (product) => ["02. Generated Data", "Production Documents", `${product} Production`],
+};
 
-export function driveFolderPath(type: DriveFileType, product: string): string[] {
-  if (type === "measurement") return ["01. Received Data", "Measurements", `${product} Measurement`];
-  return ["02. Generated Data", "Drawings", `${product} Design`];
+export function driveFolderPath(docType: string | null, product: string | null): string[] | null {
+  if (fileChoiceProblem({ docType, product })) return null;
+  return FOLDER_BY_DOC[docType as TaskDocType](productLabel(product));
+}
+
+export function drivePhotoLabel(docType: string | null, product: string | null): string {
+  if (docType === "measurement") return `${productLabel(product)} Site`;
+  return docType === "architect" ? "Architect" : (driveFolderPath(docType, product)?.at(-1) ?? "Site");
 }
 
 const istDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
 
-export function driveFileName(file: { name: string; type: FileKind; addedAt: Date }, product: string, taken: string[]): string {
+export function driveFileName(file: { name: string; type: FileKind; addedAt: Date }, photoLabel: string, taken: string[]): string {
   const used = new Set(taken.map((n) => n.toLowerCase()));
   const ext = fileExt(file.name);
   if (file.type === "image" || file.type === "video") {
-    const base = `${istDate(file.addedAt)} ${product} Site ${file.type === "image" ? "Photo" : "Video"}`;
+    const base = `${istDate(file.addedAt)} ${photoLabel} ${file.type === "image" ? "Photo" : "Video"}`;
     const numbers = [...used].filter((n) => n.startsWith(`${base.toLowerCase()} `)).map((n) => parseInt(n.slice(base.length + 1), 10) || 0);
     return `${base} ${String(Math.max(0, ...numbers) + 1).padStart(2, "0")}${ext ? `.${ext}` : ""}`;
   }

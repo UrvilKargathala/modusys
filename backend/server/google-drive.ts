@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, createSign } from "node:crypto";
+import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getObject } from "./s3";
 
@@ -7,13 +7,20 @@ const SCOPE = "https://www.googleapis.com/auth/drive";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
+const DRIVES = "https://www.googleapis.com/drive/v3/drives";
 const FOLDER = "application/vnd.google-apps.folder";
 const CHUNK = 8 * 1024 * 1024;
 const CALL_MS = 30_000;
 const UPLOAD_MS = 120_000;
 
 type Key = { client_email: string; private_key: string };
-export type DriveFile = { id: string; name: string; parents?: string[]; appProperties?: Record<string, string> };
+export type DriveFile = { id: string; name: string; trashed?: boolean; explicitlyTrashed?: boolean; parents?: string[]; appProperties?: Record<string, string> };
+
+class DriveError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
 
 const NOT_SENT = ["ETIMEDOUT", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"];
 
@@ -67,7 +74,7 @@ async function call<T>(method: string, url: string, params: Record<string, strin
   });
   if (!res.ok) {
     const j = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-    throw new Error(`Drive ${method} failed (${res.status} ${j?.error?.message ?? ""})`);
+    throw new DriveError(`Drive ${method} failed (${res.status} ${j?.error?.message ?? ""})`, res.status);
   }
   return (await res.json()) as T;
 }
@@ -79,16 +86,16 @@ async function search(q: string): Promise<DriveFile[]> {
   let pageToken = "";
   do {
     const page = await call<{ files: DriveFile[]; nextPageToken?: string }>("GET", API, {
-      q: `${q} and trashed = false`,
+      q,
       corpora: "drive",
       driveId: driveId(),
       includeItemsFromAllDrives: "true",
       orderBy: "createdTime",
       pageSize: "1000",
-      fields: "nextPageToken,files(id,name,parents,appProperties)",
+      fields: "nextPageToken,files(id,name,parents,appProperties,explicitlyTrashed)",
       ...(pageToken ? { pageToken } : {}),
     });
-    found.push(...page.files);
+    found.push(...page.files.filter((f) => !f.explicitlyTrashed));
     pageToken = page.nextPageToken ?? "";
   } while (pageToken);
   return found;
@@ -111,12 +118,37 @@ export const createFolder = (parent: string, name: string, appProperties?: Recor
 
 export const ensureFolder = async (parent: string, name: string) => (await findFolder(parent, name)) ?? createFolder(parent, name);
 
+export const getFile = (id: string) =>
+  call<DriveFile>("GET", `${API}/${id}`, { fields: "id,name,parents,trashed" }).catch((e: unknown) => {
+    if (e instanceof DriveError && e.status === 404) return null;
+    throw e;
+  });
+
+let checkedDrive = "";
+
+export async function assertRightDrive() {
+  if (checkedDrive === driveId()) return;
+  const live = new URL(process.env.DATABASE_URL ?? "").pathname.includes("production");
+  if (!live) {
+    const { name } = await call<{ name: string }>("GET", `${DRIVES}/${driveId()}`, { fields: "name" });
+    if (!/test/i.test(name)) throw new Error(`only the live site may use the shared drive "${name}"`);
+  }
+  checkedDrive = driveId();
+}
+
 export const moveFile = (id: string, from: string[], to: string) =>
   call<DriveFile>("PATCH", `${API}/${id}`, { addParents: to, removeParents: from.join(","), fields: "id,name,parents" }, {});
 
-export const storageMark = (key: string) => createHash("sha256").update(key).digest("hex").slice(0, 40);
+export const renameFile = (id: string, name: string) => call<DriveFile>("PATCH", `${API}/${id}`, { fields: "id,name" }, { name });
 
-export async function uploadFromStorage(parent: string, name: string, key: string, size: number, mimeType: string): Promise<DriveFile> {
+export async function uploadFromStorage(
+  parent: string,
+  name: string,
+  key: string,
+  size: number,
+  mimeType: string,
+  appProperties: Record<string, string>,
+): Promise<DriveFile> {
   const start = await send(`${UPLOAD}?uploadType=resumable&supportsAllDrives=true&fields=id,name,parents`, CALL_MS, {
     method: "POST",
     headers: {
@@ -125,7 +157,7 @@ export async function uploadFromStorage(parent: string, name: string, key: strin
       "x-upload-content-type": mimeType,
       "x-upload-content-length": String(size),
     },
-    body: JSON.stringify({ name, parents: [parent], appProperties: { modusysFile: storageMark(key) } }),
+    body: JSON.stringify({ name, parents: [parent], appProperties }),
   });
   const session = start.headers.get("location");
   if (!start.ok || !session) throw new Error(`Drive upload could not start (${start.status})`);

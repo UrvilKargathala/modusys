@@ -4,6 +4,7 @@ import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachm
 import { asPoStatus, type VendorContact, type PoGroup, type GstMode, type PoMaterial } from "@shared/purchase-order";
 import type { ArchitectSiteEngineer } from "@shared/models/architect";
 import type { FileKind } from "@shared/file-types";
+import { toDriveCopy } from "@shared/drive-copy";
 import type { ServiceStatus } from "@shared/services";
 
 export function serializeUser(u: User) {
@@ -172,7 +173,7 @@ export function serializeLeadFile(f: LeadFile) {
   };
 }
 
-export function serializeTask(t: Task & { files: TaskFile[] }) {
+export function serializeTask(t: Task & { files: (TaskFile & { project: { name: string } | null; driveJob: { status: string; lastError: string } | null })[] }) {
   return {
     id: t.id,
     title: t.title,
@@ -193,6 +194,10 @@ export function serializeTask(t: Task & { files: TaskFile[] }) {
       url: `/api/files/task_${f.id}`,
       sizeBytes: f.sizeBytes,
       uploadedById: f.uploadedById,
+      docType: f.docType,
+      product: f.product,
+      projectName: f.project?.name ?? null,
+      drive: toDriveCopy(f.driveJob),
       createdAt: f.createdAt.toISOString(),
     })),
   };

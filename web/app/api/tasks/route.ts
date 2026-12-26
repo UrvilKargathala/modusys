@@ -6,7 +6,8 @@ import { logAudit } from "@backend/server/audit";
 import { pushToUsers } from "@backend/server/push";
 import { findActiveStage } from "@backend/server/pipeline-stages";
 import { serializeTask } from "@backend/server/serialize";
-import { copyTaskFilesToDrive, moveCustomerInDrive } from "@backend/server/drive-demo";
+import { startDriveJobs } from "@backend/server/drive-jobs";
+import { InputError, readProjectPick } from "@backend/server/customer-projects";
 import { createTasksWithFiles, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
 import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 
@@ -82,8 +83,12 @@ export async function POST(req: Request) {
 
   const uploads = await readTaskUploads(b.files, auth.user.id);
   if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
+  const withFiles = uploads.files.length > 0;
+  const project = withFiles ? readProjectPick(b.project) : null;
+  if (withFiles && !customer) return NextResponse.json({ error: "Pick a customer when you add files" }, { status: 400 });
+  if (withFiles && !project) return NextResponse.json({ error: "Pick a project for the files" }, { status: 400 });
 
-  const { tasks, moved } = await createTasksWithFiles(
+  const saved = await createTasksWithFiles(
     {
       title: b.title.trim(),
       description: typeof b.description === "string" ? b.description : "",
@@ -96,10 +101,15 @@ export async function POST(req: Request) {
     assigneeIds,
     uploads.files,
     moveTo,
-  );
+    project && { pick: project, user: auth.user },
+  ).catch((e: unknown) => {
+    if (e instanceof InputError) return { error: e.message };
+    throw e;
+  });
+  if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: 400 });
+  const { tasks, moved } = saved;
 
-  copyTaskFilesToDrive(linkedCustomerId, tasks[0].files);
-  if (moved) moveCustomerInDrive(linkedCustomerId);
+  if (withFiles || moved) startDriveJobs();
 
   const alerts = await Promise.all(
     tasks
