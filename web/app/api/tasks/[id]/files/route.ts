@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { serializeTask } from "@backend/server/serialize";
+import { copyTaskFilesToDrive } from "@backend/server/drive-demo";
 import { addTaskFiles, readTaskUploads } from "@backend/server/task-files";
 import { canSeeTask } from "@shared/task-rules";
 
@@ -23,6 +24,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const row = await addTaskFiles(id, uploads.files, auth.user.id);
   if (!row) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+  const added = new Set(uploads.files.map((f) => f.key));
+  copyTaskFilesToDrive(row.linkedCustomerId, row.files.filter((f) => added.has(f.key)));
   void logAudit({
     action: "TASK_FILE_ADDED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },

@@ -6,6 +6,7 @@ import { logAudit } from "@backend/server/audit";
 import { pushToUsers } from "@backend/server/push";
 import { findActiveStage } from "@backend/server/pipeline-stages";
 import { serializeTask } from "@backend/server/serialize";
+import { copyTaskFilesToDrive, moveCustomerInDrive } from "@backend/server/drive-demo";
 import { createTasksWithFiles, readTaskUploads, TASK_WITH_FILES } from "@backend/server/task-files";
 import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 
@@ -96,6 +97,9 @@ export async function POST(req: Request) {
     uploads.files,
     moveTo,
   );
+
+  copyTaskFilesToDrive(linkedCustomerId, tasks[0].files);
+  if (moved) moveCustomerInDrive(linkedCustomerId);
 
   const alerts = await Promise.all(
     tasks

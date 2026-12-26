@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { serializeCustomer } from "@backend/server/serialize";
 import { requireUser, requireRole } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
+import { moveCustomerInDrive } from "@backend/server/drive-demo";
 import { isRetiredStage } from "@shared/constants/pipelineStages";
 
 export const runtime = "nodejs";
@@ -53,6 +54,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
   if (b.stage !== undefined || b.touch) data.lastActivity = new Date();
   const c = await prisma.customer.update({ where: { id }, data });
+  if (b.stage !== undefined) moveCustomerInDrive(id);
   void logAudit({
     action: "CUSTOMER_UPDATED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
