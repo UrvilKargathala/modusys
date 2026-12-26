@@ -69,8 +69,8 @@ export const ticketStages: PipelineStage[] = [
   { key: "manufacturing", label: "Manufacturing", color: "purple" },
   { key: "ready-to-dispatch", label: "Ready To Dispatch", color: "secondary" },
   { key: "installation", label: "Installation", color: "pink" },
-  { key: "site-completed", label: "Site Completed", color: "success" },
-  { key: "cancel-order", label: "Cancel Order", color: "error" },
+  { key: "site-completed", label: "Completed", color: "success" },
+  { key: "cancel-order", label: "Cancelled", color: "error" },
 ];
 
 export const retiredStages: PipelineStage[] = [

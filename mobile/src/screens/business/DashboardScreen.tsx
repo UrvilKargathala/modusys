@@ -189,7 +189,7 @@ function Sections({ d, step, setStep }: { d: Dashboard; step: TrendStep; setStep
         <Text style={type.heading}>Conversion</Text>
         <Text style={styles.big}>{k.conversionRatePct.toFixed(1)}%</Text>
         <DotMeter pct={k.conversionRatePct} />
-        <Text style={type.small}>Share of customers who reached Site Completed.</Text>
+        <Text style={type.small}>Share of customers who reached Completed.</Text>
         <Text style={type.small}>
           Quotes: {conversion.won} won, {conversion.open} still in Draft ({conversion.wonPct.toFixed(0)}% of these won).
         </Text>
