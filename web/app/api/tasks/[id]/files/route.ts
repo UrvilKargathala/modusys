@@ -4,7 +4,7 @@ import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { serializeTask } from "@backend/server/serialize";
 import { startDriveJobs } from "@backend/server/drive-jobs";
-import { InputError, readProjectPick } from "@backend/server/customer-projects";
+import { InputError } from "@backend/server/customer-projects";
 import { addTaskFiles, isForDrive, readTaskUploads } from "@backend/server/task-files";
 import { canSeeTask } from "@shared/task-rules";
 
@@ -24,15 +24,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (uploads.files.length === 0) return NextResponse.json({ error: "No file" }, { status: 400 });
 
   const forDrive = uploads.files.some(isForDrive);
-  const project = forDrive ? readProjectPick(b?.project) : null;
-  if (forDrive && !project) return NextResponse.json({ error: "Pick a project for the files" }, { status: 400 });
   const customerId = !task.linkedCustomerId && typeof b?.customerId === "string" && b.customerId ? b.customerId : null;
   if (forDrive && !task.linkedCustomerId && !customerId) return NextResponse.json({ error: "Pick a customer for files that go to Google Drive" }, { status: 400 });
   if (customerId && !(await prisma.customer.count({ where: { id: customerId, deletedAt: null } }))) {
     return NextResponse.json({ error: "Customer not found" }, { status: 400 });
   }
 
-  const row = await addTaskFiles(id, uploads.files, auth.user, { customerId, project }).catch((e: unknown) => {
+  const row = await addTaskFiles(id, uploads.files, auth.user.id, customerId).catch((e: unknown) => {
     if (e instanceof InputError) return { error: e.message };
     throw e;
   });

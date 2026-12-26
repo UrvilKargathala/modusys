@@ -3,7 +3,7 @@ import type { Prisma, TaskFile } from "@prisma/client";
 import { prisma } from "./prisma";
 import { copyKey, deleteUploadIfUnused, newKey } from "./s3";
 import { queueDriveCopies, queueDriveMove } from "./drive-jobs";
-import { InputError, resolveProject, type ProjectPick } from "./customer-projects";
+import { InputError, projectForFiles } from "./customer-projects";
 import { addToGallery, readUploads, type NewFile } from "./uploads";
 import { taskChatMessages } from "@shared/task-chat";
 import { cleanFileChoice, driveChoiceProblem, type FileChoice } from "@shared/task-docs";
@@ -13,8 +13,6 @@ export const TASK_WITH_FILES = {
 } satisfies Prisma.TaskInclude;
 
 export type NewTaskFile = NewFile & FileChoice;
-
-type Actor = { id: string; role: string };
 
 export async function readTaskUploads(input: unknown, userId: string): Promise<{ files: NewTaskFile[] } | { error: string }> {
   const uploads = await readUploads(input, userId, "tasks", (keys) => prisma.taskFile.count({ where: { key: { in: keys } } }));
@@ -70,13 +68,12 @@ export async function createTasksWithFiles(
   assigneeIds: string[],
   files: NewTaskFile[],
   moveTo: { key: string; label: string } | null,
-  project: { pick: ProjectPick; user: Actor } | null,
 ) {
   const copies = await copyFilesFor(assigneeIds.length - 1, files);
   try {
     return await prisma.$transaction(async (tx) => {
       const projectId =
-        project && data.linkedCustomerId ? await resolveProject(tx, data.linkedCustomerId, project.pick, project.user) : null;
+        data.linkedCustomerId && files.some(isForDrive) ? await projectForFiles(tx, data.linkedCustomerId, data.createdById) : null;
       const links = await linkToDrive(tx, files, projectId);
       const tasks = [];
       for (const [i, assigneeId] of assigneeIds.entries()) {
@@ -127,19 +124,20 @@ export async function updateTaskAndGallery(id: string, data: Prisma.TaskUnchecke
 export async function addTaskFiles(
   taskId: string,
   files: NewTaskFile[],
-  actor: Actor,
-  target: { customerId: string | null; project: ProjectPick | null },
+  actorId: string,
+  pickedCustomerId: string | null,
 ) {
   return prisma.$transaction(async (tx) => {
     const [task] = await tx.$queryRaw<{ linkedCustomerId: string | null; title: string }[]>`
       SELECT "linkedCustomerId", "title" FROM "Task" WHERE "id" = ${taskId} FOR UPDATE`;
     if (!task) return null;
-    if (task.linkedCustomerId && target.customerId && task.linkedCustomerId !== target.customerId) {
+    if (task.linkedCustomerId && pickedCustomerId && task.linkedCustomerId !== pickedCustomerId) {
       throw new InputError("This task was just linked to another customer. Close it and try again.");
     }
-    const customerId = task.linkedCustomerId ?? target.customerId;
-    if (target.project && !customerId) throw new InputError("Pick a customer for files that go to Google Drive");
-    const projectId = target.project && customerId ? await resolveProject(tx, customerId, target.project, actor) : null;
+    const customerId = task.linkedCustomerId ?? pickedCustomerId;
+    const forDrive = files.some(isForDrive);
+    if (forDrive && !customerId) throw new InputError("Pick a customer for files that go to Google Drive");
+    const projectId = forDrive && customerId ? await projectForFiles(tx, customerId, actorId) : null;
     const links = await linkToDrive(tx, files, projectId);
     await tx.taskFile.createMany({ data: files.map((f, n) => ({ ...f, taskId, ...links[n] })) });
     if (customerId && !task.linkedCustomerId) await tx.task.update({ where: { id: taskId }, data: { linkedCustomerId: customerId } });
@@ -147,7 +145,7 @@ export async function addTaskFiles(
     if (!customerId) return row;
     await shareWithCustomer(tx, customerId, task.linkedCustomerId ? files : row.files, {
       title: task.title,
-      senderId: actor.id,
+      senderId: actorId,
       assigneeIds: [],
     });
     return row;

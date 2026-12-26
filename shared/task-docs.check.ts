@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import {
   asksProduct,
-  canStartProject,
   cleanFileChoice,
-  cleanProjectName,
   driveChoiceProblem,
   fileChoiceLabel,
   fileChoiceProblem,
   RECEIVED_DOC_TYPES,
-  sameProjectName,
   TASK_DOC_TYPES,
 } from "./task-docs";
 
@@ -34,13 +31,8 @@ assert.equal(fileChoiceProblem({ docType: "proforma" }), null);
 assert.deepEqual(cleanFileChoice({ docType: "design", product: "kitchen" }), { docType: "design", product: "kitchen" });
 assert.deepEqual(cleanFileChoice({ docType: "proforma", product: "kitchen" }), { docType: "proforma", product: null });
 
-assert.equal(cleanProjectName("  3BHK   Residential Interior "), "3BHK Residential Interior");
-assert.ok(sameProjectName("3bhk  interior", "3BHK Interior "));
-
-assert.deepEqual(["staff", "no-role", "admin", "super-admin"].map((r) => canStartProject(r, 0)), [true, true, true, true]);
-assert.deepEqual(["staff", "no-role", "admin", "super-admin"].map((r) => canStartProject(r, 1)), [false, false, true, true]);
-
 assert.equal(fileChoiceLabel({ docType: "measurement", product: "kitchen", projectName: "3BHK" }), "Measurement · Kitchen · 3BHK");
+assert.equal(fileChoiceLabel({ docType: "measurement", product: "kitchen", projectName: "" }), "Measurement · Kitchen");
 assert.equal(fileChoiceLabel({ docType: null, product: null, projectName: null }), "");
 
 console.log("task-docs: ok");

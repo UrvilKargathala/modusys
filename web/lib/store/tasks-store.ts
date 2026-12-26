@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 import type { TaskPriority } from "@shared/constants/priority";
 import type { RoleKey } from "@shared/constants/roles";
 import type { FileKind } from "@shared/file-types";
-import type { ProjectPick } from "@/lib/hooks/use-project-pick";
 import type { DriveCopy } from "@shared/drive-copy";
 import type { FileChoice } from "@shared/task-docs";
 import { uploadToStorage } from "@/lib/upload-to-storage";
@@ -41,7 +40,7 @@ export type Task = {
 
 export type TaskUpload = { key: string; name: string; drive?: boolean } & Partial<FileChoice>;
 
-type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; project?: ProjectPick | null; moveToStage?: string };
+type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; moveToStage?: string };
 
 const replaceTask = (updated: Task) => {
   tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
@@ -101,7 +100,6 @@ export const tasksStore = {
         assigneeIds: input.assigneeIds,
         linkedCustomerId: input.customerId ?? null,
         files: input.files ?? [],
-        project: input.project ?? undefined,
         moveToStage: input.moveToStage || undefined,
       }),
     });
@@ -140,11 +138,11 @@ export const tasksStore = {
   uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
     return uploadToStorage("/api/tasks/files/presign", file, onProgress);
   },
-  async saveFiles(id: string, files: TaskUpload[], target: { customerId?: string; project?: ProjectPick }) {
+  async saveFiles(id: string, files: TaskUpload[], customerId?: string) {
     const res = await fetch(`/api/tasks/${id}/files`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ files, ...target }),
+      body: JSON.stringify({ files, customerId }),
     });
     if (!res.ok) {
       const body = await res.json().catch(() => null);
