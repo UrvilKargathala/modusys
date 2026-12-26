@@ -409,6 +409,13 @@ model DriveJob {
   @@index([projectId, status])
 }
 
+model DriveSettings {
+  id          String   @id @default("singleton")
+  mode        String   @default("off")
+  customerIds String[] @default([])
+  updatedAt   DateTime @updatedAt
+}
+
 model CustomerProject {
   id            String   @id @default(cuid())
   customerId    String

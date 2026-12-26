@@ -16,6 +16,8 @@ import {
   renameFile,
   uploadFromStorage,
 } from "./google-drive";
+import { DRIVE_SETTINGS_ID, getDriveSettings } from "./drive-settings";
+import { driveOnFor, type DriveSettings } from "@shared/drive-settings";
 import { driveRetryMinutes } from "@shared/drive-copy";
 import {
   DRIVE_FIRST_STATUS,
@@ -44,7 +46,8 @@ type Folders = Map<string, string>;
 const shared = globalThis as unknown as { driveRun?: Promise<void>; driveAgain?: boolean };
 
 export async function queueDriveCopies(tx: Prisma.TransactionClient, projectId: string | null, count: number): Promise<(string | null)[]> {
-  if (!projectId || !driveReady()) return Array.from({ length: count }, () => null);
+  const project = projectId && driveReady() ? await tx.customerProject.findUnique({ where: { id: projectId }, select: { customerId: true } }) : null;
+  if (!projectId || !project || !driveOnFor(await getDriveSettings(tx), project.customerId)) return Array.from({ length: count }, () => null);
   const jobs = await tx.driveJob.createManyAndReturn({ data: Array.from({ length: count }, () => ({ projectId })), select: { id: true } });
   return jobs.map((j) => j.id);
 }
@@ -63,20 +66,59 @@ const newestProject = (db: Prisma.TransactionClient, customerId: string) =>
   db.customerProject.findFirst({ where: { customerId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true } });
 
 export async function queueDriveMove(tx: Prisma.TransactionClient, customerId: string) {
-  if (!driveReady()) return;
+  if (!driveReady() || !driveOnFor(await getDriveSettings(tx), customerId)) return;
   const newest = await newestProject(tx, customerId);
   if (newest) await queueFolderJobs(tx, "move", [newest.id]);
 }
 
 export async function queueDriveRename(tx: Prisma.TransactionClient, customerId: string) {
-  if (!driveReady()) return;
+  if (!driveReady() || !driveOnFor(await getDriveSettings(tx), customerId)) return;
   const projects = await tx.customerProject.findMany({ where: { customerId }, select: { id: true } });
   await queueFolderJobs(tx, "rename", projects.map((p) => p.id));
+}
+
+async function syncPaused(tx: Prisma.TransactionClient, settings: DriveSettings) {
+  const everyone = settings.mode === "everyone";
+  const ids = settings.mode === "chosen" ? settings.customerIds : [];
+  await tx.$executeRaw`
+    UPDATE "DriveJob" j SET "status" = 'paused', "updatedAt" = now() AT TIME ZONE 'UTC' FROM "CustomerProject" p
+    WHERE p."id" = j."projectId" AND NOT (${everyone}::boolean OR p."customerId" = ANY(${ids}::text[]))
+      AND (j."status" = 'waiting' OR (j."status" = 'running' AND j."updatedAt" < now() AT TIME ZONE 'UTC' - interval '5 minutes'))`;
+  await tx.$executeRaw`
+    UPDATE "DriveJob" j SET "status" = 'waiting', "nextTryAt" = now() AT TIME ZONE 'UTC', "updatedAt" = now() AT TIME ZONE 'UTC' FROM "CustomerProject" p
+    WHERE p."id" = j."projectId" AND (${everyone}::boolean OR p."customerId" = ANY(${ids}::text[])) AND j."status" = 'paused'`;
+}
+
+async function catchUpFolders(tx: Prisma.TransactionClient, before: DriveSettings, next: DriveSettings) {
+  const projects = await tx.customerProject.findMany({
+    where: { driveFolderId: { not: null }, ...(next.mode === "everyone" ? {} : { customerId: { in: next.customerIds } }) },
+    select: { id: true, customerId: true },
+  });
+  const ids = projects.filter((p) => driveOnFor(next, p.customerId) && !driveOnFor(before, p.customerId)).map((p) => p.id);
+  if (ids.length === 0) return;
+  const open = await tx.driveJob.findMany({ where: { projectId: { in: ids }, status: "waiting" }, select: { projectId: true, kind: true } });
+  const queued = new Set(open.map((j) => `${j.kind} ${j.projectId}`));
+  const jobs = ids.flatMap((projectId) => ["rename", "move"].map((kind) => ({ projectId, kind })));
+  await tx.driveJob.createMany({ data: jobs.filter((j) => !queued.has(`${j.kind} ${j.projectId}`)) });
+}
+
+export async function saveDriveSettings(next: DriveSettings): Promise<DriveSettings> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CLAIM_LOCK}::bigint)`;
+    const before = await getDriveSettings(tx);
+    await tx.driveSettings.upsert({ where: { id: DRIVE_SETTINGS_ID }, create: { id: DRIVE_SETTINGS_ID, ...next }, update: next });
+    await syncPaused(tx, next);
+    if (driveReady()) await catchUpFolders(tx, before, next);
+    return before;
+  }, { timeout: 20_000 });
 }
 
 function claimNext(): Promise<Claimed | null> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CLAIM_LOCK}::bigint)`;
+    const settings = await getDriveSettings(tx);
+    await syncPaused(tx, settings);
+    if (settings.mode === "off") return null;
     const rows = await tx.$queryRaw<Claimed[]>`
       UPDATE "DriveJob" SET "status" = 'running', "tries" = "tries" + 1, "updatedAt" = now() AT TIME ZONE 'UTC'
       WHERE "id" = (
@@ -237,11 +279,6 @@ export function runDriveJobs(): Promise<void> {
 export function startDriveJobs() {
   if (!driveReady()) return;
   after(() => runDriveJobs().catch((e) => console.error("[drive] run failed:", (e as Error)?.message)));
-}
-
-export async function driveJobCounts() {
-  const rows = await prisma.driveJob.groupBy({ by: ["status"], where: { status: { not: "done" } }, _count: true });
-  return Object.fromEntries(rows.map((r) => [r.status, r._count]));
 }
 
 export async function retryDriveJobs(which: { id: string } | { projectId: string; kind: { not: "copy" } }) {

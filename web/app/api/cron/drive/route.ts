@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cronAuthorized } from "@backend/server/cron-auth";
-import { driveJobCounts, startDriveJobs } from "@backend/server/drive-jobs";
+import { startDriveJobs } from "@backend/server/drive-jobs";
+import { driveJobCounts } from "@backend/server/drive-settings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

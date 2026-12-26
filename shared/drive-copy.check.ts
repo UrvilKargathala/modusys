@@ -18,10 +18,11 @@ const all: DriveCopy[] = [
   { status: "waiting", problem: "x" },
   { status: "failed", problem: "x" },
   { status: "done", problem: "" },
+  { status: "paused", problem: "x" },
 ];
-assert.deepEqual(all.map(canRetryDrive), [false, false, true, true, false]);
-assert.deepEqual(all.map(driveCopyMoving), [true, true, false, false, false]);
-assert.deepEqual(all.map(driveCopyLabel), ["Waiting for Drive", "Copying to Drive", "Waiting for Drive, will try again", "Not in Drive", "In Drive"]);
-assert.deepEqual(all.map(driveFolderLabel), ["Updating the Drive folder", "Updating the Drive folder", "Drive folder not updated yet, will try again", "Drive folder not updated", "Drive folder up to date"]);
+assert.deepEqual(all.map(canRetryDrive), [false, false, true, true, false, false]);
+assert.deepEqual(all.map(driveCopyMoving), [true, true, false, false, false, false]);
+assert.deepEqual(all.map(driveCopyLabel), ["Waiting for Drive", "Copying to Drive", "Waiting for Drive, will try again", "Not in Drive", "In Drive", "Not in Drive yet, Drive is off for this customer"]);
+assert.deepEqual(all.map(driveFolderLabel), ["Updating the Drive folder", "Updating the Drive folder", "Drive folder not updated yet, will try again", "Drive folder not updated", "Drive folder up to date", "Drive folder not updated, Drive is off for this customer"]);
 
 console.log("drive-copy: ok");
