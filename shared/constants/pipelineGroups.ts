@@ -1,11 +1,8 @@
-import { pipelineStages, type PipelineStage, type PipelineStageKey } from "./pipelineStages";
+import { ticketStages, type PipelineStage, type PipelineStageKey } from "./pipelineStages";
 
 const stageGroupOverrides: Partial<Record<PipelineStageKey, { groupKey: string; groupLabel: string }>> = {
-  "onsite-measurements": { groupKey: "onsite", groupLabel: "Onsite" },
-  "onsite-marking": { groupKey: "onsite", groupLabel: "Onsite" },
   "ready-to-dispatch": { groupKey: "fulfillment", groupLabel: "Fulfillment" },
   installation: { groupKey: "fulfillment", groupLabel: "Fulfillment" },
-  services: { groupKey: "fulfillment", groupLabel: "Fulfillment" },
 };
 
 export type ColumnGroup = {
@@ -18,7 +15,7 @@ export type ColumnGroup = {
 export const columnGroups: ColumnGroup[] = (() => {
   const groups: ColumnGroup[] = [];
 
-  for (const stage of pipelineStages) {
+  for (const stage of ticketStages) {
     const override = stageGroupOverrides[stage.key];
     if (override) {
       let group = groups.find((g) => g.key === override.groupKey);

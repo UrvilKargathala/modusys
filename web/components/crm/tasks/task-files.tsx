@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AttachedFiles, fileIcon, fileProblem, type FileRules } from "@/components/shared/attached-files";
@@ -18,7 +18,7 @@ import {
 } from "@shared/file-types";
 import { canRemoveTaskFile } from "@shared/task-rules";
 
-const RULES: FileRules = {
+export const TASK_FILE_RULES: FileRules = {
   accept: TASK_FILE_ACCEPT,
   maxBytes: TASK_FILE_MAX_BYTES,
   allowed: (name) => taskFileMime(name) !== null,
@@ -30,7 +30,7 @@ export function TaskFiles({ task, nameOf }: { task: Task; nameOf: (userId: strin
   return (
     <AttachedFiles
       files={task.files}
-      rules={RULES}
+      rules={TASK_FILE_RULES}
       owner={task.title}
       inputLabel="Add files to this task"
       emptyText="No files yet. Add photos, videos, PDF, Word, Excel or AutoCAD files, up to 100 MB each."
@@ -45,21 +45,48 @@ export function TaskFiles({ task, nameOf }: { task: Task; nameOf: (userId: strin
 
 export type PickedFile = { id: string; file: File; percent: number | null; key?: string };
 
+export function usePickedFiles(upload: (file: File, onProgress: (percent: number) => void) => Promise<string>) {
+  const [picked, setPicked] = useState<PickedFile[]>([]);
+  const uploadPicked = async (stillOpen: () => boolean): Promise<{ key: string; name: string }[] | null> => {
+    const files: { key: string; name: string }[] = [];
+    for (const p of picked) {
+      const patch = (next: Partial<PickedFile>) => setPicked((all) => all.map((x) => (x.id === p.id ? { ...x, ...next } : x)));
+      let key = p.key;
+      if (!key) {
+        try {
+          key = await upload(p.file, (percent) => patch({ percent }));
+        } catch {
+          patch({ percent: null });
+          if (stillOpen()) toastStore.show(`Could not upload ${p.file.name}. Try again.`, "error");
+          return null;
+        }
+        patch({ key, percent: 100 });
+      }
+      if (!stillOpen()) return null;
+      files.push({ key, name: p.file.name });
+    }
+    return files;
+  };
+  return { picked, setPicked, uploadPicked };
+}
+
 export function TaskFilePicker({
   picked,
   onChange,
   disabled,
+  inputLabel = "Add files to the new task",
 }: {
   picked: PickedFile[];
   onChange: (next: PickedFile[]) => void;
   disabled: boolean;
+  inputLabel?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
 
   const add = (list: FileList | null) => {
     const good: PickedFile[] = [];
     for (const file of Array.from(list ?? [])) {
-      const problem = fileProblem(file, RULES);
+      const problem = fileProblem(file, TASK_FILE_RULES);
       if (problem) toastStore.show(problem, "error");
       else good.push({ id: `${Date.now()}-${Math.random()}`, file, percent: null });
     }
@@ -89,7 +116,7 @@ export function TaskFilePicker({
           multiple
           accept={TASK_FILE_ACCEPT}
           className="hidden"
-          aria-label="Add files to the new task"
+          aria-label={inputLabel}
           onChange={(e) => {
             add(e.target.files);
             e.target.value = "";

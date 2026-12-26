@@ -8,7 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/shared/glass-dropdown";
-import { pipelineStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
+import { ticketStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { cn } from "@/lib/utils";
 
 export type PipelineView = "kanban" | "list";
@@ -35,7 +35,7 @@ export function PipelineToolbar({
   onExpandAll: () => void;
 }) {
   const activeStageLabel =
-    stageFilter === "all" ? "All Stages" : pipelineStages.find((s) => s.key === stageFilter)?.label;
+    stageFilter === "all" ? "All Stages" : ticketStages.find((s) => s.key === stageFilter)?.label;
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -49,7 +49,7 @@ export function PipelineToolbar({
             <DropdownMenuItem onClick={() => onStageFilterChange("all")} className="px-2.5 py-2 text-sm">
               All Stages
             </DropdownMenuItem>
-            {pipelineStages.map((stage) => (
+            {ticketStages.map((stage) => (
               <DropdownMenuItem
                 key={stage.key}
                 onClick={() => onStageFilterChange(stage.key)}

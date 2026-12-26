@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,14 +16,18 @@ export function KanbanColumn({
   customers,
   muted,
   className,
+  fixed,
+  action,
 }: {
   stage: PipelineStage;
   customers: Customer[];
   muted?: boolean;
   className?: string;
+  fixed?: boolean;
+  action?: (customer: Customer) => ReactNode;
 }) {
   const [sort, setSort] = useState<CustomerSortOption>("last-activity");
-  const { setNodeRef, isOver } = useDroppable({ id: stage.key });
+  const { setNodeRef, isOver } = useDroppable({ id: stage.key, disabled: fixed });
 
   const sorted = sortCustomers(customers, sort);
   const colors = stageColorTokens[stage.color];
@@ -79,6 +83,8 @@ export function KanbanColumn({
               customer={customer}
               stageColor={stage.color}
               muted={muted}
+              fixed={fixed}
+              action={action?.(customer)}
             />
           ))
         )}

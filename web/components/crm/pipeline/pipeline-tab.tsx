@@ -9,7 +9,7 @@ import { KanbanBoard } from "@/components/crm/pipeline/kanban-board";
 import { ListView } from "@/components/crm/pipeline/list-view";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import type { Customer } from "@shared/models/customer";
-import { pipelineStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
+import { retiredStagesInUse, ticketStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customerMessagesStore } from "@/lib/store/customer-messages-store";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
@@ -19,7 +19,7 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import { getPriority } from "@shared/constants/priority";
 
 const CLOSED_STAGES = new Set<PipelineStageKey>(["site-completed", "cancel-order"]);
-const ZERO_COUNT_DEFAULT_COLLAPSED = new Set<PipelineStageKey>(["ready-to-dispatch", "services"]);
+const ZERO_COUNT_DEFAULT_COLLAPSED = new Set<PipelineStageKey>(["ready-to-dispatch"]);
 
 const defaultFilters: PipelineFilters = { search: "", minOffer: "", maxOffer: "" };
 
@@ -33,7 +33,7 @@ export function PipelineTab() {
   const searchParams = useSearchParams();
   const stageParam = searchParams.get("stage") as PipelineStageKey | null;
   const [stageFilter, setStageFilter] = useState<PipelineStageKey | "all">(
-    stageParam && pipelineStages.some((s) => s.key === stageParam) ? stageParam : "all"
+    stageParam && ticketStages.some((s) => s.key === stageParam) ? stageParam : "all"
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<PipelineFilters>(defaultFilters);
@@ -41,7 +41,7 @@ export function PipelineTab() {
   const [sectionState, setSectionState] = useLocalStorage<Record<string, boolean>>(
     "modusys.pipeline.listSections",
     Object.fromEntries(
-      pipelineStages.map((s) => [
+      ticketStages.map((s) => [
         s.key,
         !(CLOSED_STAGES.has(s.key) || ZERO_COUNT_DEFAULT_COLLAPSED.has(s.key)),
       ])
@@ -101,6 +101,8 @@ export function PipelineTab() {
     });
   }, [customers, stageFilter, filters]);
 
+  const stages = useMemo(() => [...ticketStages, ...retiredStagesInUse(customers)], [customers]);
+
   const customersByStage = useMemo(() => {
     const map: Record<string, Customer[]> = {};
     for (const customer of filteredCustomers) {
@@ -117,7 +119,7 @@ export function PipelineTab() {
 
     try {
       await customersStore.updateStage(customerId, nextStage);
-      const stageLabel = pipelineStages.find((s) => s.key === nextStage)?.label ?? nextStage;
+      const stageLabel = effectiveStages.find((s) => s.key === nextStage)?.label ?? nextStage;
       customerMessagesStore.addSystemEvent(customerId, `Stage changed to ${stageLabel}`);
     } catch (err) {
       setCustomers(previous);
@@ -191,10 +193,10 @@ export function PipelineTab() {
         onViewChange={setView}
         onOpenFilters={() => setFiltersOpen(true)}
         onExpandAll={() =>
-          setSectionState(Object.fromEntries(pipelineStages.map((s) => [s.key, true])))
+          setSectionState(Object.fromEntries(stages.map((s) => [s.key, true])))
         }
         onCollapseAll={() =>
-          setSectionState(Object.fromEntries(pipelineStages.map((s) => [s.key, false])))
+          setSectionState(Object.fromEntries(stages.map((s) => [s.key, false])))
         }
       />
 
@@ -202,6 +204,7 @@ export function PipelineTab() {
         <KanbanBoard customers={filteredCustomers} onMove={handleMove} stageFilter={stageFilter} />
       ) : (
         <ListView
+          stages={stages}
           customersByStage={customersByStage}
           sectionState={sectionState}
           onToggleSection={(stageKey) =>

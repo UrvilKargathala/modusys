@@ -24,7 +24,7 @@ import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { getCurrentUser, CURRENT_USER_ID } from "@/lib/auth/session";
-import { pipelineStages, stageColorTokens } from "@shared/constants/pipelineStages";
+import { findStage, stageColorTokens } from "@shared/constants/pipelineStages";
 import type { Customer } from "@shared/models/customer";
 import { Plus, Users } from "lucide-react";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
@@ -32,7 +32,7 @@ import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
 import { EditedTag } from "@/components/shared/edited-tag";
 
 function StageBadge({ stage }: { stage: Customer["stage"] }) {
-  const meta = pipelineStages.find((s) => s.key === stage);
+  const meta = findStage(stage);
   if (!meta) return null;
   const colors = stageColorTokens[meta.color];
   return (

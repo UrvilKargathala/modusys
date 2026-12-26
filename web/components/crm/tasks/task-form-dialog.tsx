@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { SelectField } from "@/components/shared/select-field";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,8 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { UsersPicker } from "@/components/crm/tasks/user-picker";
-import { TaskFilePicker, type PickedFile } from "@/components/crm/tasks/task-files";
-import { tasksStore, type TaskUpload } from "@/lib/store/tasks-store";
+import { TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-files";
+import { tasksStore } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
 import { shortAddress } from "@shared/customer-address";
 import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
@@ -50,7 +50,7 @@ export function TaskFormDialog({
 }) {
   const customers = useCustomers();
   const currentUser = useCurrentUser();
-  const [picked, setPicked] = useState<PickedFile[]>([]);
+  const { picked, setPicked, uploadPicked } = usePickedFiles(tasksStore.uploadFile);
   const attempt = useRef(0);
   const {
     register,
@@ -83,27 +83,6 @@ export function TaskFormDialog({
     attempt.current += 1;
     setPicked([]);
     reset();
-  };
-
-  const uploadPicked = async (stillOpen: () => boolean): Promise<TaskUpload[] | null> => {
-    const files: TaskUpload[] = [];
-    for (const p of picked) {
-      const patch = (next: Partial<PickedFile>) => setPicked((all) => all.map((x) => (x.id === p.id ? { ...x, ...next } : x)));
-      let key = p.key;
-      if (!key) {
-        try {
-          key = await tasksStore.uploadFile(p.file, (percent) => patch({ percent }));
-        } catch {
-          patch({ percent: null });
-          if (stillOpen()) toastStore.show(`Could not upload ${p.file.name}. Try again.`, "error");
-          return null;
-        }
-        patch({ key, percent: 100 });
-      }
-      if (!stillOpen()) return null;
-      files.push({ key, name: p.file.name });
-    }
-    return files;
   };
 
   const onSubmit = async (values: TaskFormValues) => {

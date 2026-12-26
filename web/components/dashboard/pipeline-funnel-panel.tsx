@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { stageColorTokens } from "@shared/constants/pipelineStages";
+import { isLeadStage, stageColorTokens } from "@shared/constants/pipelineStages";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { cn } from "@/lib/utils";
+
+const stageHref = (key: string) => (isLeadStage(key) ? "/crm?tab=leads" : `/crm?tab=tickets&stage=${key}`);
 
 export function PipelineFunnelPanel() {
   const customers = useCustomers();
@@ -31,7 +33,7 @@ export function PipelineFunnelPanel() {
               return (
                 <Link
                   key={stage.key}
-                  href={`/crm?tab=tickets&stage=${stage.key}`}
+                  href={stageHref(stage.key)}
                   onMouseEnter={() => setActive(stage.key)}
                   onMouseLeave={() => setActive(null)}
                   onFocus={() => setActive(stage.key)}
@@ -54,7 +56,7 @@ export function PipelineFunnelPanel() {
             {counts.map(({ stage, count }) => (
               <Link
                 key={stage.key}
-                href={`/crm?tab=tickets&stage=${stage.key}`}
+                href={stageHref(stage.key)}
                 onMouseEnter={() => setActive(stage.key)}
                 onMouseLeave={() => setActive(null)}
                 className={cn(

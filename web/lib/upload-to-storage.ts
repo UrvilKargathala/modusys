@@ -1,4 +1,4 @@
-import { uploadContentType } from "@shared/file-types";
+import { TASK_FILE_MAX_COUNT, uploadContentType } from "@shared/file-types";
 
 export async function uploadToStorage(
   presignUrl: string,
@@ -22,6 +22,32 @@ export async function uploadToStorage(
     if (status >= 200 && status < 300) return key;
     if (attempt >= 2 || (status !== 403 && status !== 400)) throw new Error(`upload failed (${status})`);
   }
+}
+
+export async function uploadInBatches(
+  files: File[],
+  upload: (file: File, onProgress: (percent: number) => void) => Promise<string>,
+  save: (uploads: { key: string; name: string }[]) => Promise<void>,
+  onProgress: (index: number, percent: number) => void
+): Promise<string[]> {
+  const failed: string[] = [];
+  const uploads: { key: string; name: string }[] = [];
+  for (const [i, file] of files.entries()) {
+    try {
+      uploads.push({ key: await upload(file, (percent) => onProgress(i, percent)), name: file.name });
+    } catch {
+      failed.push(file.name);
+    }
+  }
+  for (let i = 0; i < uploads.length; i += TASK_FILE_MAX_COUNT) {
+    const batch = uploads.slice(i, i + TASK_FILE_MAX_COUNT);
+    try {
+      await save(batch);
+    } catch {
+      failed.push(...batch.map((f) => f.name));
+    }
+  }
+  return failed;
 }
 
 function put(url: string, file: File | Blob, contentType: string, onProgress?: (p: number) => void) {

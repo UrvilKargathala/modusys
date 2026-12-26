@@ -16,7 +16,7 @@ import { daysSinceIso } from "@/components/dashboard/dashboard-bits";
 import { fullName } from "@shared/models/architect";
 import { istDateString } from "@shared/attendance-config";
 import { statusConfig, type StatusKey } from "@shared/status";
-import { pipelineStages } from "@shared/constants/pipelineStages";
+import { findStage } from "@shared/constants/pipelineStages";
 import type { Quote } from "@shared/models/quote";
 
 export function useQuoteAmount() {
@@ -136,7 +136,7 @@ function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
 }
 
-const stageLabel = (key: string) => pipelineStages.find((s) => s.key === key)?.label ?? key;
+const stageLabel = (key: string) => findStage(key)?.label ?? key;
 
 export function useActivityItems() {
   const quoteNo = useQuoteNo();
@@ -199,7 +199,7 @@ export function useActivityItems() {
           time: timeAgo(c.lastActivity),
           timestamp: ts,
         });
-      } else if (["production", "installation", "ready-to-dispatch", "material-requirement-slip"].includes(c.stage)) {
+      } else if (["production", "manufacturing", "installation", "ready-to-dispatch", "material-requirement-slip"].includes(c.stage)) {
         timeline.push({
           id: `cs-${c.id}`,
           kind: "lead",

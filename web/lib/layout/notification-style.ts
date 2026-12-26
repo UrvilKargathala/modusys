@@ -1,4 +1,4 @@
-import { UserPlus, Clock3, CheckCircle2, AtSign, CalendarDays, CalendarX2, AlertTriangle, FileText, AlarmClock, Store } from "lucide-react";
+import { UserPlus, Clock3, CheckCircle2, AtSign, CalendarDays, CalendarX2, AlertTriangle, FileText, AlarmClock, Store, Wrench } from "lucide-react";
 import type { NotificationType } from "@/lib/store/notifications-store";
 import type { VirtualNotification } from "@shared/notifications-feed";
 
@@ -41,6 +41,7 @@ export const notificationStyle: Record<
     actionNeeded: true,
   },
   "vendor-enquiry": { icon: Store, iconClass: "text-teal", bgClass: "bg-teal-transparent", actionNeeded: false },
+  "service-assigned": { icon: Wrench, iconClass: "text-orange", bgClass: "bg-orange-transparent", actionNeeded: true },
 };
 
 export const virtualNotificationStyle: Record<
@@ -66,6 +67,7 @@ export const notificationTitle: Record<string, string> = {
   "attendance-correction": "Attendance fix request",
   "app-error": "App error",
   "vendor-enquiry": "New vendor enquiry",
+  "service-assigned": "Service assigned",
   "stale-quote": "Quote needs follow-up",
   "quote-status": "Quote status changed",
   "new-lead": "New lead",

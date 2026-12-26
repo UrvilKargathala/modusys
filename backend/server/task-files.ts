@@ -1,63 +1,16 @@
 import "server-only";
-import { z } from "zod";
 import type { Prisma, TaskFile } from "@prisma/client";
 import { prisma } from "./prisma";
-import { copyKey, deleteUploadIfUnused, headObject, newKey } from "./s3";
+import { copyKey, deleteUploadIfUnused, newKey } from "./s3";
+import { addToGallery, readUploads, type NewFile } from "./uploads";
 import { taskChatMessages } from "@shared/task-chat";
-import { fileKind, TASK_FILE_MAX_COUNT, taskFileMime } from "@shared/file-types";
 
 export const TASK_WITH_FILES = { files: { orderBy: { createdAt: "asc" } } } satisfies Prisma.TaskInclude;
 
-export type NewTaskFile = Pick<TaskFile, "type" | "name" | "key" | "sizeBytes" | "uploadedById">;
+export type NewTaskFile = NewFile;
 
-const Uploads = z
-  .array(z.object({ key: z.string().max(400), name: z.string().trim().min(1).max(200) }))
-  .max(TASK_FILE_MAX_COUNT);
-
-export async function readTaskUploads(input: unknown, userId: string): Promise<{ files: NewTaskFile[] } | { error: string }> {
-  const parsed = Uploads.safeParse(input ?? []);
-  if (!parsed.success) return { error: `Add up to ${TASK_FILE_MAX_COUNT} files at a time` };
-  const uploads = parsed.data;
-  if (uploads.some((u) => !u.key.startsWith(`tasks/${userId}/`) || !taskFileMime(u.name))) return { error: "Invalid file" };
-  const keys = uploads.map((u) => u.key);
-  if (new Set(keys).size !== keys.length || (await prisma.taskFile.count({ where: { key: { in: keys } } })) > 0) {
-    return { error: "File already saved" };
-  }
-  const heads = await Promise.all(keys.map((key) => headObject(key).catch(() => null)));
-  if (heads.some((h) => !h)) return { error: "File not found in storage" };
-  return {
-    files: uploads.map((u, i) => ({
-      type: fileKind(heads[i]?.ContentType ?? ""),
-      name: u.name,
-      key: u.key,
-      sizeBytes: heads[i]?.ContentLength ?? 0,
-      uploadedById: userId,
-    })),
-  };
-}
-
-async function addToGallery(tx: Prisma.TransactionClient, customerId: string, files: (NewTaskFile & { createdAt?: Date })[]) {
-  if (files.length === 0) return [];
-  const there = await tx.mediaAttachment.findMany({
-    where: { customerId, pathname: { in: files.map((f) => f.key) } },
-    select: { pathname: true },
-  });
-  const have = new Set(there.map((m) => m.pathname));
-  const added = files.filter((f) => !have.has(f.key));
-  await tx.mediaAttachment.createMany({
-    data: added.map((f) => ({
-      customerId,
-      type: f.type,
-      name: f.name,
-      url: "",
-      pathname: f.key,
-      sizeBytes: f.sizeBytes,
-      uploadedById: f.uploadedById,
-      uploadedAt: f.createdAt,
-    })),
-  });
-  return added;
-}
+export const readTaskUploads = (input: unknown, userId: string) =>
+  readUploads(input, userId, "tasks", (keys) => prisma.taskFile.count({ where: { key: { in: keys } } }));
 
 async function shareWithCustomer(
   tx: Prisma.TransactionClient,

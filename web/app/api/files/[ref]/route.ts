@@ -58,6 +58,12 @@ async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denie
     return { key: f.key, name: f.name };
   }
 
+  if (kind === "service") {
+    const f = await prisma.serviceFile.findFirst({ where: { id, service: { deletedAt: null } }, select: { key: true, name: true } });
+    if (!f) return notFound();
+    return { key: f.key, name: f.name };
+  }
+
   if (kind === "att") {
     const side = sp.get("side") === "checkOut" ? "checkOut" : "checkIn";
     const select = { employeeId: true, checkInPhotoKey: true, checkOutPhotoKey: true } as const;

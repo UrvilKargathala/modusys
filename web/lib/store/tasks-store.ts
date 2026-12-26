@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 import type { TaskPriority } from "@shared/constants/priority";
 import type { RoleKey } from "@shared/constants/roles";
-import { TASK_FILE_MAX_COUNT, type FileKind } from "@shared/file-types";
-import { uploadToStorage } from "@/lib/upload-to-storage";
+import type { FileKind } from "@shared/file-types";
+import { uploadInBatches, uploadToStorage } from "@/lib/upload-to-storage";
 
 export type TaskFile = {
   id: string;
@@ -132,31 +132,17 @@ export const tasksStore = {
   uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
     return uploadToStorage("/api/tasks/files/presign", file, onProgress);
   },
-  async addFiles(id: string, files: File[], onProgress: (index: number, percent: number) => void): Promise<string[]> {
-    const failed: string[] = [];
-    const uploads: TaskUpload[] = [];
-    for (const [i, file] of files.entries()) {
-      try {
-        uploads.push({ key: await this.uploadFile(file, (percent) => onProgress(i, percent)), name: file.name });
-      } catch {
-        failed.push(file.name);
-      }
-    }
-    for (let i = 0; i < uploads.length; i += TASK_FILE_MAX_COUNT) {
-      const batch = uploads.slice(i, i + TASK_FILE_MAX_COUNT);
-      try {
-        const res = await fetch(`/api/tasks/${id}/files`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ files: batch }),
-        });
-        if (!res.ok) throw new Error("save failed");
-        replaceTask((await res.json()) as Task);
-      } catch {
-        failed.push(...batch.map((f) => f.name));
-      }
-    }
-    return failed;
+  addFiles(id: string, files: File[], onProgress: (index: number, percent: number) => void): Promise<string[]> {
+    const save = async (batch: TaskUpload[]) => {
+      const res = await fetch(`/api/tasks/${id}/files`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: batch }),
+      });
+      if (!res.ok) throw new Error("save failed");
+      replaceTask((await res.json()) as Task);
+    };
+    return uploadInBatches(files, (file, onPercent) => this.uploadFile(file, onPercent), save, onProgress);
   },
   async removeFile(id: string, fileId: string) {
     const res = await fetch(`/api/tasks/${id}/files/${fileId}`, { method: "DELETE" });

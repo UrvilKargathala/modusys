@@ -4,18 +4,33 @@ import { useEffect, useMemo, useState } from "react";
 import { DndContext, DragOverlay, useDroppable, type DragEndEvent } from "@dnd-kit/core";
 import { useBoardSensors } from "@/components/shared/use-board-sensors";
 import Link from "next/link";
-import { Inbox, Plus, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, Inbox, Plus, RefreshCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SelectField } from "@/components/shared/select-field";
-import { stageColorTokens } from "@shared/constants/pipelineStages";
+import { FIRST_TICKET_STAGE, findStage, isLeadStage, leadStages, stageColorTokens } from "@shared/constants/pipelineStages";
+import type { Customer } from "@shared/models/customer";
 import { leadSources, leadStatuses, leadStatusLabel, type LeadStatus } from "@shared/constants/leads";
 import { leadPanelStore, leadsStore, useLeads, type Lead } from "@/lib/store/leads-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { customersStore, useCustomers } from "@/lib/store/customers-store";
+import { customerMessagesStore } from "@/lib/store/customer-messages-store";
+import { customerPanelStore } from "@/lib/store/customer-panel-store";
+import { KanbanColumn } from "@/components/crm/pipeline/kanban-column";
 import { LeadCard } from "@/components/crm/leads/lead-card";
 import { LeadPanel } from "@/components/crm/leads/lead-panel";
 import { isStale } from "@/components/crm/leads/lead-format";
@@ -66,6 +81,8 @@ export function LeadsTab() {
   const leads = useLeads();
   const users = useOrgUsers();
   const me = useCurrentUser();
+  const customers = useCustomers();
+  const [moving, setMoving] = useState<Customer | null>(null);
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
   const [flag, setFlag] = useState<Flag>("all");
@@ -105,6 +122,38 @@ export function LeadsTab() {
     for (const l of filtered) (map[l.status] ??= []).push(l);
     return map;
   }, [filtered]);
+
+  const inquiries = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const digits = needle.replace(/\D/g, "");
+    return customers.filter((c) => {
+      if (!isLeadStage(c.stage)) return false;
+      if (source !== "all" && !(source === "website" && c.stage === "website-inquiry")) return false;
+      if (flag !== "all" && !(flag === "no-phone" && !c.mobile)) return false;
+      if (!needle) return true;
+      return (
+        `${c.name} ${c.address} ${c.city ?? ""} ${c.email ?? ""}`.toLowerCase().includes(needle) ||
+        (digits.length >= 3 && (c.mobile ?? "").replace(/\D/g, "").includes(digits))
+      );
+    });
+  }, [customers, q, source, flag]);
+
+  const moveToTickets = async () => {
+    if (!moving) return;
+    const { id, name, stage } = moving;
+    const label = findStage(FIRST_TICKET_STAGE)?.label ?? "Tickets";
+    setMoving(null);
+    try {
+      await customersStore.updateStage(id, FIRST_TICKET_STAGE);
+      customerMessagesStore.addSystemEvent(id, `Stage changed to ${label}`);
+      toastStore.show(`${name} moved to ${label} in Tickets`, "success", {
+        action: { label: "Open ticket", onClick: () => customerPanelStore.open(id) },
+      });
+    } catch {
+      customersStore.stageMovedOnServer(id, stage);
+      toastStore.show(`Could not move ${name}. Try again.`, "error");
+    }
+  };
 
   const newCount = leads.filter((l) => l.status === "new").length;
   const staleCount = leads.filter(isStale).length;
@@ -196,6 +245,29 @@ export function LeadsTab() {
         onDragCancel={() => setActive(null)}
       >
         <div className="flex gap-3 overflow-x-auto overscroll-x-contain scrollbar-thin pb-2">
+          {leadStages.map((s) => (
+            <KanbanColumn
+              key={s.key}
+              stage={s}
+              customers={inquiries.filter((c) => c.stage === s.key)}
+              fixed
+              action={(c) => (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-1 w-fit"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMoving(c);
+                  }}
+                >
+                  Move to Tickets
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            />
+          ))}
           {leadStatuses.map((s) => (
             <Column key={s.key} status={s} items={byStatus[s.key] ?? []} ownerName={ownerName} />
           ))}
@@ -215,6 +287,21 @@ export function LeadsTab() {
       )}
 
       <LeadPanel />
+
+      <AlertDialog open={moving !== null} onOpenChange={(open) => !open && setMoving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Move {moving?.name} to Tickets?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They will show under <strong>{findStage(FIRST_TICKET_STAGE)?.label}</strong> in Tickets. Quotes, chat and files stay with them.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={moveToTickets}>Yes, move</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

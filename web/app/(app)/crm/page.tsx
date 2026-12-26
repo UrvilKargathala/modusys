@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Settings, Plus } from "lucide-react";
@@ -10,6 +10,7 @@ import { PipelineTab } from "@/components/crm/pipeline/pipeline-tab";
 import { TasksTab } from "@/components/crm/tasks/tasks-tab";
 import { LeadsTab } from "@/components/crm/leads/leads-tab";
 import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
+import { ServicesTab } from "@/components/crm/services/services-tab";
 import { useLeads } from "@/lib/store/leads-store";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { customersStore } from "@/lib/store/customers-store";
@@ -23,6 +24,7 @@ const tabLabels: Record<string, string> = {
   leads: "Leads",
   tasks: "Tasks",
   vendors: "Vendors",
+  services: "Services",
 };
 
 function CrmPageContent() {
@@ -55,6 +57,16 @@ function CrmPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const tabRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabRow.current;
+    const active = row?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!row || !active) return;
+    const box = row.getBoundingClientRect();
+    const at = active.getBoundingClientRect();
+    row.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+  }, [tab]);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -79,26 +91,29 @@ function CrmPageContent() {
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-        <TabsList>
-          <TabsTrigger value="tickets" className="w-[100px] h-[25px]">Tickets</TabsTrigger>
-          <TabsTrigger value="leads" className="w-[100px] h-[25px]">
-            Leads
-            {newLeadCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
-                {newLeadCount > 9 ? "9+" : newLeadCount}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="tasks" className="w-[100px] h-[25px]">
-            Tasks
-            {pendingTaskCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
-                {pendingTaskCount > 9 ? "9+" : pendingTaskCount}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="vendors" className="w-[100px] h-[25px]">Vendors</TabsTrigger>
-        </TabsList>
+        <div ref={tabRow} className="-m-2 overflow-x-auto p-2 scrollbar-hide">
+          <TabsList>
+            <TabsTrigger value="tickets" className="w-[100px] h-[25px]">Tickets</TabsTrigger>
+            <TabsTrigger value="leads" className="w-[100px] h-[25px]">
+              Leads
+              {newLeadCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
+                  {newLeadCount > 9 ? "9+" : newLeadCount}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="tasks" className="w-[100px] h-[25px]">
+              Tasks
+              {pendingTaskCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
+                  {pendingTaskCount > 9 ? "9+" : pendingTaskCount}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="vendors" className="w-[100px] h-[25px]">Vendors</TabsTrigger>
+            <TabsTrigger value="services" className="w-[100px] h-[25px]">Services</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="tickets" className="pt-6">
           <PipelineTab />
@@ -114,6 +129,10 @@ function CrmPageContent() {
 
         <TabsContent value="vendors" className="pt-6">
           <VendorsTab />
+        </TabsContent>
+
+        <TabsContent value="services" className="pt-6">
+          <ServicesTab />
         </TabsContent>
       </Tabs>
 
@@ -139,7 +158,7 @@ function CrmPageContent() {
             architectId: values.architectId,
             createdById: CURRENT_USER_ID,
           });
-          toastStore.show(`${values.firstName} ${values.lastName} added`, "success");
+          toastStore.show(`${values.firstName} ${values.lastName} added to Upcoming Inquiry in Leads`, "success");
         }}
       />
     </div>

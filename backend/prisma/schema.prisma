@@ -383,6 +383,41 @@ model TaskFile {
   @@index([taskId, createdAt])
 }
 
+model Service {
+  id           String    @id @default(cuid())
+  customerId   String?
+  customerName String    @default("")
+  phone        String    @default("")
+  work         String
+  date         String    @default("")
+  assigneeId   String?
+  status       String    @default("open")
+  doneAt       DateTime?
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  files ServiceFile[]
+
+  @@index([deletedAt, status])
+  @@index([customerId])
+}
+
+model ServiceFile {
+  id           String   @id @default(cuid())
+  serviceId    String
+  service      Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  type         String
+  name         String
+  key          String   @unique
+  sizeBytes    Int
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  @@index([serviceId, createdAt])
+}
+
 model Notification {
   id            String   @id @default(cuid())
   userId        String

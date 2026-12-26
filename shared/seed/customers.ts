@@ -43,6 +43,7 @@ const stageCounts: Record<PipelineStageKey, number> = {
   "onsite-marking": 2,
   production: 4,
   "material-requirement-slip": 2,
+  manufacturing: 2,
   "ready-to-dispatch": 0,
   installation: 1,
   services: 0,
