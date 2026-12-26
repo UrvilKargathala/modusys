@@ -39,7 +39,7 @@ export type Task = {
   files: TaskFile[];
 };
 
-export type TaskUpload = { key: string; name: string } & Partial<FileChoice>;
+export type TaskUpload = { key: string; name: string; drive?: boolean } & Partial<FileChoice>;
 
 type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; project?: ProjectPick | null; moveToStage?: string };
 
@@ -140,7 +140,7 @@ export const tasksStore = {
   uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
     return uploadToStorage("/api/tasks/files/presign", file, onProgress);
   },
-  async saveFiles(id: string, files: TaskUpload[], target: { customerId: string; project: ProjectPick }) {
+  async saveFiles(id: string, files: TaskUpload[], target: { customerId?: string; project?: ProjectPick }) {
     const res = await fetch(`/api/tasks/${id}/files`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

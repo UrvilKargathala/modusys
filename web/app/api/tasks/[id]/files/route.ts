@@ -5,7 +5,7 @@ import { logAudit } from "@backend/server/audit";
 import { serializeTask } from "@backend/server/serialize";
 import { startDriveJobs } from "@backend/server/drive-jobs";
 import { InputError, readProjectPick } from "@backend/server/customer-projects";
-import { addTaskFiles, readTaskUploads } from "@backend/server/task-files";
+import { addTaskFiles, isForDrive, readTaskUploads } from "@backend/server/task-files";
 import { canSeeTask } from "@shared/task-rules";
 
 export const runtime = "nodejs";
@@ -23,10 +23,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if ("error" in uploads) return NextResponse.json({ error: uploads.error }, { status: 400 });
   if (uploads.files.length === 0) return NextResponse.json({ error: "No file" }, { status: 400 });
 
-  const project = readProjectPick(b?.project);
-  if (!project) return NextResponse.json({ error: "Pick a project for the files" }, { status: 400 });
+  const forDrive = uploads.files.some(isForDrive);
+  const project = forDrive ? readProjectPick(b?.project) : null;
+  if (forDrive && !project) return NextResponse.json({ error: "Pick a project for the files" }, { status: 400 });
   const customerId = !task.linkedCustomerId && typeof b?.customerId === "string" && b.customerId ? b.customerId : null;
-  if (!task.linkedCustomerId && !customerId) return NextResponse.json({ error: "Pick a customer when you add files" }, { status: 400 });
+  if (forDrive && !task.linkedCustomerId && !customerId) return NextResponse.json({ error: "Pick a customer for files that go to Google Drive" }, { status: 400 });
   if (customerId && !(await prisma.customer.count({ where: { id: customerId, deletedAt: null } }))) {
     return NextResponse.json({ error: "Customer not found" }, { status: 400 });
   }
@@ -37,7 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   });
   if (row && "error" in row) return NextResponse.json({ error: row.error }, { status: 400 });
   if (!row) return NextResponse.json({ error: "Task not found" }, { status: 404 });
-  startDriveJobs();
+  if (forDrive) startDriveJobs();
   void logAudit({
     action: "TASK_FILE_ADDED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DriveQuestion } from "@/components/crm/tasks/drive-question";
 import { FileChoiceFields } from "@/components/crm/tasks/file-choice";
 import { fileIcon, fileProblem, type FileRules } from "@/components/shared/attached-files";
 import type { TaskUpload } from "@/lib/store/tasks-store";
@@ -17,7 +18,7 @@ import {
   taskFileMime,
   uploadContentType,
 } from "@shared/file-types";
-import { fileChoiceProblem, suggestDocType, type FileChoice } from "@shared/task-docs";
+import { driveChoiceProblem, suggestDocType, type FileChoice } from "@shared/task-docs";
 
 export const TASK_FILE_RULES: FileRules = {
   accept: TASK_FILE_ACCEPT,
@@ -30,14 +31,16 @@ export type PickedFile = { id: string; file: File; percent: number | null; key?:
 
 const kindOf = (file: File) => fileKind(uploadContentType(file.name, file.type));
 
-export const newPicked = (file: File, askChoices: boolean): PickedFile => ({
+export const newPicked = (file: File, toDrive: boolean): PickedFile => ({
   id: `${Date.now()}-${Math.random()}`,
   file,
   percent: null,
-  choice: askChoices ? { docType: suggestDocType(file.name, kindOf(file)), product: null } : undefined,
+  choice: toDrive ? { docType: suggestDocType(kindOf(file)), product: null } : undefined,
 });
 
-export const choicesReady = (picked: PickedFile[]) => picked.every((p) => fileChoiceProblem(p.choice ?? {}) === null);
+export const goesToDrive = (picked: PickedFile[]) => picked.some((p) => p.choice);
+
+export const choicesReady = (picked: PickedFile[]) => picked.every((p) => !p.choice || driveChoiceProblem(p.choice) === null);
 
 export function usePickedFiles(
   upload: (file: File, onProgress: (percent: number) => void) => Promise<string>,
@@ -60,7 +63,7 @@ export function usePickedFiles(
         patch({ key, percent: 100 });
       }
       if (!stillOpen()) return null;
-      files.push({ key, name: p.file.name, ...p.choice });
+      files.push({ key, name: p.file.name, drive: !!p.choice, ...p.choice });
     }
     return files;
   };
@@ -72,29 +75,38 @@ export function TaskFilePicker({
   onChange,
   disabled,
   inputLabel = "Add files to the new task",
-  askChoices = false,
+  askDrive,
   showProblems = false,
 }: {
   picked: PickedFile[];
   onChange: (next: PickedFile[]) => void;
   disabled: boolean;
   inputLabel?: string;
-  askChoices?: boolean;
+  askDrive?: boolean;
   showProblems?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
 
+  const [asking, setAsking] = useState<File[] | null>(null);
+  const forTasks = askDrive !== undefined;
+  const driveFiles = picked.filter((p) => p.choice);
+
+  const take = (files: File[], toDrive: boolean) => onChange([...picked, ...files.map((f) => newPicked(f, toDrive))]);
+
   const add = (list: FileList | null) => {
-    const good: PickedFile[] = [];
+    const good: File[] = [];
     for (const file of Array.from(list ?? [])) {
       const problem = fileProblem(file, TASK_FILE_RULES);
       if (problem) toastStore.show(problem, "error");
-      else good.push(newPicked(file, askChoices));
+      else good.push(file);
     }
     if (picked.length + good.length > TASK_FILE_MAX_COUNT) {
       toastStore.show(`Add up to ${TASK_FILE_MAX_COUNT} files at a time`, "error");
     }
-    onChange([...picked, ...good].slice(0, TASK_FILE_MAX_COUNT));
+    const fits = good.slice(0, TASK_FILE_MAX_COUNT - picked.length);
+    if (fits.length === 0) return;
+    if (askDrive) setAsking(fits);
+    else take(fits, false);
   };
 
   return (
@@ -125,8 +137,8 @@ export function TaskFilePicker({
         />
       </div>
       {picked.length > 0 && (
-        <ul className={cn("flex flex-col gap-1.5 overflow-y-auto", askChoices ? "max-h-72" : "max-h-40")}>
-          {picked.map((p, i) => {
+        <ul className={cn("flex flex-col gap-1.5 overflow-y-auto", forTasks ? "max-h-72" : "max-h-40")}>
+          {picked.map((p) => {
             const Icon = fileIcon(p.file.name, kindOf(p.file));
             const { choice } = p;
             return (
@@ -156,14 +168,15 @@ export function TaskFilePicker({
                     onChange={(next) => onChange(picked.map((x) => (x.id === p.id ? { ...x, choice: next } : x)))}
                   />
                 )}
-                {choice && i === 0 && picked.length > 1 && (
+                {forTasks && !choice && <span className="text-xs font-body text-grey-500">Stays in modusys only</span>}
+                {choice && p === driveFiles[0] && driveFiles.length > 1 && (
                   <button
                     type="button"
-                    disabled={disabled || fileChoiceProblem(choice) !== null}
-                    onClick={() => onChange(picked.map((x) => ({ ...x, choice })))}
+                    disabled={disabled || driveChoiceProblem(choice) !== null}
+                    onClick={() => onChange(picked.map((x) => (x.choice ? { ...x, choice } : x)))}
                     className="self-start rounded py-0.5 text-xs font-body font-medium text-primary hover:underline disabled:text-grey-400 disabled:no-underline"
                   >
-                    Use this for all {picked.length} files
+                    Use this for all {driveFiles.length} files
                   </button>
                 )}
               </li>
@@ -171,6 +184,7 @@ export function TaskFilePicker({
           })}
         </ul>
       )}
+      <DriveQuestion files={asking} onAnswer={(toDrive) => take(asking ?? [], toDrive)} onCancel={() => setAsking(null)} />
     </div>
   );
 }
