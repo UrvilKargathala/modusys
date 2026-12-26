@@ -60,7 +60,7 @@ export function useFollowUp() {
         description: `Quote ${quoteNoOf(q)} has had no activity for ${daysSinceIso(q.updatedAt)} days.`,
         dueDate: istDateString(),
         priority: "high",
-        assigneeId: me.id,
+        assigneeIds: [me.id],
         customerId: q.customerId,
       });
       setFollowed((s) => new Set(s).add(q.id));

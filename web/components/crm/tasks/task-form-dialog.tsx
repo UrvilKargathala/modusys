@@ -16,10 +16,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { UserPicker } from "@/components/crm/tasks/user-picker";
+import { UsersPicker } from "@/components/crm/tasks/user-picker";
 import { TaskFilePicker, type PickedFile } from "@/components/crm/tasks/task-files";
 import { tasksStore, type TaskUpload } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
+import { shortAddress } from "@shared/customer-address";
+import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customersStore, useCustomers } from "@/lib/store/customers-store";
 import { useCurrentUser } from "@/lib/auth/session";
@@ -31,7 +33,7 @@ const taskSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string(),
   dueDate: z.string(),
-  assigneeId: z.string().min(1, "Assignee is required"),
+  assigneeIds: z.array(z.string()).min(1, "Pick at least one assignee").max(TASK_MAX_ASSIGNEES),
   priority: z.enum(["low", "normal", "high", "urgent"]),
   customerId: z.string(),
   moveToStage: z.string(),
@@ -63,7 +65,7 @@ export function TaskFormDialog({
       title: "",
       description: "",
       dueDate: "",
-      assigneeId: currentUser.id,
+      assigneeIds: [currentUser.id],
       priority: "normal",
       customerId: "",
       moveToStage: "",
@@ -72,6 +74,7 @@ export function TaskFormDialog({
 
   const stages = useEffectivePipelineStages();
   const customerId = useWatch({ control, name: "customerId" });
+  const people = useWatch({ control, name: "assigneeIds" }).length;
   const customer = customers.find((c) => c.id === customerId);
   const currentStage = stages.find((s) => s.key === customer?.stage);
   const customerField = register("customerId");
@@ -113,7 +116,7 @@ export function TaskFormDialog({
         title: values.title,
         description: values.description,
         dueDate: values.dueDate,
-        assigneeId: values.assigneeId,
+        assigneeIds: values.assigneeIds,
         priority: values.priority,
         customerId: values.customerId || null,
         files,
@@ -122,7 +125,8 @@ export function TaskFormDialog({
       if (stage) customersStore.stageMovedOnServer(values.customerId, stage.key);
       clear();
       onOpenChange(false);
-      toastStore.show(stage ? `Task created and customer moved to ${stage.label}` : "Task created", "success");
+      const created = values.assigneeIds.length > 1 ? `Task given to ${values.assigneeIds.length} people` : "Task created";
+      toastStore.show(stage ? `${created} and customer moved to ${stage.label}` : created, "success");
     } catch (err) {
       toastStore.show(err instanceof Error ? err.message : "Failed to create task", "error");
     }
@@ -139,7 +143,7 @@ export function TaskFormDialog({
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create Task</DialogTitle>
-          <DialogDescription>Add a task and assign it to a team member.</DialogDescription>
+          <DialogDescription>Add a task and assign it to one or more team members.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-4">
@@ -184,14 +188,19 @@ export function TaskFormDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>Assignee</Label>
+            <Label htmlFor="task-assignees">Assignees</Label>
             <Controller
               control={control}
-              name="assigneeId"
-              render={({ field }) => <UserPicker value={field.value} onChange={field.onChange} />}
+              name="assigneeIds"
+              render={({ field }) => (
+                <UsersPicker id="task-assignees" value={field.value} onChange={field.onChange} max={TASK_MAX_ASSIGNEES} />
+              )}
             />
-            {errors.assigneeId && (
-              <span className="text-xs font-body text-error">{errors.assigneeId.message}</span>
+            {people > 1 && (
+              <span className="text-xs font-body text-grey-500">Each person gets their own task to mark done.</span>
+            )}
+            {errors.assigneeIds && (
+              <span className="text-xs font-body text-error">{errors.assigneeIds.message}</span>
             )}
           </div>
 
@@ -205,11 +214,13 @@ export function TaskFormDialog({
                 void customerField.onChange(e);
               }}
               defaultValue=""
+              searchPlaceholder="Search name or address"
+              menuClassName="w-(--anchor-width) min-w-72"
               className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
             >
               <option value="">None</option>
               {customers.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} data-hint={shortAddress(c)}>
                   {c.name}
                 </option>
               ))}

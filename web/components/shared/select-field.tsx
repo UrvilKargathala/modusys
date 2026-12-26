@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { cn } from "@/lib/utils";
 
-type Opt = { value: string; label: string; disabled?: boolean };
+type Opt = { value: string; label: string; hint?: string; disabled?: boolean };
 export type SelectChange = { target: { value: string; name: string }; currentTarget: { value: string; name: string } };
 
 const text = (n: ReactNode): string =>
@@ -18,10 +18,10 @@ const text = (n: ReactNode): string =>
 function options(children: ReactNode): Opt[] {
   return Children.toArray(children).flatMap((c): Opt[] => {
     if (!isValidElement(c)) return [];
-    const p = c.props as { value?: string | number; disabled?: boolean; children?: ReactNode };
+    const p = c.props as { value?: string | number; disabled?: boolean; children?: ReactNode; "data-hint"?: string };
     if (c.type === Fragment) return options(p.children);
     const label = text(p.children);
-    return [{ value: p.value !== undefined ? String(p.value) : label, label, disabled: p.disabled }];
+    return [{ value: p.value !== undefined ? String(p.value) : label, label, hint: p["data-hint"] || undefined, disabled: p.disabled }];
   });
 }
 
@@ -75,7 +75,7 @@ export function SelectField({
   const current = String(value ?? inner);
   const shown = opts.find((o) => o.value === current) ?? opts[0];
   const searchable = opts.length > 7 || !!onAdd || !!onAddClick;
-  const matched = searchable ? opts.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())) : opts;
+  const matched = searchable ? opts.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(query.toLowerCase())) : opts;
   const picked = current === "" ? undefined : matched.find((o) => o.value === current);
   const results = picked ? [picked, ...matched.filter((o) => o !== picked)] : matched;
   const choose = (v: string) => {
@@ -96,7 +96,10 @@ export function SelectField({
         disabled={disabled}
         className={cn("flex min-w-0 items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60", className)}
       >
-        <span className={cn("min-w-0 truncate", !current && "text-grey-400")}>{shown?.label ?? ""}</span>
+        <span className={cn("min-w-0 truncate", !current && "text-grey-400")}>
+          {shown?.label ?? ""}
+          {shown?.hint && <span className="text-xs text-grey-500"> · {shown.hint}</span>}
+        </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-grey-400" />
       </PopoverTrigger>
       <PopoverContent align="start" className={cn("w-72 p-2", menuClassName)}>
@@ -121,7 +124,10 @@ export function SelectField({
                 o.value === current ? "bg-picked font-medium text-grey-900" : "text-grey-800"
               )}
             >
-              <span className="min-w-0 truncate">{o.label}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate">{o.label}</span>
+                {o.hint && <span className="truncate text-xs font-normal text-grey-500">{o.hint}</span>}
+              </span>
               {o.value === current && <Check className="h-3.5 w-3.5 shrink-0" />}
             </button>
           ))}

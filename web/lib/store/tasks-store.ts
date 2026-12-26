@@ -34,7 +34,7 @@ export type Task = {
 
 export type TaskUpload = { key: string; name: string };
 
-type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "assigneeId" | "customerId"> & { files?: TaskUpload[]; moveToStage?: string };
+type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; moveToStage?: string };
 
 const replaceTask = (updated: Task) => {
   tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
@@ -91,7 +91,7 @@ export const tasksStore = {
         description: input.description,
         dueDate: input.dueDate,
         priority: input.priority,
-        assigneeId: input.assigneeId,
+        assigneeIds: input.assigneeIds,
         linkedCustomerId: input.customerId ?? null,
         files: input.files ?? [],
         moveToStage: input.moveToStage || undefined,
@@ -101,8 +101,8 @@ export const tasksStore = {
       const body = await res.json().catch(() => null);
       throw new Error(body?.error ?? "Failed to create task");
     }
-    const created = (await res.json()) as Task;
-    tasks = [...tasks, created];
+    const created = (await res.json()) as Task[];
+    tasks = [...tasks, ...created];
     emit();
   },
   async toggleComplete(id: string) {
