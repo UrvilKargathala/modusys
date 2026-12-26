@@ -85,6 +85,7 @@ export const customersStore = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });
+    if (!res.ok) throw new Error("Could not add the customer");
     const created = (await res.json()) as Customer;
     all = [created, ...all];
     emit();

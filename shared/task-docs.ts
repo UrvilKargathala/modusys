@@ -1,5 +1,3 @@
-import type { FileKind } from "./file-types";
-
 export const TASK_DOC_TYPES = [
   { key: "measurement", label: "Measurement", asksProduct: true, received: true },
   { key: "architect", label: "Architect file", asksProduct: false, received: true },
@@ -31,8 +29,6 @@ const productOf = (key: unknown) => TASK_PRODUCTS.find((p) => p.key === key);
 export const productLabel = (key: unknown) => productOf(key)?.label ?? "";
 
 export const asksProduct = (docType: string | null | undefined) => docTypeOf(docType)?.asksProduct ?? false;
-
-export const suggestDocType = (kind: FileKind): TaskDocType | null => (kind === "image" || kind === "video" ? "measurement" : null);
 
 export function fileChoiceProblem(choice: { docType?: unknown; product?: unknown }): string | null {
   const doc = docTypeOf(choice.docType);
