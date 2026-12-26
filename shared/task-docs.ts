@@ -1,14 +1,16 @@
-import { isCadFile, type FileKind } from "./file-types";
+import type { FileKind } from "./file-types";
 
 export const TASK_DOC_TYPES = [
-  { key: "measurement", label: "Measurement", asksProduct: true },
-  { key: "architect", label: "Architect file", asksProduct: false },
-  { key: "design", label: "Design or drawing", asksProduct: true },
-  { key: "selection", label: "Material selection", asksProduct: false },
-  { key: "approval", label: "Quotation or approval", asksProduct: false },
-  { key: "proforma", label: "Proforma invoice", asksProduct: false },
-  { key: "production", label: "Production document", asksProduct: true },
+  { key: "measurement", label: "Measurement", asksProduct: true, received: true },
+  { key: "architect", label: "Architect file", asksProduct: false, received: true },
+  { key: "design", label: "Design or drawing", asksProduct: true, received: false },
+  { key: "selection", label: "Material selection", asksProduct: false, received: false },
+  { key: "approval", label: "Quotation or approval", asksProduct: false, received: false },
+  { key: "proforma", label: "Proforma invoice", asksProduct: false, received: false },
+  { key: "production", label: "Production document", asksProduct: true, received: false },
 ] as const;
+
+export const RECEIVED_DOC_TYPES = TASK_DOC_TYPES.filter((d) => d.received);
 
 export const TASK_PRODUCTS = [
   { key: "kitchen", label: "Kitchen" },
@@ -30,16 +32,17 @@ export const productLabel = (key: unknown) => productOf(key)?.label ?? "";
 
 export const asksProduct = (docType: string | null | undefined) => docTypeOf(docType)?.asksProduct ?? false;
 
-export function suggestDocType(name: string, kind: FileKind): TaskDocType | null {
-  if (kind === "image" || kind === "video") return "measurement";
-  return isCadFile(name) ? "design" : null;
-}
+export const suggestDocType = (kind: FileKind): TaskDocType | null => (kind === "image" || kind === "video" ? "measurement" : null);
 
 export function fileChoiceProblem(choice: { docType?: unknown; product?: unknown }): string | null {
   const doc = docTypeOf(choice.docType);
   if (!doc) return "Pick a file type";
   if (doc.asksProduct && !productOf(choice.product)) return "Pick a product";
   return null;
+}
+
+export function driveChoiceProblem(choice: { docType?: unknown; product?: unknown }): string | null {
+  return docTypeOf(choice.docType)?.received ? fileChoiceProblem(choice) : "Pick a file type";
 }
 
 export function cleanFileChoice(choice: { docType?: unknown; product?: unknown }): FileChoice {

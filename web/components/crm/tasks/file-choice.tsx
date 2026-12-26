@@ -1,7 +1,7 @@
 "use client";
 
 import { SelectField } from "@/components/shared/select-field";
-import { asksProduct, cleanFileChoice, fileChoiceProblem, TASK_DOC_TYPES, TASK_PRODUCTS, type FileChoice } from "@shared/task-docs";
+import { asksProduct, cleanFileChoice, driveChoiceProblem, RECEIVED_DOC_TYPES, TASK_PRODUCTS, type FileChoice } from "@shared/task-docs";
 
 const FIELD = "w-full rounded-md border border-grey-100 bg-card px-2 py-1.5 text-xs font-body text-grey-900 outline-none focus:border-primary";
 
@@ -18,7 +18,7 @@ export function FileChoiceFields({
   showProblem: boolean;
   disabled: boolean;
 }) {
-  const problem = showProblem ? fileChoiceProblem(choice) : null;
+  const problem = showProblem ? driveChoiceProblem(choice) : null;
   return (
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -30,7 +30,7 @@ export function FileChoiceFields({
           className={FIELD}
         >
           <option value="" disabled>File type</option>
-          {TASK_DOC_TYPES.map((d) => (
+          {RECEIVED_DOC_TYPES.map((d) => (
             <option key={d.key} value={d.key}>{d.label}</option>
           ))}
         </SelectField>

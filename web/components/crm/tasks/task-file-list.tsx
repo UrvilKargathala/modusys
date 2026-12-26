@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AddTaskFilesDialog } from "@/components/crm/tasks/add-task-files-dialog";
+import { DriveQuestion } from "@/components/crm/tasks/drive-question";
 import { TASK_FILE_RULES } from "@/components/crm/tasks/task-files";
 import { AttachedFiles } from "@/components/shared/attached-files";
 import { DriveStatus } from "@/components/shared/drive-status";
 import { useCurrentUser } from "@/lib/auth/session";
+import { useDriveUse } from "@/lib/hooks/use-drive-settings";
 import { tasksStore, type Task } from "@/lib/store/tasks-store";
 import { driveCopyLabel, driveCopyMoving } from "@shared/drive-copy";
 import { fileChoiceLabel } from "@shared/task-docs";
@@ -13,7 +15,9 @@ import { canRemoveTaskFile } from "@shared/task-rules";
 
 export function TaskFiles({ task, nameOf }: { task: Task; nameOf: (userId: string) => string }) {
   const user = useCurrentUser();
-  const [adding, setAdding] = useState<File[] | null>(null);
+  const drive = useDriveUse(task.customerId ?? "");
+  const [asking, setAsking] = useState<File[] | null>(null);
+  const [adding, setAdding] = useState<{ files: File[]; toDrive: boolean } | null>(null);
   const copying = task.files.some((f) => f.drive && driveCopyMoving(f.drive));
 
   useEffect(() => {
@@ -45,10 +49,11 @@ export function TaskFiles({ task, nameOf }: { task: Task; nameOf: (userId: strin
         }
         removeNote={`will be removed from this task.${task.customerId ? " It stays in the customer's Media and chat." : " This cannot be undone."}`}
         canRemove={(f) => canRemoveTaskFile(user, task, f)}
-        onPick={setAdding}
+        onPick={(files) => (drive.ask ? setAsking(files) : setAdding({ files, toDrive: false }))}
         onRemove={(fileId) => tasksStore.removeFile(task.id, fileId)}
       />
-      {adding && <AddTaskFilesDialog task={task} files={adding} onClose={() => setAdding(null)} />}
+      <DriveQuestion files={asking} onAnswer={(toDrive) => setAdding({ files: asking ?? [], toDrive })} onCancel={() => setAsking(null)} />
+      {adding && <AddTaskFilesDialog task={task} files={adding.files} startWithDrive={adding.toDrive} onClose={() => setAdding(null)} />}
     </>
   );
 }

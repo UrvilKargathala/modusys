@@ -19,12 +19,13 @@ import { Input } from "@/components/ui/input";
 import { UsersPicker } from "@/components/crm/tasks/user-picker";
 import { CustomerSelect } from "@/components/crm/tasks/customer-select";
 import { ProjectField } from "@/components/crm/tasks/project-field";
-import { choicesReady, TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-files";
+import { choicesReady, goesToDrive, TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-files";
 import { tasksStore } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
 import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customersStore, useCustomers } from "@/lib/store/customers-store";
+import { useDriveUse } from "@/lib/hooks/use-drive-settings";
 import { useProjectPick } from "@/lib/hooks/use-project-pick";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
@@ -83,6 +84,8 @@ export function TaskFormDialog({
   const project = useProjectPick(customerId);
   const [tried, setTried] = useState(false);
   const withFiles = picked.length > 0;
+  const toDrive = goesToDrive(picked);
+  const drive = useDriveUse(customerId);
 
   const clear = () => {
     attempt.current += 1;
@@ -93,7 +96,7 @@ export function TaskFormDialog({
   };
 
   const onSubmit = async (values: TaskFormValues) => {
-    if (withFiles && (!values.customerId || !project.pick || !choicesReady(picked))) return;
+    if (toDrive && (!values.customerId || !project.pick || !choicesReady(picked))) return;
     const mine = attempt.current;
     const files = await uploadPicked(() => attempt.current === mine);
     if (!files) return;
@@ -107,17 +110,17 @@ export function TaskFormDialog({
         priority: values.priority,
         customerId: values.customerId || null,
         files,
-        project: withFiles ? project.pick : null,
+        project: toDrive ? project.pick : null,
         moveToStage: stage?.key,
       });
       if (stage) customersStore.stageMovedOnServer(values.customerId, stage.key);
-      if (withFiles) project.refresh();
+      if (toDrive) project.refresh();
       clear();
       onOpenChange(false);
       const created = values.assigneeIds.length > 1 ? `Task given to ${values.assigneeIds.length} people` : "Task created";
       toastStore.show(stage ? `${created} and customer moved to ${stage.label}` : created, "success");
     } catch (err) {
-      if (withFiles) project.refresh();
+      if (toDrive) project.refresh();
       toastStore.show(err instanceof Error ? err.message : "Failed to create task", "error");
     }
   };
@@ -195,7 +198,7 @@ export function TaskFormDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="task-customer">{withFiles ? "Linked Customer" : "Linked Customer (optional)"}</Label>
+            <Label htmlFor="task-customer">{toDrive ? "Linked Customer" : "Linked Customer (optional)"}</Label>
             <CustomerSelect
               id="task-customer"
               {...customerField}
@@ -206,8 +209,8 @@ export function TaskFormDialog({
               defaultValue=""
               emptyLabel="None"
             />
-            {tried && withFiles && !customerId && (
-              <span className="text-xs font-body text-error">Pick a customer when you add files</span>
+            {tried && toDrive && !customerId && (
+              <span className="text-xs font-body text-error">Pick a customer for files that go to Google Drive</span>
             )}
           </div>
 
@@ -242,13 +245,16 @@ export function TaskFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label>Files (optional)</Label>
-            <TaskFilePicker picked={picked} onChange={setPicked} disabled={isSubmitting} askChoices showProblems={tried} />
+            <TaskFilePicker picked={picked} onChange={setPicked} disabled={isSubmitting} askDrive={drive.ask} showProblems={tried} />
           </div>
 
-          {withFiles && !customerId && (
-            <p className="text-xs font-body text-grey-500">Pick a customer above. Files are kept under a customer&apos;s project.</p>
+          {toDrive && !customerId && (
+            <p className="text-xs font-body text-grey-500">Pick a customer above. Google Drive keeps files under a customer&apos;s project.</p>
           )}
-          {withFiles && customerId && <ProjectField id="task-project" project={project} showProblem={tried} disabled={isSubmitting} />}
+          {toDrive && drive.offForCustomer && (
+            <p role="status" className="text-xs font-body text-grey-500">Google Drive is off for this customer, so these files will stay in modusys only.</p>
+          )}
+          {toDrive && customerId && <ProjectField id="task-project" project={project} showProblem={tried} disabled={isSubmitting} />}
 
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting} className={cn("w-full")}>

@@ -6,7 +6,7 @@ import { queueDriveCopies, queueDriveMove } from "./drive-jobs";
 import { InputError, resolveProject, type ProjectPick } from "./customer-projects";
 import { addToGallery, readUploads, type NewFile } from "./uploads";
 import { taskChatMessages } from "@shared/task-chat";
-import { cleanFileChoice, fileChoiceProblem, type FileChoice } from "@shared/task-docs";
+import { cleanFileChoice, driveChoiceProblem, type FileChoice } from "@shared/task-docs";
 
 export const TASK_WITH_FILES = {
   files: { orderBy: { createdAt: "asc" }, include: { project: { select: { name: true } }, driveJob: { select: { status: true, lastError: true } } } },
@@ -19,12 +19,19 @@ type Actor = { id: string; role: string };
 export async function readTaskUploads(input: unknown, userId: string): Promise<{ files: NewTaskFile[] } | { error: string }> {
   const uploads = await readUploads(input, userId, "tasks", (keys) => prisma.taskFile.count({ where: { key: { in: keys } } }));
   if ("error" in uploads) return uploads;
-  const choices = (input ?? []) as { docType?: unknown; product?: unknown }[];
+  const choices = (input ?? []) as { drive?: unknown; docType?: unknown; product?: unknown }[];
   for (const [i, file] of uploads.files.entries()) {
-    const problem = fileChoiceProblem(choices[i]);
+    const problem = choices[i].drive === false ? null : driveChoiceProblem(choices[i]);
     if (problem) return { error: `${file.name}: ${problem.toLowerCase()}` };
   }
-  return { files: uploads.files.map((f, i) => ({ ...f, ...cleanFileChoice(choices[i]) })) };
+  return { files: uploads.files.map((f, i) => ({ ...f, ...cleanFileChoice(choices[i].drive === false ? {} : choices[i]) })) };
+}
+
+export const isForDrive = (file: FileChoice) => file.docType !== null;
+
+async function linkToDrive(tx: Prisma.TransactionClient, files: NewTaskFile[], projectId: string | null) {
+  const jobs = await queueDriveCopies(tx, projectId, files.filter(isForDrive).length);
+  return files.map((f) => (isForDrive(f) ? { projectId, driveJobId: jobs.shift() ?? null } : { projectId: null, driveJobId: null }));
 }
 
 async function shareWithCustomer(
@@ -70,10 +77,10 @@ export async function createTasksWithFiles(
     return await prisma.$transaction(async (tx) => {
       const projectId =
         project && data.linkedCustomerId ? await resolveProject(tx, data.linkedCustomerId, project.pick, project.user) : null;
-      const jobs = await queueDriveCopies(tx, projectId, files.length);
+      const links = await linkToDrive(tx, files, projectId);
       const tasks = [];
       for (const [i, assigneeId] of assigneeIds.entries()) {
-        const own = (i === 0 ? files : copies[i - 1]).map((f, n) => ({ ...f, projectId, driveJobId: jobs[n] }));
+        const own = (i === 0 ? files : copies[i - 1]).map((f, n) => ({ ...f, ...links[n] }));
         tasks.push(await tx.task.create({ data: { ...data, assigneeId, files: { create: own } }, include: TASK_WITH_FILES }));
       }
       const [first] = tasks;
@@ -121,7 +128,7 @@ export async function addTaskFiles(
   taskId: string,
   files: NewTaskFile[],
   actor: Actor,
-  target: { customerId: string | null; project: ProjectPick },
+  target: { customerId: string | null; project: ProjectPick | null },
 ) {
   return prisma.$transaction(async (tx) => {
     const [task] = await tx.$queryRaw<{ linkedCustomerId: string | null; title: string }[]>`
@@ -131,12 +138,13 @@ export async function addTaskFiles(
       throw new InputError("This task was just linked to another customer. Close it and try again.");
     }
     const customerId = task.linkedCustomerId ?? target.customerId;
-    if (!customerId) throw new InputError("Pick a customer when you add files");
-    const projectId = await resolveProject(tx, customerId, target.project, actor);
-    const jobs = await queueDriveCopies(tx, projectId, files.length);
-    await tx.taskFile.createMany({ data: files.map((f, n) => ({ ...f, taskId, projectId, driveJobId: jobs[n] })) });
-    if (!task.linkedCustomerId) await tx.task.update({ where: { id: taskId }, data: { linkedCustomerId: customerId } });
+    if (target.project && !customerId) throw new InputError("Pick a customer for files that go to Google Drive");
+    const projectId = target.project && customerId ? await resolveProject(tx, customerId, target.project, actor) : null;
+    const links = await linkToDrive(tx, files, projectId);
+    await tx.taskFile.createMany({ data: files.map((f, n) => ({ ...f, taskId, ...links[n] })) });
+    if (customerId && !task.linkedCustomerId) await tx.task.update({ where: { id: taskId }, data: { linkedCustomerId: customerId } });
     const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_WITH_FILES });
+    if (!customerId) return row;
     await shareWithCustomer(tx, customerId, task.linkedCustomerId ? files : row.files, {
       title: task.title,
       senderId: actor.id,

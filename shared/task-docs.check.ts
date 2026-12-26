@@ -4,8 +4,10 @@ import {
   canStartProject,
   cleanFileChoice,
   cleanProjectName,
+  driveChoiceProblem,
   fileChoiceLabel,
   fileChoiceProblem,
+  RECEIVED_DOC_TYPES,
   sameProjectName,
   suggestDocType,
   TASK_DOC_TYPES,
@@ -15,10 +17,16 @@ assert.equal(TASK_DOC_TYPES.length, 7);
 assert.deepEqual(TASK_DOC_TYPES.filter((d) => asksProduct(d.key)).map((d) => d.key), ["measurement", "design", "production"]);
 assert.equal(asksProduct("nope"), false);
 
-assert.equal(suggestDocType("a.jpg", "image"), "measurement");
-assert.equal(suggestDocType("a.mp4", "video"), "measurement");
-assert.equal(suggestDocType("Kitchen 2D.DWG", "document"), "design");
-assert.equal(suggestDocType("quote.pdf", "document"), null);
+assert.deepEqual(RECEIVED_DOC_TYPES.map((d) => d.key), ["measurement", "architect"]);
+assert.equal(suggestDocType("image"), "measurement");
+assert.equal(suggestDocType("video"), "measurement");
+assert.equal(suggestDocType("document"), null);
+
+assert.equal(driveChoiceProblem({}), "Pick a file type");
+assert.equal(driveChoiceProblem({ docType: "design", product: "kitchen" }), "Pick a file type");
+assert.equal(driveChoiceProblem({ docType: "measurement" }), "Pick a product");
+assert.equal(driveChoiceProblem({ docType: "measurement", product: "kitchen" }), null);
+assert.equal(driveChoiceProblem({ docType: "architect" }), null);
 
 assert.equal(fileChoiceProblem({}), "Pick a file type");
 assert.equal(fileChoiceProblem({ docType: "toString" }), "Pick a file type");

@@ -3,12 +3,14 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { driveReady } from "./google-drive";
 import { shortAddress } from "@shared/customer-address";
-import { toDriveSettings, type DriveSettings, type DriveSettingsView } from "@shared/drive-settings";
+import { DRIVE_OFF, toDriveSettings, type DriveSettings, type DriveSettingsView } from "@shared/drive-settings";
 
 export const DRIVE_SETTINGS_ID = "singleton";
 
 export const getDriveSettings = async (db: Prisma.TransactionClient): Promise<DriveSettings> =>
   toDriveSettings(await db.driveSettings.findUnique({ where: { id: DRIVE_SETTINGS_ID }, select: { mode: true, customerIds: true } }));
+
+export const getDriveUse = async () => (driveReady() ? getDriveSettings(prisma) : DRIVE_OFF);
 
 export async function driveJobCounts() {
   const rows = await prisma.driveJob.groupBy({ by: ["status"], where: { status: { not: "done" } }, _count: true });
