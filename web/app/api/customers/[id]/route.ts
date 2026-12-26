@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { serializeCustomer } from "@backend/server/serialize";
 import { requireUser, requireRole } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
+import { isRetiredStage } from "@shared/constants/pipelineStages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
       return NextResponse.json({ error: "Only a super admin can delete or restore a customer" }, { status: 403 });
     }
     data.deletedAt = b.deletedAt === null ? null : new Date(b.deletedAt);
+  }
+  if (typeof b.stage === "string" && isRetiredStage(b.stage)) {
+    const current = await prisma.customer.findUnique({ where: { id }, select: { stage: true } });
+    if (current?.stage !== b.stage) {
+      return NextResponse.json({ error: "This stage is no longer used. Pick another one." }, { status: 400 });
+    }
   }
   if (b.stage !== undefined || b.touch) data.lastActivity = new Date();
   const c = await prisma.customer.update({ where: { id }, data });

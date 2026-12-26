@@ -159,6 +159,8 @@ home-screen shortcut.
 4. **Default owner:** Urvil's Modusys account.
 5. **Move to Tickets:** only at Advance paid. Super Admin can override with a confirm for a rare exception.
 
+6. **26 Dec 2026:** Website Inquiry and Upcoming Inquiry moved from Tickets to the start of the Leads board, as the same customer cards. Move to Tickets now lands in Inquiry.
+
 ## 7b. Build notes (L1–L3, 7 Dec 2026)
 
 - Branch `work-leads-l1-l3`. Migrations `20261207120000_add_leads` (4 new tables) and `20261207130000_website_inquiry_lead_id` (one new column on `WebsiteInquiry`); both applied on staging.

@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { serializeCustomer } from "@backend/server/serialize";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
+import { isRetiredStage } from "@shared/constants/pipelineStages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,9 @@ export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
   const b = await req.json();
+  if (typeof b.stage === "string" && isRetiredStage(b.stage)) {
+    return NextResponse.json({ error: "This stage is no longer used" }, { status: 400 });
+  }
   const firstName = (b.firstName ?? "").trim();
   const lastName = (b.lastName ?? "").trim();
   const name = [firstName, lastName].filter(Boolean).join(" ") || (b.name ?? "");

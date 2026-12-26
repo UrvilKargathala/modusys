@@ -12,7 +12,8 @@ export type NotificationType =
   | "leave-rejected"
   | "attendance-correction"
   | "app-error"
-  | "vendor-enquiry";
+  | "vendor-enquiry"
+  | "service-assigned";
 
 export type AppNotification = {
   id: string;

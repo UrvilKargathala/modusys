@@ -1,9 +1,10 @@
 import "server-only";
 import { createHash } from "crypto";
-import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, LeadFile, MessageReaction, Task, TaskFile, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
+import type { Customer, Architect, User, ArchitectPartner, Message, MediaAttachment, LeadFile, MessageReaction, Task, TaskFile, Service, ServiceFile, Vendor, PurchaseOrder, PurchaseOrderLine } from "@prisma/client";
 import { asPoStatus, type VendorContact, type PoGroup, type GstMode, type PoMaterial } from "@shared/purchase-order";
 import type { ArchitectSiteEngineer } from "@shared/models/architect";
 import type { FileKind } from "@shared/file-types";
+import type { ServiceStatus } from "@shared/services";
 
 export function serializeUser(u: User) {
   return {
@@ -190,6 +191,31 @@ export function serializeTask(t: Task & { files: TaskFile[] }) {
       type: f.type as FileKind,
       name: f.name,
       url: `/api/files/task_${f.id}`,
+      sizeBytes: f.sizeBytes,
+      uploadedById: f.uploadedById,
+      createdAt: f.createdAt.toISOString(),
+    })),
+  };
+}
+
+export function serializeService(s: Service & { files: ServiceFile[] }) {
+  return {
+    id: s.id,
+    customerId: s.customerId,
+    customerName: s.customerName,
+    phone: s.phone,
+    work: s.work,
+    date: s.date,
+    assigneeId: s.assigneeId,
+    status: s.status as ServiceStatus,
+    doneAt: s.doneAt?.toISOString() ?? null,
+    createdById: s.createdById,
+    createdAt: s.createdAt.toISOString(),
+    files: s.files.map((f) => ({
+      id: f.id,
+      type: f.type as FileKind,
+      name: f.name,
+      url: `/api/files/service_${f.id}`,
       sizeBytes: f.sizeBytes,
       uploadedById: f.uploadedById,
       createdAt: f.createdAt.toISOString(),

@@ -14,7 +14,7 @@ import {
 import { useLinkedQuotes } from "@/lib/quotes/linked-quotes";
 import type { Customer } from "@shared/models/customer";
 
-const ACTIVE_STAGES = new Set(["production", "material-requirement-slip", "ready-to-dispatch", "installation"]);
+const ACTIVE_STAGES = new Set(["production", "manufacturing", "material-requirement-slip", "ready-to-dispatch", "installation"]);
 
 export function DeleteCustomerDialog({
   open,

@@ -19,7 +19,7 @@ function Person({ name }: { name: string }) {
   );
 }
 
-export function UserPicker({ value, onChange }: { value: string; onChange: (userId: string) => void }) {
+export function UserPicker({ id, value, onChange }: { id?: string; value: string; onChange: (userId: string) => void }) {
   const users = useOrgUsers();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -31,6 +31,7 @@ export function UserPicker({ value, onChange }: { value: string; onChange: (user
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        id={id}
         className="flex w-full items-center justify-between rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
       >
         {selected ? (

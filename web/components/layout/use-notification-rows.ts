@@ -59,6 +59,7 @@ export function useNotificationRows() {
           else if (n.type === "leave-approved" || n.type === "leave-rejected") router.push("/leaves");
           else if (n.type === "attendance-correction") router.push(n.relatedTaskId || "/attendance/calendar");
           else if (n.type === "vendor-enquiry") router.push(n.relatedTaskId || "/crm?tab=vendors");
+          else if (n.type === "service-assigned") router.push(n.relatedTaskId || "/crm?tab=services");
           else if (n.type === "app-error") router.push(n.relatedTaskId || "/admin/logs?tab=errors");
           else taskPanelStore.open(n.relatedTaskId);
         },

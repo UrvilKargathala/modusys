@@ -12,6 +12,7 @@ import { useOpenCustomerId, usePanelShowActivity, usePanelOpenedTab, customerPan
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
 import { profileOverridesStore, useProfileOverride } from "@/lib/store/customer-profile-overrides-store";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
+import { findStage } from "@shared/constants/pipelineStages";
 import { getCurrentUser, CURRENT_USER_ID } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 
@@ -53,7 +54,7 @@ export function CustomerPanel() {
   const customers = useCustomers();
   const effectiveStages = useEffectivePipelineStages();
   const customer = customerId ? customers.find((c) => c.id === customerId) : undefined;
-  const stage = customer ? effectiveStages.find((s) => s.key === customer.stage) : undefined;
+  const stage = customer ? effectiveStages.find((s) => s.key === customer.stage) ?? findStage(customer.stage) : undefined;
   const override = useProfileOverride(customerId ?? "");
 
   const handleDelete = () => {

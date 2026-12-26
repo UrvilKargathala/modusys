@@ -17,7 +17,7 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
 import { columnGroups } from "@shared/constants/pipelineGroups";
-import { pipelineStages, type PipelineStage, type PipelineStageKey } from "@shared/constants/pipelineStages";
+import { findStage, isRetiredStage, retiredStagesInUse, ticketStages, type PipelineStage, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { useCustomPipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import type { Customer } from "@shared/models/customer";
 
@@ -59,15 +59,18 @@ export function KanbanBoard({
 
   const filteredStage =
     stageFilter !== "all"
-      ? pipelineStages.find((s) => s.key === stageFilter)
+      ? ticketStages.find((s) => s.key === stageFilter)
         ?? customGroup.find((s) => s.key === stageFilter)
       : null;
 
+  const retired = retiredStagesInUse(customers);
   const visibleGroups = filteredStage
     ? []
-    : customGroup.length > 0
-      ? [...columnGroups, { key: "custom", stages: customGroup }]
-      : columnGroups;
+    : [
+        ...columnGroups,
+        ...(customGroup.length > 0 ? [{ key: "custom", stages: customGroup }] : []),
+        ...(retired.length > 0 ? [{ key: "retired", stages: retired }] : []),
+      ];
 
   const handleDragStart = (event: DragStartEvent) => {
     const customer = customers.find((c) => c.id === String(event.active.id));
@@ -82,13 +85,13 @@ export function KanbanBoard({
     const customerId = String(active.id);
     const nextStage = String(over.id) as PipelineStageKey;
     const customer = customers.find((c) => c.id === customerId);
-    if (!customer || customer.stage === nextStage) return;
+    if (!customer || customer.stage === nextStage || isRetiredStage(nextStage)) return;
 
     setPendingMove({
       customerId,
       customerName: customer.name,
       nextStage,
-      nextStageLabel: pipelineStages.find((s) => s.key === nextStage)?.label ?? nextStage,
+      nextStageLabel: (findStage(nextStage) ?? customGroup.find((s) => s.key === nextStage))?.label ?? nextStage,
     });
   };
 
@@ -141,7 +144,7 @@ export function KanbanBoard({
           {activeCustomer && (
             <CustomerCard
               customer={activeCustomer}
-              stageColor={pipelineStages.find((s) => s.key === activeCustomer.stage)?.color ?? "grey"}
+              stageColor={findStage(activeCustomer.stage)?.color ?? "grey"}
               overlay
             />
           )}

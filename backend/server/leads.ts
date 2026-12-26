@@ -11,6 +11,7 @@ import {
   type LeadSource,
   type LeadStatus,
 } from "@shared/constants/leads";
+import { FIRST_TICKET_STAGE } from "@shared/constants/pipelineStages";
 import { leadFileToMedia } from "./lead-files";
 import type { ReportEvent } from "@shared/leads-reports";
 
@@ -240,7 +241,7 @@ export async function moveLeadToTicket(id: string, user: { id: string; role: str
         mobile: lead.phone,
         email: lead.email,
         city: lead.area,
-        stage: "upcoming-inquiry",
+        stage: FIRST_TICKET_STAGE,
         createdById: user.id,
       },
       select: { id: true },

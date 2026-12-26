@@ -104,7 +104,7 @@ export function PipelineStagesEditor() {
       <Card className="p-4">
         <h2 className="font-heading text-sm font-semibold text-grey-900">Built-in stages</h2>
         <p className="mt-1 text-xs font-body text-grey-500">
-          Live in code (v1). Renames + retirements land in v2.
+          Website Inquiry and Upcoming Inquiry show in Leads. The rest show in Tickets.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {pipelineStages.map((s) => {

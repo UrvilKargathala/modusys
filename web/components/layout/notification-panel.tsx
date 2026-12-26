@@ -102,7 +102,7 @@ export function NotificationRowItem({ n, onOpen }: { n: NotificationRow; onOpen:
 
 export const TABS = [
   { key: "all", label: "View all", kinds: null },
-  { key: "tasks", label: "Tasks", kinds: ["assigned", "completed", "mentioned", "task-assigned", "task-completed", "task-due"] },
+  { key: "tasks", label: "Tasks", kinds: ["assigned", "completed", "mentioned", "service-assigned", "task-assigned", "task-completed", "task-due"] },
   { key: "sales", label: "Sales", kinds: ["new-lead", "stale-quote", "quote-status", "vendor-enquiry"] },
   { key: "team", label: "Team", kinds: ["leave-requested", "leave-approved", "leave-rejected", "attendance-correction"] },
   { key: "alerts", label: "Alerts", kinds: ["app-error"] },

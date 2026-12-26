@@ -1,5 +1,6 @@
 "use client";
 
+import type { KeyboardEvent, ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { GripVertical, MapPin, Check } from "lucide-react";
 import { BOARD_CARD_TOUCH } from "@/components/shared/use-board-sensors";
@@ -21,32 +22,44 @@ export function CustomerCard({
   stageColor,
   muted,
   overlay,
+  fixed,
+  action,
 }: {
   customer: Customer;
   stageColor: PipelineStageColor;
   muted?: boolean;
   overlay?: boolean;
+  fixed?: boolean;
+  action?: ReactNode;
 }) {
+  const still = overlay || fixed;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: customer.id,
-    disabled: overlay,
+    disabled: still,
   });
   const colors = stageColorTokens[stageColor];
   const done = useIsStageDone(customer.id, customer.stage);
 
   return (
     <div
-      ref={overlay ? undefined : setNodeRef}
-      {...(overlay ? {} : attributes)}
-      {...(overlay ? {} : listeners)}
+      ref={still ? undefined : setNodeRef}
+      {...(still ? {} : attributes)}
+      {...(still ? {} : listeners)}
+      {...(fixed && {
+        role: "button",
+        tabIndex: 0,
+        onKeyDown: (e: KeyboardEvent) => {
+          if (e.key === "Enter" && e.target === e.currentTarget) customerPanelStore.open(customer.id);
+        },
+      })}
       onClick={() => !overlay && customerPanelStore.open(customer.id)}
       style={{
         backgroundColor: muted ? undefined : colors.light,
         transform: !overlay && transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
       className={cn(
-        "group relative flex cursor-grab flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow active:cursor-grabbing [&_.font-number]:font-normal",
-        BOARD_CARD_TOUCH,
+        "group relative flex flex-col gap-1.5 rounded-lg border border-grey-100 bg-card py-2.5 pl-3 pr-2 text-left shadow-sm transition-shadow [&_.font-number]:font-normal",
+        fixed ? "cursor-pointer" : cn("cursor-grab active:cursor-grabbing", BOARD_CARD_TOUCH),
         isDragging && !overlay && "z-10 opacity-60 shadow-lg",
         overlay && "w-72 rotate-2 cursor-grabbing shadow-xl",
         muted && "opacity-60"
@@ -67,10 +80,10 @@ export function CustomerCard({
         >
           {withNumberFont(customer.name)}
         </span>
-        <GripVertical
+        {!fixed && <GripVertical
           aria-hidden="true"
           className="h-3.5 w-3.5 shrink-0 text-grey-300 opacity-0 transition-opacity group-hover:opacity-100"
-        />
+        />}
         <button
           type="button"
           role="checkbox"
@@ -102,6 +115,7 @@ export function CustomerCard({
           Final Offer: <span className="font-number">₹{customer.finalOfferLakh.toFixed(1)}L</span>
         </span>
       )}
+      {action}
     </div>
   );
 }

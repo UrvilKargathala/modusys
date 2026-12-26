@@ -1,24 +1,26 @@
 "use client";
 
-import { pipelineStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
+import type { PipelineStage, PipelineStageKey } from "@shared/constants/pipelineStages";
 import { ListSection } from "@/components/crm/pipeline/list-section";
 import type { Customer } from "@shared/models/customer";
 
 const CLOSED_STAGES = new Set<PipelineStageKey>(["site-completed", "cancel-order"]);
 
 export function ListView({
+  stages: allStages,
   customersByStage,
   sectionState,
   onToggleSection,
   stageFilter,
 }: {
+  stages: PipelineStage[];
   customersByStage: Record<string, Customer[]>;
   sectionState: Record<string, boolean>;
   onToggleSection: (stageKey: PipelineStageKey) => void;
   stageFilter: PipelineStageKey | "all";
 }) {
   const stages =
-    stageFilter === "all" ? pipelineStages : pipelineStages.filter((s) => s.key === stageFilter);
+    stageFilter === "all" ? allStages : allStages.filter((s) => s.key === stageFilter);
 
   return (
     <div className="flex flex-col gap-2">

@@ -40,6 +40,7 @@ export type PipelineStageKey =
   | "onsite-measurements"
   | "onsite-marking"
   | "production"
+  | "manufacturing"
   | "material-requirement-slip"
   | "ready-to-dispatch"
   | "installation"
@@ -53,19 +54,39 @@ export type PipelineStage = {
   color: PipelineStageColor;
 };
 
-export const pipelineStages: PipelineStage[] = [
+export const leadStages: PipelineStage[] = [
   { key: "website-inquiry", label: "Website Inquiry", color: "teal" },
   { key: "upcoming-inquiry", label: "Upcoming Inquiry", color: "grey" },
-  { key: "inquiry-in-process", label: "Inquiry In Process", color: "info" },
-  { key: "design", label: "Design", color: "purple" },
+];
+
+export const FIRST_TICKET_STAGE = "inquiry-in-process" satisfies PipelineStageKey;
+
+export const ticketStages: PipelineStage[] = [
+  { key: "inquiry-in-process", label: "Inquiry", color: "info" },
   { key: "quotation", label: "Quotation", color: "primary" },
-  { key: "onsite-measurements", label: "Onsite Measurements", color: "cyan" },
-  { key: "onsite-marking", label: "Onsite Marking", color: "brown" },
+  { key: "onsite-marking", label: "Ongoing", color: "brown" },
   { key: "production", label: "Production", color: "orange" },
-  { key: "material-requirement-slip", label: "Material Requirement Slip", color: "indigo" },
+  { key: "manufacturing", label: "Manufacturing", color: "purple" },
   { key: "ready-to-dispatch", label: "Ready To Dispatch", color: "secondary" },
   { key: "installation", label: "Installation", color: "pink" },
-  { key: "services", label: "Services", color: "warning" },
   { key: "site-completed", label: "Site Completed", color: "success" },
   { key: "cancel-order", label: "Cancel Order", color: "error" },
 ];
+
+export const retiredStages: PipelineStage[] = [
+  { key: "design", label: "Design", color: "purple" },
+  { key: "onsite-measurements", label: "Onsite Measurements", color: "cyan" },
+  { key: "material-requirement-slip", label: "Material Requirement Slip", color: "indigo" },
+  { key: "services", label: "Services", color: "warning" },
+];
+
+export const pipelineStages: PipelineStage[] = [...leadStages, ...ticketStages];
+
+export const isLeadStage = (key: string) => leadStages.some((s) => s.key === key);
+export const isRetiredStage = (key: string) => retiredStages.some((s) => s.key === key);
+
+export const findStage = (key: string): PipelineStage | undefined =>
+  [...pipelineStages, ...retiredStages].find((s) => s.key === key);
+
+export const retiredStagesInUse = (customers: { stage: string }[]): PipelineStage[] =>
+  retiredStages.filter((s) => customers.some((c) => c.stage === s.key));
