@@ -15,6 +15,7 @@ import {
   BarChart3,
   CheckSquare,
   Link2,
+  FolderSync,
   type LucideIcon,
   ClipboardList,
   IdCard,
@@ -96,6 +97,7 @@ export const payrollItems: NavItem[] = [
 export const administrationItems: NavItem[] = [
   { label: "User Management", href: "/users", icon: UserCog, roles: SUPER },
   { label: "Users ↔ Employees", href: "/admin/users-employees", icon: Link2, roles: SUPER },
+  { label: "Google Drive", href: "/admin/drive", icon: FolderSync, roles: SUPER },
   { label: "Logs", href: "/admin/logs", icon: ScrollText, roles: SUPER },
 ];
 

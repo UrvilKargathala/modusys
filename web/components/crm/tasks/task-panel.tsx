@@ -12,7 +12,7 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { getPriority } from "@shared/constants/priority";
 import { useCurrentUser } from "@/lib/auth/session";
-import { TaskFiles } from "@/components/crm/tasks/task-files";
+import { TaskFiles } from "@/components/crm/tasks/task-file-list";
 import { canToggleTask } from "@shared/task-rules";
 import { cn } from "@/lib/utils";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { SelectField } from "@/components/shared/select-field";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,13 +17,15 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { UsersPicker } from "@/components/crm/tasks/user-picker";
-import { TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-files";
+import { CustomerSelect } from "@/components/crm/tasks/customer-select";
+import { ProjectField } from "@/components/crm/tasks/project-field";
+import { choicesReady, TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-files";
 import { tasksStore } from "@/lib/store/tasks-store";
 import { priorities } from "@shared/constants/priority";
-import { shortAddress } from "@shared/customer-address";
 import { TASK_MAX_ASSIGNEES } from "@shared/task-rules";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customersStore, useCustomers } from "@/lib/store/customers-store";
+import { useProjectPick } from "@/lib/hooks/use-project-pick";
 import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
@@ -78,14 +80,20 @@ export function TaskFormDialog({
   const customer = customers.find((c) => c.id === customerId);
   const currentStage = stages.find((s) => s.key === customer?.stage);
   const customerField = register("customerId");
+  const project = useProjectPick(customerId);
+  const [tried, setTried] = useState(false);
+  const withFiles = picked.length > 0;
 
   const clear = () => {
     attempt.current += 1;
     setPicked([]);
+    setTried(false);
+    project.clear();
     reset();
   };
 
   const onSubmit = async (values: TaskFormValues) => {
+    if (withFiles && (!values.customerId || !project.pick || !choicesReady(picked))) return;
     const mine = attempt.current;
     const files = await uploadPicked(() => attempt.current === mine);
     if (!files) return;
@@ -99,14 +107,17 @@ export function TaskFormDialog({
         priority: values.priority,
         customerId: values.customerId || null,
         files,
+        project: withFiles ? project.pick : null,
         moveToStage: stage?.key,
       });
       if (stage) customersStore.stageMovedOnServer(values.customerId, stage.key);
+      if (withFiles) project.refresh();
       clear();
       onOpenChange(false);
       const created = values.assigneeIds.length > 1 ? `Task given to ${values.assigneeIds.length} people` : "Task created";
       toastStore.show(stage ? `${created} and customer moved to ${stage.label}` : created, "success");
     } catch (err) {
+      if (withFiles) project.refresh();
       toastStore.show(err instanceof Error ? err.message : "Failed to create task", "error");
     }
   };
@@ -125,7 +136,7 @@ export function TaskFormDialog({
           <DialogDescription>Add a task and assign it to one or more team members.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-4">
+        <form onSubmit={(e) => { setTried(true); void handleSubmit(onSubmit)(e); }} noValidate className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="task-title">Title</Label>
             <Input id="task-title" placeholder="e.g. Follow up on quote" {...register("title")} />
@@ -184,8 +195,8 @@ export function TaskFormDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="task-customer">Linked Customer (optional)</Label>
-            <SelectField
+            <Label htmlFor="task-customer">{withFiles ? "Linked Customer" : "Linked Customer (optional)"}</Label>
+            <CustomerSelect
               id="task-customer"
               {...customerField}
               onChange={(e) => {
@@ -193,17 +204,11 @@ export function TaskFormDialog({
                 void customerField.onChange(e);
               }}
               defaultValue=""
-              searchPlaceholder="Search name or address"
-              menuClassName="w-(--anchor-width) min-w-72"
-              className="w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
-            >
-              <option value="">None</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id} data-hint={shortAddress(c)}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
+              emptyLabel="None"
+            />
+            {tried && withFiles && !customerId && (
+              <span className="text-xs font-body text-error">Pick a customer when you add files</span>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -237,12 +242,17 @@ export function TaskFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label>Files (optional)</Label>
-            <TaskFilePicker picked={picked} onChange={setPicked} disabled={isSubmitting} />
+            <TaskFilePicker picked={picked} onChange={setPicked} disabled={isSubmitting} askChoices showProblems={tried} />
           </div>
+
+          {withFiles && !customerId && (
+            <p className="text-xs font-body text-grey-500">Pick a customer above. Files are kept under a customer&apos;s project.</p>
+          )}
+          {withFiles && customerId && <ProjectField id="task-project" project={project} showProblem={tried} disabled={isSubmitting} />}
 
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting} className={cn("w-full")}>
-              {isSubmitting && picked.length > 0 ? "Uploading files…" : "Create Task"}
+              {isSubmitting && withFiles ? "Uploading files…" : "Create Task"}
             </Button>
           </DialogFooter>
         </form>

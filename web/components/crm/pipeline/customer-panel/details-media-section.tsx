@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DetailsSection } from "@/components/crm/pipeline/customer-panel/details-section";
+import { DriveFolderLinks } from "@/components/crm/pipeline/customer-panel/drive-folder-links";
 import { MediaGallery } from "@/components/crm/pipeline/customer-panel/media-gallery";
 import { useCustomerMedia } from "@/lib/store/customer-media-store";
 import type { CustomerPanelTab } from "@/lib/store/customer-panel-store";
@@ -66,6 +67,7 @@ export function DetailsMediaSection({
         )}
       </div>
 
+      {expanded && <DriveFolderLinks customer={customer} />}
       {expanded && (tab === "details" ? <DetailsSection customer={customer} /> : <MediaGallery customerId={customer.id} customerName={customer.name} />)}
     </div>
   );

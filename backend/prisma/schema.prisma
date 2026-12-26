@@ -370,17 +370,63 @@ model Task {
 }
 
 model TaskFile {
-  id           String   @id @default(cuid())
+  id           String           @id @default(cuid())
   taskId       String
-  task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task         Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
   type         String
   name         String
-  key          String   @unique
+  key          String           @unique
   sizeBytes    Int
   uploadedById String?
-  createdAt    DateTime @default(now())
+  docType      String?
+  product      String?
+  projectId    String?
+  project      CustomerProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  driveJobId   String?
+  driveJob     DriveJob?        @relation(fields: [driveJobId], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
 
   @@index([taskId, createdAt])
+  @@index([projectId])
+  @@index([driveJobId])
+}
+
+model DriveJob {
+  id          String   @id @default(cuid())
+  projectId   String
+  kind        String   @default("copy")
+  status      String   @default("waiting")
+  tries       Int      @default(0)
+  nextTryAt   DateTime @default(now())
+  lastError   String   @default("")
+  driveFileId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  files TaskFile[]
+
+  @@index([status, nextTryAt])
+  @@index([projectId, status])
+}
+
+model DriveSettings {
+  id          String   @id @default("singleton")
+  mode        String   @default("off")
+  customerIds String[] @default([])
+  updatedAt   DateTime @updatedAt
+}
+
+model CustomerProject {
+  id            String   @id @default(cuid())
+  customerId    String
+  name          String
+  driveFolderId String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  files TaskFile[]
+
+  @@unique([customerId, name])
 }
 
 model Service {

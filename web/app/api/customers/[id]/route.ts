@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { serializeCustomer } from "@backend/server/serialize";
 import { requireUser, requireRole } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
+import { queueDriveMove, queueDriveRename, startDriveJobs } from "@backend/server/drive-jobs";
 import { isRetiredStage } from "@shared/constants/pipelineStages";
 
 export const runtime = "nodejs";
@@ -52,7 +53,17 @@ export async function PATCH(req: Request, { params }: Ctx) {
     }
   }
   if (b.stage !== undefined || b.touch) data.lastActivity = new Date();
-  const c = await prisma.customer.update({ where: { id }, data });
+  const { c, folderChanged } = await prisma.$transaction(async (tx) => {
+    const [before] = await tx.$queryRaw<{ stage: string; name: string; customerCode: string }[]>`
+      SELECT "stage", "name", "customerCode" FROM "Customer" WHERE "id" = ${id} FOR UPDATE`;
+    const after = await tx.customer.update({ where: { id }, data });
+    const moved = before?.stage !== after.stage;
+    const renamed = before?.name !== after.name || before?.customerCode !== after.customerCode;
+    if (moved) await queueDriveMove(tx, id);
+    if (renamed) await queueDriveRename(tx, id);
+    return { c: after, folderChanged: moved || renamed };
+  });
+  if (folderChanged) startDriveJobs();
   void logAudit({
     action: "CUSTOMER_UPDATED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },

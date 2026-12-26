@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Download, DraftingCompass, FileText, Film, Image as ImageIcon, Paperclip, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,9 @@ export function AttachedFiles<T extends AttachedFile>({
   removeNote,
   canRemove = () => true,
   onUpload,
+  onPick,
+  noteOf,
+  footerOf,
   onRemove,
   className,
 }: {
@@ -62,7 +65,10 @@ export function AttachedFiles<T extends AttachedFile>({
   sourceOf: (file: T) => string;
   removeNote: string;
   canRemove?: (file: T) => boolean;
-  onUpload: (files: File[], onProgress: (index: number, percent: number) => void) => Promise<string[]>;
+  onUpload?: (files: File[], onProgress: (index: number, percent: number) => void) => Promise<string[]>;
+  onPick?: (files: File[]) => void;
+  noteOf?: (file: T) => string;
+  footerOf?: (file: T) => ReactNode;
   onRemove: (fileId: string) => Promise<void>;
   className?: string;
 }) {
@@ -82,6 +88,8 @@ export function AttachedFiles<T extends AttachedFile>({
       else good.push(file);
     }
     if (good.length === 0) return;
+    onPick?.(good);
+    if (!onUpload) return;
     const rows = good.map((file) => ({ id: `${Date.now()}-${Math.random()}`, name: file.name, percent: 0 }));
     const ids = new Set(rows.map((r) => r.id));
     setUploads((u) => [...u, ...rows]);
@@ -148,12 +156,13 @@ export function AttachedFiles<T extends AttachedFile>({
                     <span className="font-number">{formatFileSize(f.sizeBytes)} · {dmyTime(f.createdAt)}</span>
                     {" · "}{sourceOf(f)}
                   </span>
+                  {noteOf?.(f) && <span className="break-words text-[11px] font-body text-grey-600">{noteOf(f)}</span>}
                 </span>
               </>
             );
             const row = "flex min-w-0 flex-1 items-center gap-2.5 text-left";
             return (
-              <li key={f.id} className="flex items-center gap-1 rounded-lg border border-grey-100 bg-card p-2">
+              <li key={f.id} className="flex flex-wrap items-center gap-1 rounded-lg border border-grey-100 bg-card p-2">
                 {bulk.selecting && (
                   <input
                     type="checkbox"
@@ -176,6 +185,7 @@ export function AttachedFiles<T extends AttachedFile>({
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
+                {footerOf?.(f)}
               </li>
             );
           })}
