@@ -9,7 +9,6 @@ import {
   fileChoiceProblem,
   RECEIVED_DOC_TYPES,
   sameProjectName,
-  suggestDocType,
   TASK_DOC_TYPES,
 } from "./task-docs";
 
@@ -18,9 +17,6 @@ assert.deepEqual(TASK_DOC_TYPES.filter((d) => asksProduct(d.key)).map((d) => d.k
 assert.equal(asksProduct("nope"), false);
 
 assert.deepEqual(RECEIVED_DOC_TYPES.map((d) => d.key), ["measurement", "architect"]);
-assert.equal(suggestDocType("image"), "measurement");
-assert.equal(suggestDocType("video"), "measurement");
-assert.equal(suggestDocType("document"), null);
 
 assert.equal(driveChoiceProblem({}), "Pick a file type");
 assert.equal(driveChoiceProblem({ docType: "design", product: "kitchen" }), "Pick a file type");

@@ -2,11 +2,8 @@
 
 import { SelectField } from "@/components/shared/select-field";
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
 import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { useBoardSensors } from "@/components/shared/use-board-sensors";
-import { Button } from "@/components/ui/button";
-import { TaskFormDialog } from "@/components/crm/tasks/task-form-dialog";
 import { TaskKanbanColumn, type TaskColumnKey } from "@/components/crm/tasks/task-kanban-column";
 import { TaskCard } from "@/components/crm/tasks/task-card";
 import { useTasks, visibleTasks, tasksStore, type Task, type TaskScope } from "@/lib/store/tasks-store";
@@ -27,7 +24,6 @@ export function TasksTab() {
   const users = useOrgUsers();
   const [scope, setScope] = useState<TaskScope>(canSeeAll ? "all" : "mine");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
-  const [formOpen, setFormOpen] = useState(false);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
 
   const sensors = useBoardSensors();
@@ -69,53 +65,46 @@ export function TasksTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex rounded-lg bg-light-600 p-0.5">
-            {scopeOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setScope(option.value)}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-body font-medium transition-colors",
-                  scope === option.value
-                    ? "bg-card text-primary shadow-sm"
-                    : "text-grey-400 hover:text-grey-700"
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-
-          {canSeeAll && scope === "all" && (
-            <>
-              <div className="h-5 w-px bg-grey-100" />
-              <SelectField
-                value={assigneeFilter}
-                onChange={(e) => setAssigneeFilter(e.target.value)}
-                aria-label="Show tasks for"
-                className="h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body font-medium text-grey-700 outline-none focus:border-primary"
-              >
-                <option value="all">Show tasks for: Everyone</option>
-                <option value={currentUser.id}>Me ({currentUser.name})</option>
-                {users
-                  .filter((u) => u.id !== currentUser.id)
-                  .map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-              </SelectField>
-            </>
-          )}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-lg bg-light-600 p-0.5">
+          {scopeOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setScope(option.value)}
+              className={cn(
+                "rounded-md px-3 py-1.5 text-sm font-body font-medium transition-colors",
+                scope === option.value
+                  ? "bg-card text-primary shadow-sm"
+                  : "text-grey-400 hover:text-grey-700"
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
 
-        <Button size="sm" onClick={() => setFormOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Create Task
-        </Button>
+        {canSeeAll && scope === "all" && (
+          <>
+            <div className="h-5 w-px bg-grey-100" />
+            <SelectField
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Show tasks for"
+              className="h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body font-medium text-grey-700 outline-none focus:border-primary"
+            >
+              <option value="all">Show tasks for: Everyone</option>
+              <option value={currentUser.id}>Me ({currentUser.name})</option>
+              {users
+                .filter((u) => u.id !== currentUser.id)
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+            </SelectField>
+          </>
+        )}
       </div>
 
       <DndContext id="tasks-kanban" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -126,8 +115,6 @@ export function TasksTab() {
 
         <DragOverlay>{activeTask && <TaskCard task={activeTask} overlay />}</DragOverlay>
       </DndContext>
-
-      <TaskFormDialog open={formOpen} onOpenChange={setFormOpen} />
     </div>
   );
 }

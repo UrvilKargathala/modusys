@@ -7,16 +7,14 @@ import { Settings, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PipelineTab } from "@/components/crm/pipeline/pipeline-tab";
+import { TaskFormDialog } from "@/components/crm/tasks/task-form-dialog";
 import { TasksTab } from "@/components/crm/tasks/tasks-tab";
 import { LeadsTab } from "@/components/crm/leads/leads-tab";
 import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
 import { ServicesTab } from "@/components/crm/services/services-tab";
 import { useLeads } from "@/lib/store/leads-store";
-import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
-import { customersStore } from "@/lib/store/customers-store";
 import { useArchitects } from "@/lib/store/architects-store";
-import { CURRENT_USER_ID, getCurrentUser } from "@/lib/auth/session";
-import { toastStore } from "@/lib/store/toast-store";
+import { getCurrentUser } from "@/lib/auth/session";
 import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
 
 const tabLabels: Record<string, string> = {
@@ -85,7 +83,7 @@ function CrmPageContent() {
           </Link>
           <Button size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" />
-            New Customer
+            Create Task
           </Button>
         </div>
       </div>
@@ -136,31 +134,7 @@ function CrmPageContent() {
         </TabsContent>
       </Tabs>
 
-      <CustomerFormDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        onSubmit={async (values) => {
-          await customersStore.createCustomer({
-            prefix: values.prefix,
-            firstName: values.firstName,
-            lastName: values.lastName,
-            customerCode: values.customerCode,
-            mobile: values.mobile,
-            email: values.email,
-            gst: values.gst,
-            address: values.address,
-            city: values.city,
-            state: values.state,
-            postcode: values.postcode,
-            birthdayMonth: values.birthdayMonth,
-            birthdayDay: values.birthdayDay,
-            birthdayYear: values.birthdayYear,
-            architectId: values.architectId,
-            createdById: CURRENT_USER_ID,
-          });
-          toastStore.show(`${values.firstName} ${values.lastName} added to Upcoming Inquiry in Leads`, "success");
-        }}
-      />
+      <TaskFormDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>
   );
 }
