@@ -14,7 +14,7 @@ import { columnGroups } from "./constants/pipelineGroups";
 
 assert.deepEqual(ticketStages.map((s) => s.label), [
   "Inquiry", "Quotation", "Ongoing", "Production", "Manufacturing",
-  "Ready To Dispatch", "Installation", "Site Completed", "Cancel Order",
+  "Ready To Dispatch", "Installation", "Completed", "Cancelled",
 ]);
 assert.deepEqual(leadStages.map((s) => s.label), ["Website Inquiry", "Upcoming Inquiry"]);
 assert.equal(ticketStages[0].key, FIRST_TICKET_STAGE);
