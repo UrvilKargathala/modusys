@@ -33,6 +33,17 @@ export function driveProjectFolderName(c: { name: string; srNo: number; customer
   return [clean(c.name) || "Customer", clean(project), clean(id)].filter(Boolean).join(" - ");
 }
 
+export function groupByStatusFolder(customers: { id: string; name: string; srNo: number; customerCode: string; stage: string; projectName: string }[]) {
+  const groups = new Map<string, { id: string; folderName: string }[]>();
+  for (const c of customers) {
+    const folder = driveStatusFolder(c.stage) ?? DRIVE_FIRST_STATUS;
+    groups.set(folder, [...(groups.get(folder) ?? []), { id: c.id, folderName: driveProjectFolderName(c, c.projectName) }]);
+  }
+  return [...groups]
+    .map(([folder, list]) => ({ folder, customers: list.sort((a, b) => a.folderName.localeCompare(b.folderName)) }))
+    .sort((a, b) => a.folder.localeCompare(b.folder));
+}
+
 const FOLDER_BY_DOC: Record<TaskDocType, (product: string) => string[]> = {
   measurement: (product) => ["01. Received Data", "Measurements", `${product} Measurement`],
   architect: () => ["01. Received Data", "Architect Files"],

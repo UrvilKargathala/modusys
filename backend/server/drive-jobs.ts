@@ -16,7 +16,7 @@ import {
   renameFile,
   uploadFromStorage,
 } from "./google-drive";
-import { newestProject } from "./customer-projects";
+import { customersWithoutFolder, newestProject, projectForFiles } from "./customer-projects";
 import { DRIVE_SETTINGS_ID, getDriveSettings } from "./drive-settings";
 import { driveOnFor, type DriveSettings } from "@shared/drive-settings";
 import { driveRetryMinutes } from "@shared/drive-copy";
@@ -40,7 +40,7 @@ const FOLDER_DELETED = "The customer's Drive folder was deleted. Restore it from
 
 class FinalProblem extends Error {}
 
-type JobKind = "copy" | "move" | "rename";
+type JobKind = "copy" | "move" | "rename" | "folder";
 type Claimed = { id: string; projectId: string; kind: JobKind; tries: number };
 type Folders = Map<string, string>;
 
@@ -53,7 +53,7 @@ export async function queueDriveCopies(tx: Prisma.TransactionClient, projectId: 
   return jobs.map((j) => j.id);
 }
 
-async function queueFolderJobs(tx: Prisma.TransactionClient, kind: "move" | "rename", projectIds: string[]) {
+async function queueFolderJobs(tx: Prisma.TransactionClient, kind: Exclude<JobKind, "copy">, projectIds: string[]) {
   for (const projectId of projectIds) {
     const { count } = await tx.driveJob.updateMany({
       where: { projectId, kind, status: { in: ["waiting", "failed"] } },
@@ -73,6 +73,17 @@ export async function queueDriveRename(tx: Prisma.TransactionClient, customerId:
   if (!driveReady() || !driveOnFor(await getDriveSettings(tx), customerId)) return;
   const projects = await tx.customerProject.findMany({ where: { customerId }, select: { id: true } });
   await queueFolderJobs(tx, "rename", projects.map((p) => p.id));
+}
+
+export async function queueCustomerFolders(userId: string): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CLAIM_LOCK}::bigint)`;
+    const missing = await customersWithoutFolder(tx, await getDriveSettings(tx));
+    const projectIds: string[] = [];
+    for (const c of missing) projectIds.push(await projectForFiles(tx, c.id, userId));
+    await queueFolderJobs(tx, "folder", projectIds);
+    return projectIds.length;
+  }, { timeout: 30_000 });
 }
 
 async function syncPaused(tx: Prisma.TransactionClient, settings: DriveSettings) {
@@ -127,7 +138,7 @@ function claimNext(): Promise<Claimed | null> {
             SELECT 1 FROM "DriveJob" o
             WHERE o."projectId" = j."projectId" AND o."id" <> j."id" AND o."status" = 'running'
               AND o."updatedAt" >= now() AT TIME ZONE 'UTC' - interval '5 minutes')
-        ORDER BY j."createdAt", j."id" LIMIT 1)
+        ORDER BY (j."kind" = 'folder'), j."createdAt", j."id" LIMIT 1)
       RETURNING "id", "projectId", "kind", "tries"`;
     return rows[0] ?? null;
   });
@@ -231,11 +242,19 @@ async function placeFolder(job: Claimed) {
   if (!folder.parents?.includes(home)) await moveFile(folder.id, folder.parents ?? [], home);
 }
 
+async function addFolder(job: Claimed, folders: Folders) {
+  const project = await prisma.customerProject.findUnique({ where: { id: job.projectId }, select: { customerId: true } });
+  if (!project || !(await prisma.customer.count({ where: { id: project.customerId, deletedAt: null } }))) return;
+  await assertRightDrive();
+  await projectFolderId(folders, job.projectId);
+}
+
 async function work(job: Claimed, folders: Folders): Promise<boolean> {
   const timer = setInterval(() => void beat(job).catch(() => {}), BEAT_MS);
   try {
     if (job.kind !== "copy") {
-      await placeFolder(job);
+      if (job.kind === "folder") await addFolder(job, folders);
+      else await placeFolder(job);
       await prisma.driveJob.updateMany({ where: mine(job), data: { status: "done", lastError: "" } });
       return true;
     }

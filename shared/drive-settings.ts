@@ -2,11 +2,13 @@ export const DRIVE_MODES = ["off", "chosen", "everyone"] as const;
 export type DriveMode = (typeof DRIVE_MODES)[number];
 export type DriveSettings = { mode: DriveMode; customerIds: string[] };
 export type DriveJobCounts = { waiting: number; paused: number; failed: number };
+export type DriveFolderGroup = { folder: string; customers: { id: string; folderName: string }[] };
 export type DriveSettingsView = {
   mode: DriveMode;
   customers: { id: string; name: string; hint: string }[];
   ready: boolean;
   jobs: DriveJobCounts;
+  toAdd: DriveFolderGroup[];
 };
 
 export const DRIVE_CHOSEN_MAX = 200;

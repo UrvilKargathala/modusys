@@ -1,8 +1,10 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { customersWithoutFolder } from "./customer-projects";
 import { driveReady } from "./google-drive";
 import { shortAddress } from "@shared/customer-address";
+import { groupByStatusFolder } from "@shared/drive-folders";
 import { DRIVE_OFF, toDriveSettings, type DriveSettings, type DriveSettingsView } from "@shared/drive-settings";
 
 export const DRIVE_SETTINGS_ID = "singleton";
@@ -19,14 +21,15 @@ export async function driveJobCounts() {
 
 export async function viewDriveSettings(): Promise<DriveSettingsView> {
   const [settings, jobs] = await Promise.all([getDriveSettings(prisma), driveJobCounts()]);
-  const customers = await prisma.customer.findMany({
-    where: { id: { in: settings.customerIds }, deletedAt: null },
-    orderBy: { name: "asc" },
-  });
+  const [customers, missing] = await Promise.all([
+    prisma.customer.findMany({ where: { id: { in: settings.customerIds }, deletedAt: null }, orderBy: { name: "asc" } }),
+    customersWithoutFolder(prisma, settings),
+  ]);
   return {
     mode: settings.mode,
     customers: customers.map((c) => ({ id: c.id, name: c.name, hint: shortAddress(c) })),
     ready: driveReady(),
     jobs: { waiting: (jobs.waiting ?? 0) + (jobs.running ?? 0), paused: jobs.paused ?? 0, failed: jobs.failed ?? 0 },
+    toAdd: groupByStatusFolder(missing),
   };
 }

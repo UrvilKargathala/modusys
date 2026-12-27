@@ -52,3 +52,21 @@ export function useSaveDriveSettings() {
     },
   });
 }
+
+async function addFolders(): Promise<{ added: number; view: DriveSettingsView }> {
+  const res = await fetch(`${URL}/folders`, { method: "POST" });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error ?? "Could not add the folders. Check your connection.");
+  return body as { added: number; view: DriveSettingsView };
+}
+
+export function useAddDriveFolders() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: addFolders,
+    onSuccess: ({ view }) => {
+      client.setQueryData(KEY, view);
+      void client.invalidateQueries({ queryKey: ["customer-projects"] });
+    },
+  });
+}

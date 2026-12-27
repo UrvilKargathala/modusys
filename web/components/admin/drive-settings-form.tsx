@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DriveFoldersCard } from "@/components/admin/drive-folders-card";
 import { CustomerSelect } from "@/components/crm/tasks/customer-select";
 import { useCustomers } from "@/lib/store/customers-store";
 import { useDriveSettings, useSaveDriveSettings } from "@/lib/hooks/use-drive-settings";
@@ -156,6 +157,8 @@ function Form({ view }: { view: DriveSettingsView }) {
           </Button>
         </div>
       </Card>
+
+      {view.mode !== "off" && <DriveFoldersCard view={view} unsaved={changed} />}
 
       <Card className="p-4">
         <h2 className="font-heading text-sm font-semibold text-grey-900">Waiting work</h2>
