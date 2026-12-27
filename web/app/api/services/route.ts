@@ -4,7 +4,7 @@ import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 import { serializeService } from "@backend/server/serialize";
 import { alertAssignee, createService, readServiceUploads, SERVICE_WITH_FILES, serviceData, statusData } from "@backend/server/services";
-import { serviceInput } from "@shared/services";
+import { newServiceInput } from "@shared/services";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const auth = await requireUser();
   if (auth.response) return auth.response;
   const b = await req.json().catch(() => null);
-  const input = serviceInput.safeParse(b);
+  const input = newServiceInput.safeParse(b);
   if (!input.success) return NextResponse.json({ error: input.error.issues[0].message }, { status: 400 });
 
   const checked = await serviceData(input.data);

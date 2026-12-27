@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { servicesStore, type Service } from "@/lib/store/services-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
 import { shortAddress } from "@shared/customer-address";
-import { serviceInput, serviceStatuses, type ServiceInput } from "@shared/services";
+import { newServiceInput, PICK_CUSTOMER, serviceInput, serviceStatuses, type ServiceInput } from "@shared/services";
 
 const BOX = "w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary";
 
@@ -37,24 +37,23 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
     };
   }, []);
 
+  const unlisted = service && !service.customerId ? service.customerName : null;
+
   const {
     register,
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ServiceInput>({
-    resolver: zodResolver(serviceInput),
+    resolver: zodResolver(unlisted === null ? newServiceInput : serviceInput),
     defaultValues: {
       customerId: service?.customerId ?? "",
-      customerName: service?.customerName ?? "",
-      phone: service?.phone ?? "",
       work: service?.work ?? "",
       date: service ? service.date : istDateString(),
       assigneeId: service ? service.assigneeId ?? "" : me.id,
       status: service?.status ?? "open",
     },
   });
-  const customerId = useWatch({ control, name: "customerId" });
   const goneCustomer = service?.customerId && !customers.some((c) => c.id === service.customerId) ? service : null;
   const work = register("work");
 
@@ -94,7 +93,7 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
                   menuClassName="w-(--anchor-width) min-w-72"
                   className={BOX}
                 >
-                  <option value="">Not in the list, type a name</option>
+                  <option value="">{unlisted ?? PICK_CUSTOMER}</option>
                   {goneCustomer && <option value={goneCustomer.customerId ?? ""}>{goneCustomer.customerName}</option>}
                   {customers.map((c) => (
                     <option key={c.id} value={c.id} data-hint={shortAddress(c)}>
@@ -104,22 +103,8 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
                 </SelectField>
               )}
             />
+            <Problem text={errors.customerId?.message} />
           </div>
-
-          {customerId === "" && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="service-name">Name</Label>
-                <Input id="service-name" autoComplete="off" aria-invalid={!!errors.customerName} {...register("customerName")} />
-                <Problem text={errors.customerName?.message} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="service-phone">Phone (optional)</Label>
-                <Input id="service-phone" type="tel" autoComplete="off" className="font-number" aria-invalid={!!errors.phone} {...register("phone")} />
-                <Problem text={errors.phone?.message} />
-              </div>
-            </div>
-          )}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="service-work">What needs to be done</Label>

@@ -2,11 +2,31 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { toDriveCopy } from "@shared/drive-copy";
+import { driveOnFor, type DriveSettings } from "@shared/drive-settings";
 
 export class InputError extends Error {}
 
 export const newestProject = (db: Prisma.TransactionClient, customerId: string) =>
   db.customerProject.findFirst({ where: { customerId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true } });
+
+export async function customersWithoutFolder(db: Prisma.TransactionClient, settings: DriveSettings) {
+  if (settings.mode === "off") return [];
+  const [customers, projects] = await Promise.all([
+    db.customer.findMany({
+      where: { deletedAt: null, ...(settings.mode === "chosen" ? { id: { in: settings.customerIds } } : {}) },
+      select: { id: true, name: true, srNo: true, customerCode: true, stage: true },
+    }),
+    db.customerProject.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, customerId: true, name: true, driveFolderId: true } }),
+  ]);
+  const newest = new Map(projects.map((p) => [p.customerId, p]));
+  const open = await db.driveJob.findMany({ where: { kind: "folder", status: { in: ["waiting", "running", "paused"] } }, select: { projectId: true } });
+  const queued = new Set(open.map((j) => j.projectId));
+  return customers.flatMap((c) => {
+    const project = newest.get(c.id);
+    if (!driveOnFor(settings, c.id) || project?.driveFolderId || (project && queued.has(project.id))) return [];
+    return [{ ...c, projectId: project?.id ?? null, projectName: project?.name ?? "" }];
+  });
+}
 
 export async function listProjects(customerId: string) {
   const rows = await prisma.customerProject.findMany({

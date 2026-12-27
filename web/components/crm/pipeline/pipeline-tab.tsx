@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, Clock, ListTodo } from "lucide-react";
+import { AlertTriangle, BellRing, CircleCheckBig, Clock, FileText, ListTodo, Users } from "lucide-react";
+import { TabKpis } from "@/components/crm/tab-kpis";
 import { PipelineToolbar, type PipelineView } from "@/components/crm/pipeline/pipeline-toolbar";
 import { FiltersSheet, type PipelineFilters } from "@/components/crm/pipeline/filters-sheet";
 import { KanbanBoard } from "@/components/crm/pipeline/kanban-board";
 import { ListView } from "@/components/crm/pipeline/list-view";
+import { useFollowUps } from "@/lib/hooks/use-follow-ups";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
+import { useOpenCustomerId } from "@/lib/store/customer-panel-store";
 import type { Customer } from "@shared/models/customer";
-import { retiredStagesInUse, ticketStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
+import { isLeadStage, retiredStagesInUse, ticketStages, type PipelineStageKey } from "@shared/constants/pipelineStages";
 import { useEffectivePipelineStages } from "@/lib/store/custom-pipeline-stages-store";
 import { customerMessagesStore } from "@/lib/store/customer-messages-store";
 import { useCustomers, customersStore } from "@/lib/store/customers-store";
@@ -17,6 +20,7 @@ import { useTasks, visibleTasks, type Task } from "@/lib/store/tasks-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { getPriority } from "@shared/constants/priority";
+import { isOpenStage, QUIET_DAYS } from "@shared/crm-kpis";
 
 const CLOSED_STAGES = new Set<PipelineStageKey>(["site-completed", "cancel-order"]);
 const ZERO_COUNT_DEFAULT_COLLAPSED = new Set<PipelineStageKey>(["ready-to-dispatch"]);
@@ -35,6 +39,7 @@ export function PipelineTab() {
   const [stageFilter, setStageFilter] = useState<PipelineStageKey | "all">(
     stageParam && ticketStages.some((s) => s.key === stageParam) ? stageParam : "all"
   );
+  const [focus, setFocus] = useState<"open" | "follow-up" | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<PipelineFilters>(defaultFilters);
 
@@ -86,12 +91,41 @@ export function PipelineTab() {
     return { total: pendingTasks.length, overdue, dueSoon, highPriority, spotlight };
   }, [pendingTasks]);
 
+  const { data: quietIds, isError: quietFailed, refetch: refetchQuiet } = useFollowUps();
+  const customerOpen = useOpenCustomerId() !== null;
+  useEffect(() => {
+    if (!customerOpen) void refetchQuiet();
+  }, [customerOpen, storeCustomers, refetchQuiet]);
+
+  const quiet = useMemo(() => new Set(quietIds), [quietIds]);
+  const counts = useMemo(() => {
+    const tickets = customers.filter((c) => !isLeadStage(c.stage));
+    return {
+      open: tickets.filter((c) => isOpenStage(c.stage)).length,
+      quotation: tickets.filter((c) => c.stage === "quotation").length,
+      followUp: tickets.filter((c) => isOpenStage(c.stage) && quiet.has(c.id)).length,
+      completed: tickets.filter((c) => c.stage === "site-completed").length,
+    };
+  }, [customers, quiet]);
+
+  const pickFocus = (next: "open" | "follow-up") => {
+    setStageFilter("all");
+    setFocus(focus === next ? null : next);
+  };
+  const pickStage = (next: PipelineStageKey | "all") => {
+    setFocus(null);
+    setStageFilter(next);
+  };
+  const toggleStage = (next: PipelineStageKey) => pickStage(stageFilter === next ? "all" : next);
+
   const filteredCustomers = useMemo(() => {
     const min = filters.minOffer ? Number(filters.minOffer) : null;
     const max = filters.maxOffer ? Number(filters.maxOffer) : null;
 
     return customers.filter((c) => {
       if (stageFilter !== "all" && c.stage !== stageFilter) return false;
+      if (focus && !isOpenStage(c.stage)) return false;
+      if (focus === "follow-up" && !quiet.has(c.id)) return false;
       if (filters.search && !`${c.name} ${c.address}`.toLowerCase().includes(filters.search.toLowerCase())) {
         return false;
       }
@@ -99,7 +133,7 @@ export function PipelineTab() {
       if (max !== null && (c.finalOfferLakh ?? Infinity) > max) return false;
       return true;
     });
-  }, [customers, stageFilter, filters]);
+  }, [customers, stageFilter, filters, focus, quiet]);
 
   const stages = useMemo(() => [...ticketStages, ...retiredStagesInUse(customers)], [customers]);
 
@@ -129,6 +163,24 @@ export function PipelineTab() {
 
   return (
     <div className="flex flex-col gap-6">
+      <TabKpis
+        label="Ticket numbers"
+        items={[
+          { label: "Open tickets", value: counts.open, icon: Users, accent: "primary", active: focus === "open", onClick: () => pickFocus("open"), hint: "All tickets except Completed and Cancelled" },
+          { label: "In quotation", value: counts.quotation, icon: FileText, accent: "info", active: stageFilter === "quotation", onClick: () => toggleStage("quotation") },
+          {
+            label: "Need follow-up",
+            value: quietIds ? counts.followUp : null,
+            icon: BellRing,
+            accent: "orange",
+            active: focus === "follow-up",
+            onClick: () => (quietIds ? pickFocus("follow-up") : void refetchQuiet()),
+            hint: quietFailed && !quietIds ? "Could not load. Click to try again." : `Open tickets with no update for ${QUIET_DAYS} days`,
+          },
+          { label: "Completed", value: counts.completed, icon: CircleCheckBig, accent: "success", active: stageFilter === "site-completed", onClick: () => toggleStage("site-completed") },
+        ]}
+      />
+
       {taskSummary.total > 0 && (
         <div className="rounded-xl border border-grey-100 bg-blush p-4">
           <div className="flex items-start gap-3">
@@ -186,7 +238,7 @@ export function PipelineTab() {
 
       <PipelineToolbar
         stageFilter={stageFilter}
-        onStageFilterChange={setStageFilter}
+        onStageFilterChange={pickStage}
         search={filters.search}
         onSearchChange={(search) => setFilters((prev) => ({ ...prev, search }))}
         view={view}

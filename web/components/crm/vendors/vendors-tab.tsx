@@ -1,13 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Mail, Phone, RefreshCw, Search, Store } from "lucide-react";
+import { CalendarPlus, ExternalLink, Globe, Mail, Phone, ReceiptText, RefreshCw, Search, Store } from "lucide-react";
+import { TabKpis } from "@/components/crm/tab-kpis";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useVendorEnquiries, vendorEnquiriesStore } from "@/lib/store/vendor-enquiries-store";
 import { cn } from "@/lib/utils";
+import { isThisMonth } from "@shared/crm-kpis";
 import type { VendorEnquiry } from "@shared/vendor-enquiry";
+
+type Focus = "all" | "month" | "gst" | "website";
+
+const inFocus: Record<Focus, (v: VendorEnquiry) => boolean> = {
+  all: () => true,
+  month: (v) => isThisMonth(v.submittedAt, new Date()),
+  gst: (v) => v.gst.trim() !== "",
+  website: (v) => v.website.trim() !== "",
+};
 
 const POLL_MS = 60_000;
 
@@ -24,6 +35,7 @@ export function VendorsTab() {
   const vendors = useVendorEnquiries();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [focus, setFocus] = useState<Focus>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,13 +50,30 @@ export function VendorsTab() {
     const q = query.trim().toLowerCase();
     return vendors.filter(
       (v) =>
+        inFocus[focus](v) &&
         (category === "all" || v.category === category) &&
         (!q || [v.company, v.name, v.phone, v.email, v.city, v.state, v.category, v.supplies, v.gst].some((f) => f.toLowerCase().includes(q)))
     );
-  }, [vendors, query, category]);
+  }, [vendors, query, category, focus]);
+
+  const card = (key: Focus) => ({
+    value: vendorEnquiriesStore.isLoaded() ? vendors.filter(inFocus[key]).length : null,
+    active: focus === key,
+    onClick: () => setFocus(focus === key ? "all" : key),
+  });
 
   return (
     <div className="flex flex-col gap-4">
+      <TabKpis
+        label="Vendor numbers"
+        items={[
+          { label: "All vendors", icon: Store, accent: "primary", ...card("all") },
+          { label: "New this month", icon: CalendarPlus, accent: "info", ...card("month") },
+          { label: "With GST number", icon: ReceiptText, accent: "success", ...card("gst") },
+          { label: "With website", icon: Globe, accent: "teal", ...card("website") },
+        ]}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-heading text-base font-semibold text-grey-900">Vendor enquiries</span>
@@ -83,7 +112,7 @@ export function VendorsTab() {
           message={
             vendors.length === 0
               ? "No vendor enquiries yet. When a supplier fills in the vendor form on thefurn.co/contact, it shows here."
-              : "No vendors match. Try another search or category."
+              : "No vendors match. Try another search, category or card."
           }
         />
       ) : (

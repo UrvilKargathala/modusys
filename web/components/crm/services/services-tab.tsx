@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Paperclip, Plus, Search, Wrench } from "lucide-react";
+import { AlertTriangle, CircleCheckBig, ClipboardList, Hammer, Paperclip, Plus, Search, Wrench } from "lucide-react";
+import { TabKpis } from "@/components/crm/tab-kpis";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -76,15 +77,32 @@ export function ServicesTab() {
   };
 
   const opened = openId ? items.find((s) => s.id === openId) : undefined;
-  const openCount = items.filter((s) => s.status !== "done").length;
+  const card = (key: string) => ({
+    value: items.length > 0 || load === "ready" ? items.filter((s) => key === "all" || s.status === key).length : null,
+    active: status === key,
+    onClick: () => {
+      setStatus(status === key ? "all" : key);
+      setPage(0);
+    },
+  });
 
   return (
     <div className="flex flex-col gap-4">
+      <TabKpis
+        label="Service numbers"
+        items={[
+          { label: "All services", icon: ClipboardList, accent: "primary", ...card("all") },
+          { label: "Open", icon: Wrench, accent: "info", ...card("open") },
+          { label: "In progress", icon: Hammer, accent: "orange", ...card("in-progress") },
+          { label: "Done", icon: CircleCheckBig, accent: "success", ...card("done") },
+        ]}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-heading text-base font-semibold text-grey-900">Services</span>
           <span className="text-xs font-body text-grey-500">
-            Work after installation, such as repairs and complaints. <span className="font-number">{openCount}</span> not done.
+            Work after installation, such as repairs and complaints.
           </span>
         </div>
         <Button size="sm" onClick={() => setForm("new")}>

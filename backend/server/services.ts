@@ -4,7 +4,7 @@ import { prisma } from "./prisma";
 import { deleteUploadIfUnused } from "./s3";
 import { addToGallery, readUploads, type NewFile } from "./uploads";
 import { pushToUsers } from "./push";
-import type { ServiceInput } from "@shared/services";
+import { PICK_CUSTOMER, type ServiceInput } from "@shared/services";
 
 export const SERVICE_WITH_FILES = { files: { orderBy: { createdAt: "asc" } } } satisfies Prisma.ServiceInclude;
 
@@ -24,12 +24,11 @@ export async function serviceData(input: ServiceInput, before?: { customerId: st
     prisma.user.findUnique({ where: { id: input.assigneeId }, select: { id: true } }),
   ]);
   if (input.customerId && !customer) return { error: "Customer not found" } as const;
+  if (!customer && (!before || before.customerId)) return { error: PICK_CUSTOMER } as const;
   if (!assignee) return { error: "Assigned person not found" } as const;
   return {
     data: {
-      customerId: customer?.id ?? null,
-      customerName: customer?.name ?? input.customerName,
-      phone: customer ? customer.mobile : input.phone,
+      ...(customer && { customerId: customer.id, customerName: customer.name, phone: customer.mobile }),
       work: input.work,
       date: input.date,
       assigneeId: assignee.id,

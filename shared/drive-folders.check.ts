@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { pipelineStages, retiredStages } from "./constants/pipelineStages";
-import { driveFileName, driveFolderPath, drivePhotoLabel, driveProjectFolderName, driveStatusFolder } from "./drive-folders";
+import { driveFileName, driveFolderPath, drivePhotoLabel, driveProjectFolderName, driveStatusFolder, groupByStatusFolder } from "./drive-folders";
 
 for (const s of [...pipelineStages, ...retiredStages]) assert.ok(driveStatusFolder(s.key), s.key);
 assert.deepEqual(
@@ -12,6 +12,12 @@ assert.equal(driveStatusFolder("toString"), null);
 
 assert.equal(driveProjectFolderName({ name: "Urvil Kargathala", srNo: 42, customerCode: "UK" }, "3BHK Residential Interior"), "Urvil Kargathala - 3BHK Residential Interior - 0042-UK");
 assert.equal(driveProjectFolderName({ name: " A/B  Shah ", srNo: 7, customerCode: "" }, ""), "A B Shah - 0007");
+
+const person = (id: string, name: string, stage: string) => ({ id, name, srNo: 1, customerCode: "", stage, projectName: "" });
+assert.deepEqual(groupByStatusFolder([person("a", "Zed", "quotation"), person("b", "Amit", "upcoming-inquiry"), person("c", "Neha", "cancel-order"), person("d", "Om", "custom-x")]), [
+  { folder: "01. Inquiry", customers: [{ id: "b", folderName: "Amit - 0001" }, { id: "d", folderName: "Om - 0001" }, { id: "a", folderName: "Zed - 0001" }] },
+  { folder: "06. Cancelled", customers: [{ id: "c", folderName: "Neha - 0001" }] },
+]);
 
 const received = "01. Received Data";
 const generated = "02. Generated Data";
