@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { DndContext, DragOverlay, useDroppable, type DragEndEvent } from "@dnd-kit/core";
 import { useBoardSensors } from "@/components/shared/use-board-sensors";
 import Link from "next/link";
-import { ArrowRight, Inbox, Plus, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, Clock, Contact, Inbox, IndianRupee, Plus, RefreshCw, Search } from "lucide-react";
+import { TabKpis } from "@/components/crm/tab-kpis";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -38,7 +39,7 @@ import { LeadReports } from "@/components/crm/leads/lead-reports";
 import { LeadApiKeys } from "@/components/crm/leads/lead-api-keys";
 
 const POLL_MS = 60_000;
-type Flag = "all" | "mine" | "returned" | "no-phone" | "stale";
+type Flag = "all" | "new" | "mine" | "returned" | "no-phone" | "stale" | "advance-paid";
 
 function Column({
   status,
@@ -103,6 +104,7 @@ export function LeadsTab() {
     const digits = needle.replace(/\D/g, "");
     return leads.filter((l) => {
       if (source !== "all" && l.source !== source) return false;
+      if ((flag === "new" || flag === "advance-paid") && l.status !== flag) return false;
       if (flag === "mine" && l.ownerId !== me.id) return false;
       if (flag === "returned" && l.repeatCount === 0) return false;
       if (flag === "no-phone" && l.phone) return false;
@@ -155,8 +157,11 @@ export function LeadsTab() {
     }
   };
 
-  const newCount = leads.filter((l) => l.status === "new").length;
-  const staleCount = leads.filter(isStale).length;
+  const pickFlag = (next: Flag) => {
+    setView("board");
+    setFlag(flag === next && view === "board" ? "all" : next);
+  };
+  const isPicked = (key: Flag) => view === "board" && flag === key;
 
   const onDragEnd = async ({ active: a, over }: DragEndEvent) => {
     setActive(null);
@@ -175,10 +180,18 @@ export function LeadsTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      <TabKpis
+        label="Lead numbers"
+        items={[
+          { label: "All leads", value: leads.length, icon: Contact, accent: "primary", active: isPicked("all"), onClick: () => pickFlag("all") },
+          { label: "New", value: leads.filter((l) => l.status === "new").length, icon: Inbox, accent: "info", active: isPicked("new"), onClick: () => pickFlag("new") },
+          { label: "Waiting 24h+", value: leads.filter(isStale).length, icon: Clock, accent: "error", active: isPicked("stale"), onClick: () => pickFlag("stale"), hint: "Still at New after 24 hours" },
+          { label: "Advance paid", value: leads.filter((l) => l.status === "advance-paid").length, icon: IndianRupee, accent: "success", active: isPicked("advance-paid"), onClick: () => pickFlag("advance-paid") },
+        ]}
+      />
+
       <p className="text-xs font-body text-grey-500">
-        Every enquiry, from any channel. <span className="font-number">{leads.length}</span> leads ·{" "}
-        <span className="font-number">{newCount}</span> new ·{" "}
-        <span className={cn("font-number", staleCount > 0 && "text-error")}>{staleCount}</span> waiting at New for 24h+
+        Every enquiry, from any channel.
       </p>
 
       <div className="flex w-fit rounded-lg border border-grey-100 bg-card p-0.5">
@@ -214,10 +227,12 @@ export function LeadsTab() {
         </SelectField>
         <SelectField value={flag} onChange={(e) => setFlag(e.target.value as Flag)} className="w-44">
           <option value="all">All leads</option>
+          <option value="new">New</option>
           <option value="mine">Mine</option>
           <option value="returned">Returned</option>
           <option value="no-phone">Phone missing</option>
           <option value="stale">New for 24h+</option>
+          <option value="advance-paid">Advance paid</option>
         </SelectField>
         <Button
           variant="ghost"

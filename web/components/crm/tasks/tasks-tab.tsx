@@ -2,6 +2,8 @@
 
 import { SelectField } from "@/components/shared/select-field";
 import { useMemo, useState } from "react";
+import { AlertTriangle, CalendarClock, CircleCheckBig, ListTodo } from "lucide-react";
+import { TabKpis } from "@/components/crm/tab-kpis";
 import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { useBoardSensors } from "@/components/shared/use-board-sensors";
 import { TaskKanbanColumn, type TaskColumnKey } from "@/components/crm/tasks/task-kanban-column";
@@ -10,6 +12,9 @@ import { useTasks, visibleTasks, tasksStore, type Task, type TaskScope } from "@
 import { useCurrentUser } from "@/lib/auth/session";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
+import { DUE_SOON_DAYS, taskDue } from "@shared/crm-kpis";
+
+type Focus = "pending" | "overdue" | "soon" | "completed";
 
 export function TasksTab() {
   const currentUser = useCurrentUser();
@@ -24,6 +29,7 @@ export function TasksTab() {
   const users = useOrgUsers();
   const [scope, setScope] = useState<TaskScope>(canSeeAll ? "all" : "mine");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
+  const [focus, setFocus] = useState<Focus | null>(null);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
 
   const sensors = useBoardSensors();
@@ -45,8 +51,16 @@ export function TasksTab() {
     return sorted;
   }, [scoped, canSeeAll, scope, assigneeFilter]);
 
-  const pending = filteredTasks.filter((t) => !t.completed);
-  const completed = filteredTasks.filter((t) => t.completed);
+  const now = new Date();
+  const groups: Record<Focus, Task[]> = {
+    pending: filteredTasks.filter((t) => !t.completed),
+    overdue: filteredTasks.filter((t) => taskDue(t, now) === "overdue"),
+    soon: filteredTasks.filter((t) => taskDue(t, now) === "soon"),
+    completed: filteredTasks.filter((t) => t.completed),
+  };
+  const pending = focus === "completed" ? [] : groups[focus ?? "pending"];
+  const completed = focus && focus !== "completed" ? [] : groups.completed;
+  const card = (key: Focus) => ({ value: groups[key].length, active: focus === key, onClick: () => setFocus(focus === key ? null : key) });
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveTask(filteredTasks.find((t) => t.id === String(event.active.id)) ?? null);
@@ -65,6 +79,16 @@ export function TasksTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      <TabKpis
+        label="Task numbers"
+        items={[
+          { label: "Pending", icon: ListTodo, accent: "warning", ...card("pending") },
+          { label: "Overdue", icon: AlertTriangle, accent: "error", ...card("overdue") },
+          { label: "Due soon", icon: CalendarClock, accent: "orange", hint: `Due today or in the next ${DUE_SOON_DAYS} days`, ...card("soon") },
+          { label: "Completed", icon: CircleCheckBig, accent: "success", ...card("completed") },
+        ]}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex rounded-lg bg-light-600 p-0.5">
           {scopeOptions.map((option) => (
