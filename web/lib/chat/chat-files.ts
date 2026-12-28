@@ -1,6 +1,7 @@
 import type { ViewerItem } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import type { CustomerMessage } from "@/lib/store/customer-messages-store";
 import { fileKindOf } from "@shared/file-types";
+import type { TeamItem } from "@/lib/chat/team-chat";
 
 export type ChatFile = ViewerItem & { sizeBytes?: number };
 
@@ -16,3 +17,8 @@ export function filesIn(messages: CustomerMessage[]): ChatFile[] {
   }
   return out;
 }
+
+export const asBubble = (m: Omit<CustomerMessage, "customerId" | "status">, customerId: string | null): CustomerMessage => ({ ...m, customerId: customerId ?? "", status: "sent" });
+
+export const teamFilesIn = (items: TeamItem[]): ChatFile[] =>
+  items.flatMap((item) => (item.type === "message" ? [...filesIn([asBubble(item, item.customerId)]), ...item.tasks.flatMap((t) => t.files)] : item.files));

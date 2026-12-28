@@ -8,6 +8,8 @@ import { canSeeTask } from "./task-rules";
 export const TEAM_PAGE = 40;
 
 const SAME_TASK_MS = 5000;
+const SAME_POST_MS = 10_000;
+export const TASK_TITLE_MAX = 120;
 
 type Person = { id: string; role: string };
 
@@ -24,13 +26,14 @@ export type CardTask = {
   customerId: string | null;
   customerName: string;
   completed: boolean;
+  completedAt: string | null;
   createdAt: string;
   files: CardFile[];
 };
 
-export type TaskCard = Omit<CardTask, "assigneeId" | "completed"> & {
+export type TaskCard = Omit<CardTask, "assigneeId" | "completed" | "completedAt"> & {
   type: "task";
-  people: { taskId: string; assigneeId: string; completed: boolean }[];
+  people: { taskId: string; assigneeId: string; completed: boolean; completedAt: string | null }[];
 };
 
 export type ServiceCard = {
@@ -55,8 +58,8 @@ const byDate = (a: { id: string; createdAt: string }, b: { id: string; createdAt
 export function groupTasks(tasks: CardTask[]): TaskCard[] {
   const sorted = [...tasks].sort(byDate);
   const cards: TaskCard[] = [];
-  for (const { assigneeId, completed, ...task } of sorted) {
-    const person = { taskId: task.id, assigneeId, completed };
+  for (const { assigneeId, completed, completedAt, ...task } of sorted) {
+    const person = { taskId: task.id, assigneeId, completed, completedAt };
     const same = cards.find(
       (c) =>
         c.title === task.title &&
@@ -69,6 +72,53 @@ export function groupTasks(tasks: CardTask[]): TaskCard[] {
     else cards.push({ ...task, type: "task", people: [person] });
   }
   return cards;
+}
+
+type Posted = { id: string; senderId: string | null; text?: string; mentionedUserIds?: string[]; createdAt: string };
+
+export function attachTasks<C extends WorkCard>(messages: Posted[], cards: C[]): { inMessage: Map<string, TaskCard>; alone: C[] } {
+  const inMessage = new Map<string, TaskCard>();
+  const alone = cards.filter((c) => {
+    if (c.type !== "task") return true;
+    const home = messages.find((m) => {
+      const text = m.text?.trim() ?? "";
+      return (
+        !inMessage.has(m.id) &&
+        m.senderId === c.createdById &&
+        (text === c.title || text.slice(0, TASK_TITLE_MAX) === c.title) &&
+        c.people.some((p) => m.mentionedUserIds?.includes(p.assigneeId)) &&
+        Math.abs(Date.parse(m.createdAt) - Date.parse(c.createdAt)) < SAME_POST_MS
+      );
+    });
+    if (home) inMessage.set(home.id, c);
+    return !home;
+  });
+  return { inMessage, alone };
+}
+
+export const openCards = <C extends WorkCard>(cards: C[], { personId, search = "" }: { personId?: string; search?: string }): C[] => {
+  const q = search.toLowerCase();
+  return cards.filter((c) => {
+    const waitingOn = c.type === "task" ? c.people.filter((p) => !p.completed).map((p) => p.assigneeId) : c.status === "done" ? [] : [c.assigneeId];
+    const words = `${c.customerName} ${c.type === "task" ? `${c.title} ${c.description}` : c.work}`.toLowerCase();
+    return waitingOn.length > 0 && (!personId || waitingOn.includes(personId)) && words.includes(q);
+  });
+};
+
+export type ChatPreview = { at: string; by: string | null; text: string };
+
+export type TeamCustomers = {
+  last: ChatPreview | null;
+  pending: number;
+  customers: { id: string; name: string; pending: number; last: ChatPreview }[];
+};
+
+const NO_TEXT: Record<string, string> = { image: "Photo", voice: "Voice note", pdf: "File" };
+
+export function previewLine(kind: string, text: string | null): string {
+  const line = text?.replace(/\s+/g, " ").trim() || NO_TEXT[kind] || "";
+  if (kind === "task") return `Task: ${line}`;
+  return kind === "service" ? `Service: ${line}` : line;
 }
 
 export function feedPage<T extends { id: string; createdAt: string }>(lists: T[][], limit: number): { items: T[]; hasMore: boolean } {
@@ -121,5 +171,6 @@ export const teamMessageInput = z
     replyToId: id.nullish(),
     replyToTaskId: id.nullish(),
     replyToServiceId: id.nullish(),
+    replyToTicketMessageId: id.nullish(),
   })
   .refine((b) => b.text || b.files.length > 0 || b.voice, "Write a message or add a file");

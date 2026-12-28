@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma, TeamMessage } from "@prisma/client";
+import { Prisma, type TeamMessage } from "@prisma/client";
 import { prisma } from "./prisma";
 import { createMentionTasks } from "./mentions";
 import { deleteUploadIfUnused, headObject } from "./s3";
@@ -12,6 +12,8 @@ import {
   canDeleteTeamMessage,
   feedPage,
   groupTasks,
+  openCards,
+  previewLine,
   TEAM_PAGE,
   teamMessageParts,
   ticketText,
@@ -19,6 +21,7 @@ import {
   type CardTask,
   type ServiceCard,
   type TaskCard,
+  type TeamCustomers,
   type teamMessageInput,
   type WorkCard,
 } from "@shared/team-chat";
@@ -34,7 +37,7 @@ export type FeedQuery = {
   from?: Date;
   customerId?: string;
   personId?: string;
-  workOnly: boolean;
+  pendingOnly: boolean;
   search?: string;
 };
 
@@ -61,6 +64,7 @@ function toTaskCards(rows: TaskRow[], names: Map<string, string>): TaskCard[] {
         customerId: t.customerId,
         customerName: (t.customerId && names.get(t.customerId)) || "",
         completed: t.completed,
+        completedAt: t.completedAt,
         createdAt: t.createdAt,
         files: cardFiles(t.files),
       };
@@ -141,26 +145,73 @@ async function repliedTo(rows: TeamMessage[]) {
   };
 }
 
+async function openWork({ customerId, ...filter }: { customerId?: string; personId?: string; search?: string }): Promise<WorkCard[]> {
+  const chats = customerId ? [] : await prisma.teamMessage.findMany({ where: { customerId: null, taskIds: { isEmpty: false } }, select: { taskIds: true } });
+  const shown: Prisma.TaskWhereInput = customerId
+    ? { linkedCustomerId: customerId }
+    : { OR: [{ linkedCustomerId: { not: null } }, { id: { in: chats.flatMap((m) => m.taskIds) } }] };
+  const waiting = await prisma.task.findMany({ where: { AND: [shown, { status: { not: "completed" } }] }, select: { title: true }, distinct: ["title"] });
+  const [tasks, services] = await Promise.all([
+    prisma.task.findMany({ where: { AND: [shown, { title: { in: waiting.map((t) => t.title) } }] }, include: TASK_WITH_FILES }),
+    prisma.service.findMany({ where: { customerId, deletedAt: null, status: { not: "done" } }, include: SERVICE_WITH_FILES }),
+  ]);
+  const names = await customerNames([...tasks.map((t) => t.linkedCustomerId), ...services.map((s) => s.customerId)]);
+  return openCards(feedPage<WorkCard>([toTaskCards(tasks, names), toServiceCards(services, names)], Infinity).items, filter);
+}
+
+type LastRow = { customerId: string | null; name: string | null; createdAt: Date; by: string | null; kind: string; text: string | null };
+
+const preview = (r: LastRow) => ({ at: r.createdAt.toISOString(), by: r.by, text: previewLine(r.kind, r.text) });
+
+export async function teamCustomers(user: User): Promise<TeamCustomers> {
+  const work = Prisma.sql`
+    SELECT "linkedCustomerId" AS "customerId", "createdAt", "createdById" AS by, 'task' AS kind, left(title, 200) AS text FROM "Task" WHERE "linkedCustomerId" IS NOT NULL
+    UNION ALL
+    SELECT "customerId", "createdAt", "createdById", 'service', left(work, 200) FROM "Service" WHERE "deletedAt" IS NULL`;
+  const [open, latest, [team]] = await Promise.all([
+    openWork({}),
+    prisma.$queryRaw<(LastRow & { customerId: string; name: string })[]>`
+      SELECT * FROM (
+        SELECT DISTINCT ON (x."customerId") x.*, c.name FROM (
+          SELECT "customerId", "createdAt", "senderId" AS by, kind, left(coalesce(nullif(text, ''), "pdfName"), 200) AS text
+          FROM "Message" WHERE kind <> 'system' AND NOT (${user.id} = ANY("deletedForUserIds"))
+          UNION ALL ${work}
+        ) x JOIN "Customer" c ON c.id = x."customerId" AND c."deletedAt" IS NULL
+        ORDER BY x."customerId", x."createdAt" DESC
+      ) newest ORDER BY "createdAt" DESC`,
+    prisma.$queryRaw<LastRow[]>`
+      SELECT * FROM (
+        SELECT "customerId", "createdAt", "senderId" AS by, kind, left(coalesce(nullif(text, ''), "pdfName"), 200) AS text FROM "TeamMessage"
+        UNION ALL ${work}
+      ) x ORDER BY "createdAt" DESC LIMIT 1`,
+  ]);
+  return {
+    last: team ? preview(team) : null,
+    pending: open.length,
+    customers: latest.map((r) => ({ id: r.customerId, name: r.name, pending: open.filter((c) => c.customerId === r.customerId).length, last: preview(r) })),
+  };
+}
+
 export async function teamFeed(user: User, q: FeedQuery) {
+  if (q.pendingOnly) return { items: await openWork(q), from: null, hasMore: false };
+
   const createdAt: Prisma.DateTimeFilter = q.from ? { gte: q.from } : q.before ? { lt: q.before } : {};
   const has = q.search ? ({ contains: q.search, mode: "insensitive" } as const) : undefined;
   const named = has ? (await prisma.customer.findMany({ where: { name: has }, select: { id: true } })).map((c) => c.id) : [];
   const shared = { orderBy: { createdAt: "desc" }, take: q.from ? undefined : TEAM_PAGE + 1 } as const;
 
   const [messages, tasks, services] = await Promise.all([
-    q.workOnly
-      ? []
-      : prisma.teamMessage.findMany({
-          where: {
-            createdAt,
-            customerId: q.customerId,
-            AND: [
-              q.personId ? { OR: [{ senderId: q.personId }, { mentionedUserIds: { has: q.personId } }] } : {},
-              has ? { OR: [{ text: has }, { pdfName: has }, { customerId: { in: named } }] } : {},
-            ],
-          },
-          ...shared,
-        }),
+    prisma.teamMessage.findMany({
+      where: {
+        createdAt,
+        customerId: q.customerId,
+        AND: [
+          q.personId ? { OR: [{ senderId: q.personId }, { mentionedUserIds: { has: q.personId } }] } : {},
+          has ? { OR: [{ text: has }, { pdfName: has }, { customerId: { in: named } }] } : {},
+        ],
+      },
+      ...shared,
+    }),
     prisma.task.findMany({
       where: {
         createdAt,
@@ -199,7 +250,7 @@ export async function teamFeed(user: User, q: FeedQuery) {
 
   const ownTaskIds = pageMessages.flatMap((m) => m.taskIds);
   const fromChat = new Set(
-    q.workOnly || pageTasks.length === 0
+    pageTasks.length === 0
       ? []
       : (await prisma.teamMessage.findMany({ where: { taskIds: { hasSome: pageTasks.map((t) => t.id) } }, select: { taskIds: true } })).flatMap((m) => m.taskIds)
   );
@@ -247,8 +298,13 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
   const voice = await readVoice(input.voice, user.id);
   if (voice && "error" in voice) return voice;
 
-  const [reply, task, service, people] = await Promise.all([
-    input.replyToId ? prisma.teamMessage.findUnique({ where: { id: input.replyToId } }) : null,
+  const [reply, quoted, task, service, people] = await Promise.all([
+    input.replyToId
+      ? prisma.teamMessage.findUnique({ where: { id: input.replyToId } })
+      : input.replyToTicketMessageId
+        ? prisma.teamMessage.findFirst({ where: { ticketMessageId: input.replyToTicketMessageId } })
+        : null,
+    input.replyToTicketMessageId ? prisma.message.findUnique({ where: { id: input.replyToTicketMessageId } }) : null,
     input.replyToTaskId ? prisma.task.findUnique({ where: { id: input.replyToTaskId } }) : null,
     input.replyToServiceId ? prisma.service.findFirst({ where: { id: input.replyToServiceId, deletedAt: null } }) : null,
     input.mentionedUserIds.length ? prisma.user.findMany({ where: { id: { in: input.mentionedUserIds } }, select: { id: true } }) : [],
@@ -256,8 +312,10 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
   if (input.replyToTaskId && !task?.linkedCustomerId && !(await prisma.teamMessage.count({ where: { taskIds: { has: input.replyToTaskId } } }))) {
     return { error: "Task not found" };
   }
-  const customerId = input.customerId ?? reply?.customerId ?? task?.linkedCustomerId ?? service?.customerId ?? null;
+  const customerId = input.customerId ?? reply?.customerId ?? quoted?.customerId ?? task?.linkedCustomerId ?? service?.customerId ?? null;
   if (customerId && !(await prisma.customer.count({ where: { id: customerId, deletedAt: null } }))) return { error: "Customer not found" };
+
+  if (input.replyToTicketMessageId && (!quoted || quoted.customerId !== customerId)) return { error: "Message not found" };
 
   const mentioned = people.map((p) => p.id);
   const parts: Prisma.TeamMessageUncheckedCreateInput[] = teamMessageParts(input.text, uploads.files, mentioned).map((p) => ({
@@ -274,6 +332,7 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
   if (voice) parts.push({ kind: "voice", senderId: user.id, audioKey: voice.key, durationSec: voice.durationSec });
 
   const about = task?.title ?? (service ? firstLine(service.work) : null);
+  const quotedLine = quoted && !reply ? previewLine(quoted.kind, quoted.text || quoted.pdfName).slice(0, 80) : null;
   const start = Date.now();
   const last = await prisma.$transaction(async (tx) => {
     let saved: TeamMessage | null = null;
@@ -295,7 +354,7 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
               pdfKey: part.pdfKey,
               pdfName: part.pdfName,
               pdfSize: part.pdfSize,
-              replyToMessageId: i === 0 && reply?.customerId === customerId ? reply.ticketMessageId : null,
+              replyToMessageId: i === 0 ? (quoted?.id ?? (reply?.customerId === customerId ? reply.ticketMessageId : null)) : null,
               createdAt,
             },
           })
@@ -303,6 +362,7 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
       saved = await tx.teamMessage.create({
         data: {
           ...part,
+          text: i === 0 ? ticketText(part.text ?? undefined, quotedLine) : part.text,
           customerId,
           ticketMessageId: ticket?.id,
           ...(i === 0 && { replyToId: reply?.id, replyToTaskId: task?.id, replyToServiceId: service?.id }),

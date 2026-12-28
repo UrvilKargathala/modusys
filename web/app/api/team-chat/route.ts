@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       from: date(sp.get("from")),
       customerId: sp.get("customer") || undefined,
       personId: sp.get("person") || undefined,
-      workOnly: sp.get("view") === "work",
+      pendingOnly: sp.get("view") === "pending",
       search: sp.get("q")?.trim().slice(0, 100) || undefined,
     })
   );
