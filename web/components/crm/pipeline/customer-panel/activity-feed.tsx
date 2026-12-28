@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircle, ArrowDown, Upload, Search, ChevronUp, ChevronDown, X, Star } from "lucide-react";
+import { MessageCircle, ArrowDown, Upload, Search, ChevronUp, ChevronDown, X, Star, SquareCheck } from "lucide-react";
+import { BulkDownloadBar, useBulkDownload } from "@/components/shared/bulk-download";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MediaLightbox, type ViewerItem } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import { MessageBubble } from "@/components/crm/pipeline/customer-panel/message-bubble";
@@ -12,7 +13,22 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
 import { fileKindOf } from "@shared/file-types";
 
-export function ActivityFeed({ customerId }: { customerId: string }) {
+type ChatFile = ViewerItem & { sizeBytes?: number };
+
+function filesIn(messages: CustomerMessage[]): ChatFile[] {
+  const out: ChatFile[] = [];
+  for (const m of messages) {
+    const urls = m.imageUrls && m.imageUrls.length > 0 ? m.imageUrls : m.imageUrl ? [m.imageUrl] : [];
+    urls.forEach((url, i) => out.push({ id: `${m.id}-${i}`, url, name: m.imageNames?.[i] ?? `Image ${i + 1}`, type: "image" }));
+    if (m.kind === "pdf" && m.pdfUrl) {
+      const name = m.pdfName ?? "Document.pdf";
+      out.push({ id: m.id, url: m.pdfUrl, name, type: fileKindOf(name), sizeBytes: m.pdfSize });
+    }
+  }
+  return out;
+}
+
+export function ActivityFeed({ customerId, customerName }: { customerId: string; customerName: string }) {
   const messages = useCustomerMessages(customerId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<MessageInputHandle>(null);
@@ -25,18 +41,7 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
   const [replyTarget, setReplyTarget] = useState<{ message: CustomerMessage; imageIndex?: number } | null>(null);
   const messagesById = new Map(messages.map((m) => [m.id, m]));
 
-  const chatFiles = useMemo(() => {
-    const out: ViewerItem[] = [];
-    for (const m of messages) {
-      const urls = m.imageUrls && m.imageUrls.length > 0 ? m.imageUrls : m.imageUrl ? [m.imageUrl] : [];
-      urls.forEach((url, i) => out.push({ id: `${m.id}-${i}`, url, name: m.imageNames?.[i] ?? `Image ${i + 1}`, type: "image" }));
-      if (m.kind === "pdf" && m.pdfUrl) {
-        const name = m.pdfName ?? "Document.pdf";
-        out.push({ id: m.id, url: m.pdfUrl, name, type: fileKindOf(name) });
-      }
-    }
-    return out;
-  }, [messages]);
+  const chatFiles = useMemo(() => filesIn(messages), [messages]);
   const [openFileId, setOpenFileId] = useState<string | null>(null);
   const openFileIndex = chatFiles.findIndex((f) => f.id === openFileId);
   const presence = useChatPresence(customerId);
@@ -85,6 +90,7 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
 
   const [starredOnly, setStarredOnly] = useState(false);
   const visibleMessages = starredOnly ? messages.filter((m) => m.starred) : messages;
+  const bulk = useBulkDownload(filesIn(visibleMessages.filter((m) => m.status === "sent")), customerName);
 
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
@@ -159,7 +165,11 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
         </div>
       )}
 
-      {searchOpen ? (
+      {bulk.selecting ? (
+        <div className="border-b border-grey-100 bg-card px-3 py-2">
+          <BulkDownloadBar bulk={bulk} />
+        </div>
+      ) : searchOpen ? (
         <div className="flex items-center gap-2 border-b border-grey-100 bg-card px-3 py-2">
           <Search className="h-4 w-4 shrink-0 text-grey-400" />
           <input
@@ -190,6 +200,17 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
         </div>
       ) : (
         <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+          {bulk.files.length > 0 && (
+            <button
+              type="button"
+              onClick={bulk.startSelecting}
+              aria-label="Select files to download"
+              title="Select files to download"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-card text-grey-400 shadow-sm hover:text-primary"
+            >
+              <SquareCheck className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setStarredOnly((v) => !v)}
@@ -245,6 +266,7 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
                       replyToImageIndex={message.replyToImageIndex}
                       onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
                       onOpenFile={setOpenFileId}
+                      picker={bulk.selecting ? bulk : undefined}
                     />
                   </div>
                 );

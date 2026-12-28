@@ -3,10 +3,12 @@
 import { useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { downloadFiles, type DownloadableFile } from "@/lib/files/download-files";
+import { downloadFiles, ZipTooBigError, type DownloadableFile } from "@/lib/files/download-files";
 import { ZIP_MAX_BYTES, zipFileName } from "@/lib/files/zip-names";
 import { toastStore } from "@/lib/store/toast-store";
 import { formatFileSize } from "@shared/file-types";
+
+const tooBig = () => toastStore.show(`That is over ${formatFileSize(ZIP_MAX_BYTES)}. Select fewer files.`, "error");
 
 export function useBulkDownload(files: DownloadableFile[], owner: string) {
   const [selecting, setSelecting] = useState(false);
@@ -22,8 +24,8 @@ export function useBulkDownload(files: DownloadableFile[], owner: string) {
 
   const download = async (list: DownloadableFile[]) => {
     if (list.length === 0 || abort.current) return;
-    if (list.reduce((sum, f) => sum + f.sizeBytes, 0) > ZIP_MAX_BYTES) {
-      toastStore.show(`That is over ${formatFileSize(ZIP_MAX_BYTES)}. Select fewer files.`, "error");
+    if (list.reduce((sum, f) => sum + (f.sizeBytes ?? 0), 0) > ZIP_MAX_BYTES) {
+      tooBig();
       return;
     }
     const controller = new AbortController();
@@ -37,8 +39,9 @@ export function useBulkDownload(files: DownloadableFile[], owner: string) {
         if (list.length > 1) toastStore.show(`${list.length} files downloaded`, "success");
         stopSelecting();
       }
-    } catch {
-      if (!controller.signal.aborted) toastStore.show("Could not download the files. Try again.", "error");
+    } catch (e) {
+      if (e instanceof ZipTooBigError) tooBig();
+      else if (!controller.signal.aborted) toastStore.show("Could not download the files. Try again.", "error");
     } finally {
       abort.current = null;
       setPercent(null);
@@ -84,9 +87,8 @@ export function BulkDownloadBar({ bulk }: { bulk: BulkDownload }) {
     );
   }
 
-  if (files.length < 2) return null;
-
   if (!bulk.selecting) {
+    if (files.length < 2) return null;
     return (
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={bulk.startSelecting}>Select</Button>
