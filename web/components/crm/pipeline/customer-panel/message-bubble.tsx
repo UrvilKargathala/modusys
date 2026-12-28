@@ -428,18 +428,36 @@ function MessageActions({
   );
 }
 
+type FilePicker = { isTicked: (id: string) => boolean; toggle: (id: string) => void };
+
+function Tick({ on, className }: { on: boolean; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
+        on ? "border-primary bg-primary text-white" : "border-grey-300 bg-card",
+        className
+      )}
+    >
+      {on && <Check className="h-3.5 w-3.5" />}
+    </span>
+  );
+}
+
 export function MessageBubble({
   message,
   replyTo,
   replyToImageIndex,
   onReply,
   onOpenFile,
+  picker,
 }: {
   message: CustomerMessage;
   replyTo?: CustomerMessage | null;
   replyToImageIndex?: number;
   onReply?: (imageIndex?: number) => void;
   onOpenFile: (key: string) => void;
+  picker?: FilePicker;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.text ?? "");
@@ -524,9 +542,9 @@ export function MessageBubble({
           {message.kind === "voice" ? (
             <VoiceBubble message={message} />
           ) : message.kind === "image" ? (
-            <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
+            <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} picker={message.status === "sent" ? picker : undefined} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
           ) : message.kind === "pdf" ? (
-            <FileBubble message={message} onOpen={() => onOpenFile(message.id)} />
+            <FileBubble message={message} onOpen={() => onOpenFile(message.id)} picker={message.status === "sent" ? picker : undefined} />
           ) : editing ? (
             <div className="flex items-center gap-1">
               <textarea
@@ -610,12 +628,19 @@ export function MessageBubble({
   );
 }
 
-function FileBubble({ message, onOpen }: { message: CustomerMessage; onOpen: () => void }) {
+function FileBubble({ message, onOpen, picker }: { message: CustomerMessage; onOpen: () => void; picker?: FilePicker }) {
   if (!message.pdfUrl) return null;
   const name = message.pdfName ?? "Document.pdf";
   const kind = fileKindOf(name);
+  const ticked = picker?.isTicked(message.id);
   return (
-    <button type="button" onClick={onOpen} aria-label={`Open ${name}`} className="flex w-full flex-col gap-1.5 text-left">
+    <button
+      type="button"
+      onClick={() => (picker ? picker.toggle(message.id) : onOpen())}
+      aria-label={`${picker ? "Select" : "Open"} ${name}`}
+      aria-pressed={ticked}
+      className={cn("flex w-full flex-col gap-1.5 rounded-lg text-left", ticked && "ring-2 ring-primary")}
+    >
       {kind === "video" && (
         <span className="relative block w-full overflow-hidden rounded-lg bg-grey-900">
           <video src={`${message.pdfUrl}#t=0.1`} preload="metadata" muted playsInline className="max-h-48 w-full object-contain" />
@@ -625,6 +650,7 @@ function FileBubble({ message, onOpen }: { message: CustomerMessage; onOpen: () 
         </span>
       )}
       <span className="flex w-full items-center gap-2 rounded-md bg-white/40 px-2.5 py-1.5 hover:bg-white/60">
+        {picker && <Tick on={!!ticked} />}
         <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded text-white", isPdfFile(name) ? "bg-error" : "bg-grey-500")}>
           {createElement(fileIcon(name, kind), { className: "h-4 w-4" })}
         </span>
@@ -644,6 +670,7 @@ function ImageGallery({
   message,
   onReply,
   onOpenFile,
+  picker,
   editing,
   draft,
   onDraftChange,
@@ -653,6 +680,7 @@ function ImageGallery({
   message: CustomerMessage;
   onReply?: (imageIndex?: number) => void;
   onOpenFile: (key: string) => void;
+  picker?: FilePicker;
   editing?: boolean;
   draft?: string;
   onDraftChange?: (v: string) => void;
@@ -684,11 +712,12 @@ function ImageGallery({
     <div className="flex flex-col gap-1">
       <div className={cn(gridCls, multiImage && "max-w-[280px]")}>
         {urls.map((url, i) => (
-          <div key={url + i} className="group/img relative overflow-hidden rounded-lg">
+          <div key={url + i} className={cn("group/img relative overflow-hidden rounded-lg", picker?.isTicked(`${message.id}-${i}`) && "ring-2 ring-primary")}>
             <button
               type="button"
-              aria-label={`Open ${message.imageNames?.[i] ?? `image ${i + 1}`}`}
-              onClick={() => onOpenFile(`${message.id}-${i}`)}
+              aria-label={`${picker ? "Select" : "Open"} ${message.imageNames?.[i] ?? `image ${i + 1}`}`}
+              aria-pressed={picker?.isTicked(`${message.id}-${i}`)}
+              onClick={() => (picker ? picker.toggle(`${message.id}-${i}`) : onOpenFile(`${message.id}-${i}`))}
               className="w-full"
             >
               <img
@@ -700,7 +729,8 @@ function ImageGallery({
                 )}
               />
             </button>
-            {isSelf && message.status === "sent" && (
+            {picker && <Tick on={picker.isTicked(`${message.id}-${i}`)} className="pointer-events-none absolute left-1.5 top-1.5" />}
+            {!picker && isSelf && message.status === "sent" && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -713,7 +743,7 @@ function ImageGallery({
                 <XIcon className="h-3 w-3" />
               </button>
             )}
-            {multiImage && onReply && message.status === "sent" && (
+            {!picker && multiImage && onReply && message.status === "sent" && (
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onReply(i); }}

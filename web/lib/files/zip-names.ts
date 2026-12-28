@@ -23,3 +23,15 @@ export function uniqueFileNames(names: string[]): string[] {
     return next;
   });
 }
+
+export const downloadUrl = (url: string) => `${url}${url.includes("?") ? "&" : "?"}download=1`;
+
+export type DownloadPart = { received: number; total: number };
+
+export function downloadPercent(parts: DownloadPart[], bySize: boolean): number {
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const share = bySize
+    ? sum(parts.map((p) => p.received)) / (sum(parts.map((p) => p.total)) || 1)
+    : sum(parts.map((p) => (p.total > 0 ? Math.min(1, p.received / p.total) : 0))) / (parts.length || 1);
+  return Math.min(99, share * 100);
+}

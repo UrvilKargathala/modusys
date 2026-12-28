@@ -101,7 +101,7 @@ export function CustomerPanel() {
                 onExpandedChange={setDetailsExpanded}
                 fill={!showActivity}
               />
-              {showActivity && <ActivityFeed customerId={customer.id} />}
+              {showActivity && <ActivityFeed customerId={customer.id} customerName={customer.name} />}
             </>
           )}
         </SheetContent>
