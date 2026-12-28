@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { canDeleteTeamMessage, canOpenTaskFile, feedPage, groupTasks, mentionedIn, teamMessageInput, teamMessageParts, ticketText, type CardTask } from "./team-chat";
+import { attachTasks, openCards, previewLine, canDeleteTeamMessage, canOpenTaskFile, feedPage, groupTasks, mentionedIn, teamMessageInput, teamMessageParts, ticketText, type CardTask } from "./team-chat";
 
 const task = (id: string, assigneeId: string, over: Partial<CardTask> = {}): CardTask => ({
   id,
@@ -12,6 +12,7 @@ const task = (id: string, assigneeId: string, over: Partial<CardTask> = {}): Car
   customerId: "c1",
   customerName: "Mehta",
   completed: false,
+  completedAt: null,
   createdAt: "2026-12-28T10:00:00.000Z",
   files: [],
   ...over,
@@ -33,6 +34,39 @@ assert.deepEqual(grouped.map((g) => [g.id, g.people.map((p) => [p.taskId, p.assi
 
 const sameMoment = [task("x1", "a"), task("x2", "b"), task("x3", "c")];
 assert.deepEqual(groupTasks([sameMoment[2], sameMoment[0], sameMoment[1]]), groupTasks(sameMoment));
+
+const posted = { id: "m1", senderId: "boss", text: " Measure kitchen ", mentionedUserIds: ["a", "b"], createdAt: "2026-12-28T10:00:01.000Z" };
+const card = groupTasks([task("t1", "a"), task("t2", "b")])[0];
+const split = (messages: (typeof posted)[], cards = [card]) => {
+  const { inMessage, alone } = attachTasks(messages, cards);
+  return [[...inMessage].map(([id, c]) => [id, c.id]), alone.map((c) => c.id)];
+};
+assert.deepEqual(split([posted]), [[["m1", "t1"]], []]);
+assert.deepEqual(split([{ ...posted, senderId: "a" }]), [[], ["t1"]]);
+assert.deepEqual(split([{ ...posted, text: "Something else" }]), [[], ["t1"]]);
+assert.deepEqual(split([{ ...posted, mentionedUserIds: ["z"] }]), [[], ["t1"]]);
+assert.deepEqual(split([{ ...posted, createdAt: "2026-12-28T10:05:00.000Z" }]), [[], ["t1"]]);
+assert.deepEqual(split([posted, { ...posted, id: "m2" }]), [[["m1", "t1"]], []]);
+const long = "x".repeat(150);
+assert.deepEqual(split([{ ...posted, text: long }], [{ ...card, title: long.slice(0, 120) }])[1], []);
+
+const half = groupTasks([task("t1", "a"), { ...task("t2", "b"), completed: true }])[0];
+const finished = groupTasks([{ ...task("t3", "a"), completed: true }])[0];
+const repair = { ...card, type: "service" as const, id: "s1", work: "Loose hinge", customerName: "Shah villa", date: "", status: "open" as const, assigneeId: "b" };
+const open = (filter: Parameters<typeof openCards>[1]) => openCards([half, finished, repair, { ...repair, id: "s2", status: "done" as const }], filter).map((c) => c.id);
+assert.deepEqual(open({}), ["t1", "s1"]);
+assert.deepEqual(open({ personId: "a" }), ["t1"]);
+assert.deepEqual(open({ personId: "b" }), ["s1"]);
+assert.deepEqual(open({ search: "SHAH" }), ["s1"]);
+assert.deepEqual(open({ search: "measure" }), ["t1"]);
+
+assert.equal(previewLine("chat", " Site  changed.\nCall me "), "Site changed. Call me");
+assert.equal(previewLine("image", null), "Photo");
+assert.equal(previewLine("image", "Handles"), "Handles");
+assert.equal(previewLine("voice", null), "Voice note");
+assert.equal(previewLine("pdf", null), "File");
+assert.equal(previewLine("task", "Measure"), "Task: Measure");
+assert.equal(previewLine("service", "Loose hinge"), "Service: Loose hinge");
 
 const at = (id: string, createdAt: string) => ({ id, createdAt });
 const page = feedPage([[at("m2", "2026-12-28T12:00:00.000Z"), at("m1", "2026-12-28T09:00:00.000Z")], [at("t1", "2026-12-28T10:00:00.000Z")]], 2);

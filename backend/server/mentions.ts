@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./prisma";
 import { pushToUsers } from "./push";
+import { TASK_TITLE_MAX } from "@shared/team-chat";
 
 const FALLBACK_TITLES: Record<string, string> = {
   image: "Follow up on shared image",
@@ -22,7 +23,7 @@ export async function createMentionTasks(input: {
     ? await prisma.customer.findUnique({ where: { id: input.customerId }, select: { name: true } })
     : null;
   const text = (input.text ?? "").trim();
-  const title = text ? text.slice(0, 120) : FALLBACK_TITLES[input.kind] ?? "Follow up from chat";
+  const title = text ? text.slice(0, TASK_TITLE_MAX) : FALLBACK_TITLES[input.kind] ?? "Follow up from chat";
   const preview = text ? text.slice(0, 60) : title;
   const place = customer?.name || input.place;
 

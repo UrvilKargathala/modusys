@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CustomerMessage } from "@/lib/store/customer-messages-store";
 import { uploadToStorage } from "@/lib/upload-to-storage";
-import type { TaskCard, WorkCard } from "@shared/team-chat";
+import type { TaskCard, TeamCustomers, WorkCard } from "@shared/team-chat";
 
 type ChatBody = Omit<CustomerMessage, "customerId" | "status">;
 
@@ -20,7 +20,7 @@ export type TeamItem = TeamMessageItem | WorkCard;
 
 type Feed = { items: TeamItem[]; from: string | null; hasMore: boolean };
 
-export type TeamFilters = { view: "all" | "work"; customer: string; person: string; q: string };
+export type TeamFilters = { view: "all" | "pending"; customer: string; person: string; q: string };
 
 export type NewTeamMessage = {
   text: string;
@@ -31,6 +31,7 @@ export type NewTeamMessage = {
   replyToId?: string;
   replyToTaskId?: string;
   replyToServiceId?: string;
+  replyToTicketMessageId?: string;
 };
 
 const FEED = "team-chat";
@@ -77,6 +78,14 @@ export function useTeamFeed(filters: TeamFilters) {
 
   return { ...query, loadOlder };
 }
+
+export const useTeamCustomers = () =>
+  useQuery({
+    queryKey: [FEED, "customers"],
+    queryFn: () => fetch("/api/team-chat/customers", { cache: "no-store" }).then((res) => readJson<TeamCustomers>(res, "Could not load customers")),
+    retry: 1,
+    refetchInterval: 10_000,
+  });
 
 export function useRefreshWork() {
   const client = useQueryClient();

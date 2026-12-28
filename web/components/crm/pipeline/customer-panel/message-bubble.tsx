@@ -2,7 +2,7 @@
 
 import { Clock, AlertCircle, RotateCcw, Play, Pause, MoreVertical, Copy, Pencil, Trash2, Check, CheckCheck, X as XIcon, ListTodo, Reply, Download, Info, Star, Forward, SmilePlus } from "lucide-react";
 import Link from "next/link";
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageText } from "@/components/crm/pipeline/customer-panel/message-text";
 import { customerMessagesStore, useReadSummary, type CustomerMessage } from "@/lib/store/customer-messages-store";
 import { useOrgUsers } from "@/lib/store/users-store";
@@ -10,6 +10,7 @@ import { CURRENT_USER_ID } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { ForwardDialog } from "@/components/crm/pipeline/customer-panel/forward-dialog";
 import { cn } from "@/lib/utils";
+import { ChatAvatar } from "@/components/crm/team-chat/chat-avatar";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { fileIcon } from "@/components/shared/attached-files";
 import { fileKindOf, fileTypeLabel, formatFileSize, isPdfFile } from "@shared/file-types";
@@ -23,6 +24,7 @@ function timeAgo(iso: string) {
 function VoiceBubble({ message }: { message: CustomerMessage }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const isSelf = message.senderId === CURRENT_USER_ID;
   const bars = useRef(Array.from({ length: 24 }, () => 20 + Math.random() * 80)).current;
 
   return (
@@ -33,16 +35,17 @@ function VoiceBubble({ message }: { message: CustomerMessage }) {
           if (playing) audioRef.current?.pause();
           else audioRef.current?.play();
         }}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal text-grey-900"
+        aria-label={playing ? "Pause voice note" : "Play voice note"}
+        className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", isSelf ? "bg-white/95 text-own-bubble dark:text-white" : "bg-primary text-white")}
       >
-        {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-white" />}
+        {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
       </button>
       <div className="flex h-6 flex-1 items-center gap-0.5">
         {bars.map((h, i) => (
-          <span key={i} className="w-0.5 rounded-full bg-primary-300" style={{ height: `${h}%` }} />
+          <span key={i} className={cn("w-0.5 rounded-full", isSelf ? "bg-white/60 dark:bg-primary-300" : "bg-primary-400")} style={{ height: `${h}%` }} />
         ))}
       </div>
-      <span className="text-xs font-number text-grey-400">
+      <span className="text-xs font-number opacity-80">
         0:{String(message.durationSec ?? 0).padStart(2, "0")}
       </span>
       <audio
@@ -333,7 +336,7 @@ function MessageActions({
           type="button"
           aria-label="React"
           onClick={() => setShowReactionPicker((o) => !o)}
-          className="flex h-6 w-6 items-center justify-center rounded-full text-grey-400 opacity-0 transition-opacity hover:bg-light-600 hover:text-grey-700 group-hover:opacity-100 data-[open=true]:opacity-100"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-grey-500 opacity-0 transition-opacity hover:bg-light-600 hover:text-grey-700 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-[open=true]:opacity-100"
           data-open={showReactionPicker}
         >
           <SmilePlus className="h-3.5 w-3.5" />
@@ -349,7 +352,7 @@ function MessageActions({
         type="button"
         aria-label="Message actions"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-6 w-6 items-center justify-center rounded-full text-grey-400 opacity-0 transition-opacity hover:bg-light-600 hover:text-grey-700 group-hover:opacity-100 data-[open=true]:opacity-100"
+        className="flex h-6 w-6 items-center justify-center rounded-full text-grey-500 opacity-0 transition-opacity hover:bg-light-600 hover:text-grey-700 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-[open=true]:opacity-100"
         data-open={open}
       >
         <MoreVertical className="h-3.5 w-3.5" />
@@ -450,6 +453,63 @@ export function Tick({ on, className }: { on: boolean; className?: string }) {
   );
 }
 
+export function BubbleFrame({
+  senderId,
+  label,
+  follows = false,
+  actions,
+  footer,
+  snug = false,
+  failed = false,
+  below,
+  meta,
+  children,
+}: {
+  senderId: string | null;
+  label?: ReactNode;
+  follows?: boolean;
+  actions?: ReactNode;
+  footer?: ReactNode;
+  snug?: boolean;
+  failed?: boolean;
+  below?: ReactNode;
+  meta: ReactNode;
+  children: ReactNode;
+}) {
+  const orgUsers = useOrgUsers();
+  const name = orgUsers.find((u) => u.id === senderId)?.name;
+  const isSelf = senderId === CURRENT_USER_ID;
+  return (
+    <div className={cn("group flex gap-2.5", isSelf && "justify-end")}>
+      {!isSelf && (follows ? <span className="w-8 shrink-0" /> : <ChatAvatar name={name ?? "Unknown"} />)}
+      <div className={cn("flex min-w-0 max-w-[88%] flex-col gap-1 sm:max-w-[min(75%,36rem)]", isSelf ? "items-end" : "items-start")}>
+        {!follows && (!isSelf || label) && (
+          <div className="flex max-w-full items-center gap-2">
+            {!isSelf && <span className="shrink-0 text-[13px] font-heading font-semibold text-grey-900">{name ?? "Unknown"}</span>}
+            {label}
+          </div>
+        )}
+        <div
+          className={cn(
+            "max-w-full overflow-hidden rounded-2xl border text-sm font-heading",
+            isSelf ? "rounded-br-sm border-own-bubble bg-own-bubble text-white" : "rounded-bl-sm border-grey-100 bg-white/95 text-grey-900",
+            failed && "border-error",
+            footer && "w-88"
+          )}
+        >
+          <div className={snug ? "p-1.5" : "px-3.5 py-2.5"}>{children}</div>
+          {footer && <div className={cn("bg-white/95 px-3.5 py-2 text-grey-900", !isSelf && "border-t border-grey-100")}>{footer}</div>}
+        </div>
+        {below}
+        <div className={cn("-my-0.5 flex min-h-6 items-center gap-1.5 text-[11px] font-number text-grey-600", isSelf && "flex-row-reverse")}>
+          <span className="flex items-center gap-1.5">{meta}</span>
+          {actions}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MessageBubble({
   message,
   replyTo,
@@ -458,6 +518,9 @@ export function MessageBubble({
   onOpenFile,
   picker,
   team,
+  label,
+  follows,
+  footer,
 }: {
   message: CustomerMessage;
   replyTo?: CustomerMessage | null;
@@ -466,6 +529,9 @@ export function MessageBubble({
   onOpenFile: (key: string) => void;
   picker?: FilePicker;
   team?: TeamActions;
+  label?: ReactNode;
+  follows?: boolean;
+  footer?: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.text ?? "");
@@ -492,14 +558,13 @@ export function MessageBubble({
   if (message.kind === "system") {
     return (
       <div className="flex justify-center py-1">
-        <span className="rounded-full bg-light-600 px-3 py-1 text-xs font-body text-grey-400">
+        <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-heading text-grey-600">
           {message.text} · <span className="font-number">{timeAgo(message.createdAt)}</span>
         </span>
       </div>
     );
   }
 
-  const sender = orgUsers.find((u) => u.id === message.senderId);
   const isSelf = message.senderId === CURRENT_USER_ID;
   const seenByOthers =
     isSelf &&
@@ -513,97 +578,53 @@ export function MessageBubble({
   };
 
   return (
-    <div className={cn("group flex gap-2", isSelf ? "flex-row-reverse" : "flex-row")}>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-transparent text-xs font-medium text-primary">
-        {sender?.name?.[0] ?? "?"}
-      </span>
-      <div className={cn("flex min-w-0 max-w-[75%] flex-col gap-0.5", isSelf ? "items-end" : "items-start")}>
-        <div className={cn("flex items-center gap-1", isSelf && "flex-row-reverse")}>
-          <span className="text-xs font-body font-medium text-grey-500">{sender?.name ?? "Unknown"}</span>
-          <MessageActions
-            message={message}
-            isSelf={isSelf}
-            onEdit={() => {
-              setDraft(message.text ?? "");
-              setEditing(true);
-            }}
-            onReply={onReply}
-            team={team}
-          />
-        </div>
-        <div
-          className={cn(
-            "max-w-full rounded-2xl px-3 py-2 text-sm font-body",
-            isSelf ? "bg-teal text-grey-900" : "bg-light-600 text-grey-800",
-            message.status === "error" && "border border-error",
-            message.kind === "image" && "p-1.5"
-          )}
-        >
-          {message.isForwarded && (
-            <div className={cn("mb-1 flex items-center gap-1 text-[11px] italic", isSelf ? "text-grey-700/70" : "text-grey-400")}>
-              <Forward className="h-3 w-3" />
-              Forwarded
+    <BubbleFrame
+      senderId={message.senderId}
+      label={label}
+      follows={follows}
+      footer={footer}
+      snug={message.kind === "image" || message.kind === "pdf"}
+      failed={message.status === "error"}
+      actions={
+        <MessageActions
+          message={message}
+          isSelf={isSelf}
+          onEdit={() => {
+            setDraft(message.text ?? "");
+            setEditing(true);
+          }}
+          onReply={onReply}
+          team={team}
+        />
+      }
+      below={
+        <>
+          <ReactionPills message={message} isSelf={isSelf} />
+          {!team && !footer && message.status === "sent" && message.mentionedUserIds && message.mentionedUserIds.length > 0 && (
+            <div className={cn("flex flex-wrap gap-1 pt-1", isSelf && "justify-end")}>
+              {message.mentionedUserIds
+                .filter((id) => id !== message.senderId)
+                .map((mentionedId) => {
+                  const u = orgUsers.find((x) => x.id === mentionedId);
+                  if (!u) return null;
+                  return (
+                    <Link
+                      key={mentionedId}
+                      href="/crm?tab=tasks"
+                      className="inline-flex items-center gap-1 rounded-full bg-primary-transparent px-2 py-0.5 text-[10px] font-body font-medium text-primary hover:bg-primary/20"
+                      title={`A task was assigned to ${u.name}`}
+                    >
+                      <ListTodo className="h-3 w-3" />
+                      Task → {u.name}
+                    </Link>
+                  );
+                })}
             </div>
           )}
-          {replyTo && (
-            <ReplyQuote message={replyTo} isSelf={isSelf} imageIndex={replyToImageIndex} />
-          )}
-          {message.kind === "voice" ? (
-            <VoiceBubble message={message} />
-          ) : message.kind === "image" ? (
-            <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} team={!!team} picker={message.status === "sent" ? picker : undefined} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
-          ) : message.kind === "pdf" ? (
-            <FileBubble message={message} onOpen={() => onOpenFile(message.id)} picker={message.status === "sent" ? picker : undefined} />
-          ) : editing ? (
-            <div className="flex items-center gap-1">
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    saveEdit();
-                  }
-                  if (e.key === "Escape") setEditing(false);
-                }}
-                autoFocus
-                rows={1}
-                className="min-w-40 resize-none rounded-md bg-white/60 px-2 py-1 text-sm text-grey-900 outline-none"
-              />
-              <button type="button" aria-label="Save" onClick={saveEdit} className="rounded p-1 text-grey-700 hover:bg-white/40">
-                <Check className="h-3.5 w-3.5" />
-              </button>
-              <button type="button" aria-label="Cancel" onClick={() => setEditing(false)} className="rounded p-1 text-grey-700 hover:bg-white/40">
-                <XIcon className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <MessageText text={message.text ?? ""} inverted={isSelf} />
-          )}
-        </div>
-        <ReactionPills message={message} isSelf={isSelf} />
-        {!team && message.status === "sent" && message.mentionedUserIds && message.mentionedUserIds.length > 0 && (
-          <div className={cn("flex flex-wrap gap-1 pt-1", isSelf && "justify-end")}>
-            {message.mentionedUserIds
-              .filter((id) => id !== message.senderId)
-              .map((mentionedId) => {
-                const u = orgUsers.find((x) => x.id === mentionedId);
-                if (!u) return null;
-                return (
-                  <Link
-                    key={mentionedId}
-                    href="/crm?tab=tasks"
-                    className="inline-flex items-center gap-1 rounded-full bg-primary-transparent px-2 py-0.5 text-[10px] font-body font-medium text-primary hover:bg-primary/20"
-                    title={`A task was assigned to ${u.name}`}
-                  >
-                    <ListTodo className="h-3 w-3" />
-                    Task → {u.name}
-                  </Link>
-                );
-              })}
-          </div>
-        )}
-        <div className="flex items-center gap-1.5 text-[11px] font-number text-grey-300">
+        </>
+      }
+      meta={
+        <>
           {message.status === "pending" && (
             <>
               <Clock className="h-3 w-3" /> Sending…
@@ -631,9 +652,51 @@ export function MessageBubble({
                 ))}
             </>
           )}
+        </>
+      }
+    >
+      {message.isForwarded && (
+        <div className="mb-1 flex items-center gap-1 text-[11px] italic opacity-80">
+          <Forward className="h-3 w-3" />
+          Forwarded
         </div>
-      </div>
-    </div>
+      )}
+      {replyTo && (
+        <ReplyQuote message={replyTo} isSelf={isSelf} imageIndex={replyToImageIndex} />
+      )}
+      {message.kind === "voice" ? (
+        <VoiceBubble message={message} />
+      ) : message.kind === "image" ? (
+        <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} team={!!team} picker={message.status === "sent" ? picker : undefined} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
+      ) : message.kind === "pdf" ? (
+        <FileBubble message={message} onOpen={() => onOpenFile(message.id)} picker={message.status === "sent" ? picker : undefined} />
+      ) : editing ? (
+        <div className="flex items-center gap-1">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                saveEdit();
+              }
+              if (e.key === "Escape") setEditing(false);
+            }}
+            autoFocus
+            rows={1}
+            className="min-w-40 resize-none rounded-md bg-white/60 px-2 py-1 text-sm text-grey-900 outline-none"
+          />
+          <button type="button" aria-label="Save" onClick={saveEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
+            <Check className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" aria-label="Cancel" onClick={() => setEditing(false)} className="rounded p-1 text-current hover:bg-grey-900/10">
+            <XIcon className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : (
+        <MessageText text={message.text ?? ""} inverted={isSelf} />
+      )}
+    </BubbleFrame>
   );
 }
 
@@ -658,14 +721,14 @@ function FileBubble({ message, onOpen, picker }: { message: CustomerMessage; onO
           </span>
         </span>
       )}
-      <span className="flex w-full items-center gap-2 rounded-md bg-white/40 px-2.5 py-1.5 hover:bg-white/60">
+      <span className="flex w-full items-center gap-2 rounded-xl bg-light-600 px-2.5 py-2 text-grey-900">
         {picker && <Tick on={!!ticked} />}
         <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded text-white", isPdfFile(name) ? "bg-error" : "bg-grey-500")}>
           {createElement(fileIcon(name, kind), { className: "h-4 w-4" })}
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="line-clamp-2 break-all text-sm font-body font-medium">{name}</span>
-          <span className="text-[11px] font-body text-grey-500">
+          <span className="line-clamp-2 break-all text-sm font-heading">{name}</span>
+          <span className="text-[11px] font-heading text-grey-600">
             {fileTypeLabel(name)}
             {typeof message.pdfSize === "number" && <> · <span className="font-number">{formatFileSize(message.pdfSize)}</span></>}
           </span>
@@ -779,15 +842,15 @@ function ImageGallery({
             rows={1}
             className="min-w-40 flex-1 resize-none rounded-md bg-white/60 px-2 py-1 text-sm text-grey-900 outline-none"
           />
-          <button type="button" aria-label="Save" onClick={onSaveEdit} className="rounded p-1 text-grey-700 hover:bg-white/40">
+          <button type="button" aria-label="Save" onClick={onSaveEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
             <Check className="h-3.5 w-3.5" />
           </button>
-          <button type="button" aria-label="Cancel" onClick={onCancelEdit} className="rounded p-1 text-grey-700 hover:bg-white/40">
+          <button type="button" aria-label="Cancel" onClick={onCancelEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
             <XIcon className="h-3.5 w-3.5" />
           </button>
         </div>
       ) : message.text ? (
-        <p className="whitespace-pre-wrap break-words px-1 pt-1 text-sm font-body text-grey-800">{message.text}</p>
+        <p className="whitespace-pre-wrap break-words px-2 pb-1 pt-1.5 text-sm font-heading">{message.text}</p>
       ) : null}
       <ConfirmDialog
         open={deleteIdx !== null}
@@ -827,8 +890,8 @@ function ReplyQuote({ message, isSelf, imageIndex }: { message: CustomerMessage;
   return (
     <div
       className={cn(
-        "mb-1 flex items-start gap-2 rounded-md border-l-2 px-2 py-1",
-        isSelf ? "border-grey-700 bg-white/40" : "border-primary bg-white/60"
+        "mb-1.5 flex items-start gap-2 rounded-lg border-l-[3px] bg-light-600 px-2.5 py-1.5",
+        isSelf ? "border-primary-400" : "border-primary"
       )}
     >
       <Reply className="mt-0.5 h-3 w-3 shrink-0 text-primary" />

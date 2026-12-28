@@ -1,29 +1,35 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MessageCircle, ArrowDown, Upload, Search, ChevronUp, ChevronDown, X, Star, SquareCheck } from "lucide-react";
 import { BulkDownloadBar, useBulkDownload } from "@/components/shared/bulk-download";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MediaLightbox } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import { MessageBubble } from "@/components/crm/pipeline/customer-panel/message-bubble";
 import { MessageInput, type MessageInputHandle } from "@/components/crm/pipeline/customer-panel/message-input";
-import { WorkCard } from "@/components/crm/team-chat/work-card";
+import { headerButton } from "@/components/crm/team-chat/header-button";
+import { TeamChatInput, type Drafts, type ReplyTo, type TeamChatInputHandle } from "@/components/crm/team-chat/team-chat-input";
+import { TaskStatus, WorkCard } from "@/components/crm/team-chat/work-card";
 import { filesIn } from "@/lib/chat/chat-files";
-import { useCustomerWork } from "@/lib/chat/team-chat";
+import { useCustomerWork, useRefreshWork } from "@/lib/chat/team-chat";
 import { mergeTimeline } from "@/lib/chat/timeline";
-import { useCustomerMessages, type CustomerMessage } from "@/lib/store/customer-messages-store";
-import { useChatPresence } from "@/lib/store/chat-presence-store";
+import { day, dayLabel, followsOn } from "@/lib/chat/when";
+import { customerMessagesStore, useCustomerMessages, type CustomerMessage } from "@/lib/store/customer-messages-store";
+import { chatPresenceStore, useChatPresence } from "@/lib/store/chat-presence-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
-import type { WorkCard as Card } from "@shared/team-chat";
+import { attachTasks, previewLine, type WorkCard as Card } from "@shared/team-chat";
 
 const NO_CARDS: Card[] = [];
+
+const sent = (e: { createdAt: string; message?: CustomerMessage; card?: Card }) => ({ by: e.message ? e.message.senderId : (e.card?.createdById ?? null), at: e.createdAt });
 
 const cardFiles = (cards: Card[]) => cards.flatMap((c) => (c.type === "service" ? c.files : []));
 
 const cardText = (c: Card) => (c.type === "task" ? `${c.title} ${c.description}` : c.work);
 
-export function ActivityFeed({ customerId, customerName }: { customerId: string; customerName: string }) {
+export function ActivityFeed({ customerId, customerName, teamDrafts, tools }: { customerId: string; customerName: string; teamDrafts?: Drafts; tools?: HTMLElement | null }) {
   const messages = useCustomerMessages(customerId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<MessageInputHandle>(null);
@@ -36,9 +42,13 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
   const [replyTarget, setReplyTarget] = useState<{ message: CustomerMessage; imageIndex?: number } | null>(null);
   const messagesById = new Map(messages.map((m) => [m.id, m]));
 
+  const teamInputRef = useRef<TeamChatInputHandle>(null);
+  const [teamReply, setTeamReply] = useState<ReplyTo | null>(null);
+  const refreshWork = useRefreshWork();
   const work = useCustomerWork(customerId);
   const cards = work.data ?? NO_CARDS;
-  const timeline = useMemo(() => mergeTimeline(messages, cards), [messages, cards]);
+  const { inMessage, alone } = useMemo(() => attachTasks(messages, cards), [messages, cards]);
+  const timeline = useMemo(() => mergeTimeline(messages, alone), [messages, alone]);
 
   const chatFiles = useMemo(() => timeline.flatMap((e) => (e.message ? filesIn([e.message]) : cardFiles([e.card]))), [timeline]);
   const [openFileId, setOpenFileId] = useState<string | null>(null);
@@ -114,6 +124,7 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       messageInputRef.current?.attachFiles(e.dataTransfer.files);
+      teamInputRef.current?.attach(e.dataTransfer.files);
     }
   };
 
@@ -143,11 +154,54 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
     setUserScrolledUp(scrolledUp.current);
   };
 
+  const nameOf = (id: string | null) => orgUsers.find((u) => u.id === id)?.name ?? "Someone";
+  const teamReplyTo = (to: Omit<ReplyTo, "customerId">) => {
+    setTeamReply({ ...to, customerId });
+    teamInputRef.current?.focus();
+  };
+
   const jumpToBottom = () => {
     scrolledUp.current = false;
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
     setUserScrolledUp(false);
   };
+
+  const toolButton = teamDrafts ? headerButton : "flex h-8 w-8 items-center justify-center rounded-full bg-card text-grey-400 shadow-sm hover:text-primary";
+  const chatTools = (
+    <div className={teamDrafts ? "flex items-center" : "absolute right-3 top-3 z-10 flex items-center gap-1.5"}>
+      {bulk.files.length > 0 && (
+        <button
+          type="button"
+          onClick={bulk.startSelecting}
+          aria-label="Select files to download"
+          title="Select files to download"
+          className={toolButton}
+        >
+          <SquareCheck className="h-4 w-4" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => setStarredOnly((v) => !v)}
+        aria-label={starredOnly ? "Show all messages" : "Show starred messages"}
+        className={cn(
+          teamDrafts ? headerButton : "flex h-8 w-8 items-center justify-center rounded-full shadow-sm",
+          teamDrafts && "max-sm:hidden",
+          starredOnly ? "bg-warning-100 text-warning-900" : !teamDrafts && "bg-card text-grey-400 hover:text-warning-900"
+        )}
+      >
+        <Star className={cn("h-4 w-4", starredOnly && "fill-warning-900")} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setSearchOpen(true)}
+        aria-label="Search in chat"
+        className={toolButton}
+      >
+        <Search className="h-4 w-4" />
+      </button>
+    </div>
+  );
 
   return (
     <div
@@ -197,43 +251,14 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
             <X className="h-4 w-4" />
           </button>
         </div>
+      ) : teamDrafts ? (
+        tools && createPortal(chatTools, tools)
       ) : (
-        <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
-          {bulk.files.length > 0 && (
-            <button
-              type="button"
-              onClick={bulk.startSelecting}
-              aria-label="Select files to download"
-              title="Select files to download"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-card text-grey-400 shadow-sm hover:text-primary"
-            >
-              <SquareCheck className="h-4 w-4" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setStarredOnly((v) => !v)}
-            aria-label={starredOnly ? "Show all messages" : "Show starred messages"}
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full shadow-sm",
-              starredOnly ? "bg-warning-100 text-warning-900" : "bg-card text-grey-400 hover:text-warning-900"
-            )}
-          >
-            <Star className={cn("h-4 w-4", starredOnly && "fill-warning-900")} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Search in chat"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-card text-grey-400 shadow-sm hover:text-primary"
-          >
-            <Search className="h-4 w-4" />
-          </button>
-        </div>
+        chatTools
       )}
 
-      <div ref={scrollRef} onScroll={handleScroll} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ backgroundImage: "url(/v748-toon-106.jpg)", backgroundSize: "cover", backgroundPosition: "center" }}>
-        <div ref={contentRef} className="p-4">
+      <div ref={scrollRef} onScroll={handleScroll} className={cn("relative min-h-0 flex-1 overflow-y-auto overscroll-contain", teamDrafts && "bg-primary-100/60")} style={teamDrafts ? undefined : { backgroundImage: "url(/v748-toon-106.jpg)", backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div ref={contentRef} className={teamDrafts ? "px-3 py-4 sm:px-6" : "p-4"}>
           {work.isError && !work.data && (
             <p role="alert" className="mx-auto mb-3 w-fit rounded-full bg-card px-3 py-1 text-xs font-body text-grey-600 shadow-sm">
               Could not load this customer&apos;s tasks.{" "}
@@ -245,11 +270,12 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
           ) : (
             <div className="flex flex-col gap-3">
               {visible.map((entry, idx) => {
-                const msgDate = new Date(entry.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-                const prevDate = idx > 0 ? new Date(visible[idx - 1].createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : null;
-                const showDate = idx === 0 || msgDate !== prevDate;
+                const before = visible[idx - 1];
+                const showDate = !before || day(entry.createdAt) !== day(before.createdAt);
+                const follows = !!teamDrafts && !!before && before.message?.kind !== "system" && followsOn(sent(entry), sent(before));
                 const isCurrentMatch = matches[currentMatchIdx]?.id === entry.id;
                 const message = entry.message;
+                const taskIn = message && inMessage.get(message.id);
                 return (
                   <div
                     key={entry.id}
@@ -257,26 +283,39 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
                       if (el) messageRefs.current.set(entry.id, el);
                       else messageRefs.current.delete(entry.id);
                     }}
-                    className={isCurrentMatch ? "-m-1 rounded-lg bg-warning-100/60 p-1 transition-colors" : undefined}
+                    className={cn(follows && "-mt-2", isCurrentMatch && "-m-1 rounded-lg bg-warning/25 p-1 transition-colors")}
                   >
                     {showDate && (
                       <div className="flex justify-center py-2">
-                        <span className="rounded-full bg-grey-100 px-3 py-0.5 text-[11px] font-body font-medium text-grey-500">
-                          {msgDate}
+                        <span className="rounded-full border border-grey-100 bg-white/95 px-3 py-1 text-[11px] font-number text-grey-700">
+                          {dayLabel(entry.createdAt)}
                         </span>
                       </div>
                     )}
                     {message ? (
                       <MessageBubble
                         message={message}
+                        follows={follows}
                         replyTo={message.replyToMessageId ? messagesById.get(message.replyToMessageId) ?? null : null}
                         replyToImageIndex={message.replyToImageIndex}
-                        onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
+                        onReply={(imageIndex?: number) =>
+                          teamDrafts
+                            ? teamReplyTo({ type: "ticket", id: message.id, name: nameOf(message.senderId), text: previewLine(message.kind, message.text || message.pdfName || null) })
+                            : setReplyTarget({ message, imageIndex })
+                        }
                         onOpenFile={setOpenFileId}
                         picker={bulk.selecting ? bulk : undefined}
+                        footer={taskIn && <TaskStatus card={taskIn} withDescription />}
                       />
                     ) : (
-                      <WorkCard card={entry.card} inTicket onOpenFile={setOpenFileId} picker={bulk.selecting ? bulk : undefined} />
+                      <WorkCard
+                        card={entry.card}
+                        inTicket
+                        follows={follows}
+                        onOpenFile={setOpenFileId}
+                        onReply={teamDrafts && (() => teamReplyTo({ type: entry.card.type, id: entry.card.id, name: nameOf(entry.card.createdById), text: cardText(entry.card).trim() }))}
+                        picker={bulk.selecting ? bulk : undefined}
+                      />
                     )}
                   </div>
                 );
@@ -306,13 +345,28 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
         </div>
       )}
 
-      <MessageInput
-        ref={messageInputRef}
-        customerId={customerId}
-        replyTarget={replyTarget?.message ?? null}
-        replyImageIndex={replyTarget?.imageIndex}
-        onClearReply={() => setReplyTarget(null)}
-      />
+      {teamDrafts ? (
+        <TeamChatInput
+          ref={teamInputRef}
+          customerId={customerId}
+          drafts={teamDrafts}
+          replyTo={teamReply}
+          onClearReply={() => setTeamReply(null)}
+          onTyping={() => chatPresenceStore.notifyTyping(customerId)}
+          onSent={() => {
+            jumpToBottom();
+            return Promise.all([customerMessagesStore.refetch(customerId), refreshWork()]);
+          }}
+        />
+      ) : (
+        <MessageInput
+          ref={messageInputRef}
+          customerId={customerId}
+          replyTarget={replyTarget?.message ?? null}
+          replyImageIndex={replyTarget?.imageIndex}
+          onClearReply={() => setReplyTarget(null)}
+        />
+      )}
 
       {openFileIndex !== -1 && (
         <MediaLightbox
