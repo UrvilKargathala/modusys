@@ -384,13 +384,14 @@ async function fetchReadSummary(customerId: string) {
   }
 }
 
-export function useReadSummary(customerId: string) {
+export function useReadSummary(customerId: string | null) {
   const summary = useSyncExternalStore(
     customerMessagesStore.subscribe,
-    () => readSummaryByCustomer.get(customerId) ?? EMPTY_SUMMARY,
+    () => (customerId ? readSummaryByCustomer.get(customerId) : undefined) ?? EMPTY_SUMMARY,
     () => EMPTY_SUMMARY
   );
   useEffect(() => {
+    if (!customerId) return;
     void fetchReadSummary(customerId);
     const id = setInterval(() => void fetchReadSummary(customerId), POLL_MS);
     return () => clearInterval(id);
