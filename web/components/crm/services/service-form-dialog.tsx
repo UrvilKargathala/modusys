@@ -12,12 +12,10 @@ import { TaskFilePicker, usePickedFiles } from "@/components/crm/tasks/task-file
 import { UserPicker } from "@/components/crm/tasks/user-picker";
 import { useCurrentUser } from "@/lib/auth/session";
 import { typedNote } from "@/lib/capital-first";
-import { useCustomers } from "@/lib/store/customers-store";
 import { servicesStore, type Service } from "@/lib/store/services-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
-import { shortAddress } from "@shared/customer-address";
-import { newServiceInput, PICK_CUSTOMER, serviceInput, serviceStatuses, type ServiceInput } from "@shared/services";
+import { serviceInput, serviceStatuses, type ServiceInput } from "@shared/services";
 
 const BOX = "w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary";
 
@@ -26,7 +24,6 @@ function Problem({ text }: { text?: string }) {
 }
 
 export function ServiceFormDialog({ service, onClose }: { service?: Service; onClose: () => void }) {
-  const customers = useCustomers();
   const me = useCurrentUser();
   const { picked, setPicked, uploadPicked } = usePickedFiles(servicesStore.uploadFile);
   const open = useRef(true);
@@ -37,24 +34,21 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
     };
   }, []);
 
-  const unlisted = service && !service.customerId ? service.customerName : null;
-
   const {
     register,
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ServiceInput>({
-    resolver: zodResolver(unlisted === null ? newServiceInput : serviceInput),
+    resolver: zodResolver(serviceInput),
     defaultValues: {
-      customerId: service?.customerId ?? "",
+      customerName: service?.customerName ?? "",
       work: service?.work ?? "",
       date: service ? service.date : istDateString(),
       assigneeId: service ? service.assigneeId ?? "" : me.id,
       status: service?.status ?? "open",
     },
   });
-  const goneCustomer = service?.customerId && !customers.some((c) => c.id === service.customerId) ? service : null;
   const work = register("work");
 
   const onSubmit = async (values: ServiceInput) => {
@@ -81,29 +75,14 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="service-customer">Customer</Label>
-            <Controller
-              control={control}
-              name="customerId"
-              render={({ field }) => (
-                <SelectField
-                  id="service-customer"
-                  value={field.value}
-                  onChange={(e) => field.onChange(e.target.value)}
-                  searchPlaceholder="Search name or address"
-                  menuClassName="w-(--anchor-width) min-w-72"
-                  className={BOX}
-                >
-                  <option value="">{unlisted ?? PICK_CUSTOMER}</option>
-                  {goneCustomer && <option value={goneCustomer.customerId ?? ""}>{goneCustomer.customerName}</option>}
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id} data-hint={shortAddress(c)}>
-                      {c.name}
-                    </option>
-                  ))}
-                </SelectField>
-              )}
+            <Input
+              id="service-customer"
+              autoComplete="off"
+              placeholder="Type the customer name"
+              aria-invalid={!!errors.customerName}
+              {...register("customerName")}
             />
-            <Problem text={errors.customerId?.message} />
+            <Problem text={errors.customerName?.message} />
           </div>
 
           <div className="flex flex-col gap-1.5">

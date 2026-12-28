@@ -12,15 +12,13 @@ export const serviceStatuses: { key: ServiceStatus; label: string; color: Pipeli
 export const serviceStatus = (key: string) => serviceStatuses.find((s) => s.key === key) ?? serviceStatuses[0];
 
 export const serviceInput = z.object({
-  customerId: z.string().max(60),
+  customerName: z.string().trim().min(1, "Type the customer name").max(120, "Name is too long"),
   work: z.string().trim().min(1, "Write what needs to be done").max(2000, "Keep it under 2,000 letters"),
   date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Pick a date"),
   assigneeId: z.string().min(1, "Pick a person"),
   status: z.enum(SERVICE_STATUS_KEYS),
 });
 
-export const PICK_CUSTOMER = "Pick a customer";
-export const newServiceInput = serviceInput.extend({ customerId: serviceInput.shape.customerId.min(1, PICK_CUSTOMER) });
 export const serviceStatusInput = serviceInput.pick({ status: true }).strict();
 export type ServiceInput = z.infer<typeof serviceInput>;
 

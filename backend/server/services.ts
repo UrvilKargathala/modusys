@@ -4,7 +4,7 @@ import { prisma } from "./prisma";
 import { deleteUploadIfUnused } from "./s3";
 import { addToGallery, readUploads, type NewFile } from "./uploads";
 import { pushToUsers } from "./push";
-import { PICK_CUSTOMER, type ServiceInput } from "@shared/services";
+import type { ServiceInput } from "@shared/services";
 
 export const SERVICE_WITH_FILES = { files: { orderBy: { createdAt: "asc" } } } satisfies Prisma.ServiceInclude;
 
@@ -13,22 +13,14 @@ export const readServiceUploads = (input: unknown, userId: string) =>
 
 export const findService = (id: string) => prisma.service.findFirst({ where: { id, deletedAt: null } });
 
-export async function serviceData(input: ServiceInput, before?: { customerId: string | null; assigneeId: string | null }) {
-  const [customer, assignee] = await Promise.all([
-    input.customerId
-      ? prisma.customer.findFirst({
-          where: { id: input.customerId, ...(before?.customerId === input.customerId ? {} : { deletedAt: null }) },
-          select: { id: true, name: true, mobile: true },
-        })
-      : null,
-    prisma.user.findUnique({ where: { id: input.assigneeId }, select: { id: true } }),
-  ]);
-  if (input.customerId && !customer) return { error: "Customer not found" } as const;
-  if (!customer && (!before || before.customerId)) return { error: PICK_CUSTOMER } as const;
+export async function serviceData(input: ServiceInput, before?: { customerId: string | null; customerName: string }) {
+  const assignee = await prisma.user.findUnique({ where: { id: input.assigneeId }, select: { id: true } });
   if (!assignee) return { error: "Assigned person not found" } as const;
+  const unlink = before?.customerId && before.customerName !== input.customerName;
   return {
     data: {
-      ...(customer && { customerId: customer.id, customerName: customer.name, phone: customer.mobile }),
+      customerName: input.customerName,
+      ...(unlink && { customerId: null, phone: "" }),
       work: input.work,
       date: input.date,
       assigneeId: assignee.id,
@@ -39,22 +31,11 @@ export async function serviceData(input: ServiceInput, before?: { customerId: st
 export const statusData = (status: ServiceInput["status"], before?: string) =>
   status === before ? {} : { status, doneAt: status === "done" ? new Date() : null };
 
-export async function createService(data: Omit<Prisma.ServiceUncheckedCreateInput, "files">, files: NewFile[]) {
-  return prisma.$transaction(async (tx) => {
-    const service = await tx.service.create({ data: { ...data, files: { create: files } }, include: SERVICE_WITH_FILES });
-    if (service.customerId) await addToGallery(tx, service.customerId, service.files);
-    return service;
-  });
-}
+export const createService = (data: Omit<Prisma.ServiceUncheckedCreateInput, "files">, files: NewFile[]) =>
+  prisma.service.create({ data: { ...data, files: { create: files } }, include: SERVICE_WITH_FILES });
 
-export async function updateService(id: string, data: Prisma.ServiceUncheckedUpdateInput) {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "Service" WHERE "id" = ${id} FOR UPDATE`;
-    const service = await tx.service.update({ where: { id }, data, include: SERVICE_WITH_FILES });
-    if (service.customerId && data.customerId !== undefined) await addToGallery(tx, service.customerId, service.files);
-    return service;
-  });
-}
+export const updateService = (id: string, data: Prisma.ServiceUncheckedUpdateInput) =>
+  prisma.service.update({ where: { id }, data, include: SERVICE_WITH_FILES });
 
 export async function addServiceFiles(id: string, files: NewFile[]) {
   return prisma.$transaction(async (tx) => {
