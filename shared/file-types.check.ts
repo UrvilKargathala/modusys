@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { fileExt, fileKind, formatFileSize, isCadFile, leadFileMime, TASK_FILE_ACCEPT, taskFileMime, uploadContentType } from "./file-types";
+import { fileExt, fileKind, fileKindOf, fileTypeLabel, formatFileSize, isCadFile, leadFileMime, TASK_FILE_ACCEPT, taskFileMime, uploadContentType } from "./file-types";
 
 assert.equal(fileExt("Kitchen Plan.DWG"), "dwg");
 assert.equal(fileExt("no-extension"), "");
@@ -25,6 +25,9 @@ assert.equal(taskFileMime("logo.svg"), null);
 assert.equal(leadFileMime("site.mp4"), null);
 assert.ok(TASK_FILE_ACCEPT.includes(".pdf,") && TASK_FILE_ACCEPT.endsWith(".mp4,.mov,.webm"));
 assert.equal(uploadContentType("site.mov", ""), "video/quicktime");
+
+assert.deepEqual(["a.png", "site.MP4", "k.dwg", "rates.xlsx", "no-extension"].map(fileKindOf), ["image", "video", "document", "document", "document"]);
+assert.deepEqual(["k.dwg", "no-extension"].map(fileTypeLabel), ["DWG", "File"]);
 
 assert.equal(isCadFile("a.dxf"), true);
 assert.equal(isCadFile("a.pdf"), false);

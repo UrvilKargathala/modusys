@@ -1,8 +1,8 @@
 "use client";
 
-import { Clock, AlertCircle, RotateCcw, Play, Pause, MoreVertical, Copy, Pencil, Trash2, Check, CheckCheck, X as XIcon, FileText, ListTodo, Reply, Download, Info, Star, Forward, SmilePlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Clock, AlertCircle, RotateCcw, Play, Pause, MoreVertical, Copy, Pencil, Trash2, Check, CheckCheck, X as XIcon, ListTodo, Reply, Download, Info, Star, Forward, SmilePlus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 import { MessageText } from "@/components/crm/pipeline/customer-panel/message-text";
 import { customerMessagesStore, useReadSummary, type CustomerMessage } from "@/lib/store/customer-messages-store";
 import { useOrgUsers } from "@/lib/store/users-store";
@@ -11,6 +11,8 @@ import { toastStore } from "@/lib/store/toast-store";
 import { ForwardDialog } from "@/components/crm/pipeline/customer-panel/forward-dialog";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { fileIcon } from "@/components/shared/attached-files";
+import { fileKindOf, fileTypeLabel, formatFileSize, isPdfFile } from "@shared/file-types";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "🎉"];
 
@@ -87,14 +89,14 @@ function MessageInfo({ message, orgUsers, onClose }: { message: CustomerMessage;
         : message.kind === "image"
         ? <>Photo{imageCount > 1 ? <> (<span className="font-number">{imageCount}</span>)</> : ""}</>
         : message.kind === "pdf"
-        ? "PDF"
+        ? fileTypeLabel(message.pdfName ?? "")
         : message.kind === "voice"
         ? "Voice note"
         : "System",
     ],
   ];
   if (message.kind === "pdf" && message.pdfName) rows.push(["File", message.pdfName]);
-  if (message.kind === "pdf" && typeof message.pdfSize === "number") rows.push(["Size", `${(message.pdfSize / 1024 / 1024).toFixed(2)} MB`]);
+  if (message.kind === "pdf" && typeof message.pdfSize === "number") rows.push(["Size", formatFileSize(message.pdfSize)]);
   if (fileNames.length > 0) rows.push(["File(s)", fileNames.join(", ")]);
   if (message.kind === "voice" && message.durationSec) rows.push(["Duration", `0:${String(message.durationSec).padStart(2, "0")}`]);
   if (message.editedAt) rows.push(["Edited", new Date(message.editedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })]);
@@ -431,13 +433,13 @@ export function MessageBubble({
   replyTo,
   replyToImageIndex,
   onReply,
-  onOpenImage,
+  onOpenFile,
 }: {
   message: CustomerMessage;
   replyTo?: CustomerMessage | null;
   replyToImageIndex?: number;
   onReply?: (imageIndex?: number) => void;
-  onOpenImage?: (key: string) => void;
+  onOpenFile: (key: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.text ?? "");
@@ -522,9 +524,9 @@ export function MessageBubble({
           {message.kind === "voice" ? (
             <VoiceBubble message={message} />
           ) : message.kind === "image" ? (
-            <ImageGallery message={message} onReply={onReply} onOpenImage={onOpenImage} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
+            <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
           ) : message.kind === "pdf" ? (
-            <PdfBubble message={message} />
+            <FileBubble message={message} onOpen={() => onOpenFile(message.id)} />
           ) : editing ? (
             <div className="flex items-center gap-1">
               <textarea
@@ -608,104 +610,40 @@ export function MessageBubble({
   );
 }
 
-function PdfBubble({ message }: { message: CustomerMessage }) {
-  const [open, setOpen] = useState(false);
+function FileBubble({ message, onOpen }: { message: CustomerMessage; onOpen: () => void }) {
   if (!message.pdfUrl) return null;
-  const sizeLabel =
-    typeof message.pdfSize === "number" ? (
-      <>PDF · <span className="font-number">{(message.pdfSize / 1024 / 1024).toFixed(2)} MB</span></>
-    ) : (
-      "PDF"
-    );
+  const name = message.pdfName ?? "Document.pdf";
+  const kind = fileKindOf(name);
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-2 rounded-md bg-white/40 px-2.5 py-1.5 text-left hover:bg-white/60"
-      >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-error text-white">
-          <FileText className="h-4 w-4" />
+    <button type="button" onClick={onOpen} aria-label={`Open ${name}`} className="flex w-full flex-col gap-1.5 text-left">
+      {kind === "video" && (
+        <span className="relative block w-full overflow-hidden rounded-lg bg-grey-900">
+          <video src={`${message.pdfUrl}#t=0.1`} preload="metadata" muted playsInline className="max-h-48 w-full object-contain" />
+          <span className="absolute inset-0 flex items-center justify-center bg-grey-900/20">
+            <Play className="h-8 w-8 fill-white text-white" />
+          </span>
+        </span>
+      )}
+      <span className="flex w-full items-center gap-2 rounded-md bg-white/40 px-2.5 py-1.5 hover:bg-white/60">
+        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded text-white", isPdfFile(name) ? "bg-error" : "bg-grey-500")}>
+          {createElement(fileIcon(name, kind), { className: "h-4 w-4" })}
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="line-clamp-2 break-all text-sm font-body font-medium">{message.pdfName ?? "Document.pdf"}</span>
-          <span className="text-[11px] font-body text-grey-500">{sizeLabel}</span>
+          <span className="line-clamp-2 break-all text-sm font-body font-medium">{name}</span>
+          <span className="text-[11px] font-body text-grey-500">
+            {fileTypeLabel(name)}
+            {typeof message.pdfSize === "number" && <> · <span className="font-number">{formatFileSize(message.pdfSize)}</span></>}
+          </span>
         </span>
-      </button>
-      {open && (
-        <div
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-card shadow-xl"
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-grey-100 px-4 py-2.5">
-              <span className="truncate font-heading text-sm font-semibold text-grey-900">
-                {message.pdfName ?? "Document.pdf"}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const fname = message.pdfName ?? "Document.pdf";
-                    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-                    try {
-                      if (isMobile) {
-                        const res = await fetch(`${message.pdfUrl!}?download=1`);
-                        const blob = await res.blob();
-                        const file = new File([blob], fname, { type: "application/pdf" });
-                        if (navigator.share && navigator.canShare?.({ files: [file] })) {
-                          await navigator.share({ files: [file] });
-                        } else {
-                          const objectUrl = URL.createObjectURL(blob);
-                          window.open(objectUrl, "_blank");
-                          setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
-                        }
-                      } else {
-                        const a = document.createElement("a");
-                        a.href = message.pdfUrl!;
-                        a.download = fname;
-                        a.target = "_blank";
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                      }
-                    } catch { }
-                    setOpen(false);
-                  }}
-                  className="flex items-center gap-1 text-xs font-body font-medium text-primary hover:underline"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Save PDF
-                </button>
-                <button
-                  type="button"
-                  aria-label="Close preview"
-                  onClick={() => setOpen(false)}
-                  className="rounded-md p-1.5 text-grey-500 hover:bg-light-600 hover:text-grey-900"
-                >
-                  <XIcon className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <iframe
-              src={message.pdfUrl}
-              title={message.pdfName ?? "PDF preview"}
-              className="min-h-0 flex-1 bg-white"
-            />
-          </div>
-        </div>
-      )}
-    </>
+      </span>
+    </button>
   );
 }
 
 function ImageGallery({
   message,
   onReply,
-  onOpenImage,
+  onOpenFile,
   editing,
   draft,
   onDraftChange,
@@ -714,7 +652,7 @@ function ImageGallery({
 }: {
   message: CustomerMessage;
   onReply?: (imageIndex?: number) => void;
-  onOpenImage?: (key: string) => void;
+  onOpenFile: (key: string) => void;
   editing?: boolean;
   draft?: string;
   onDraftChange?: (v: string) => void;
@@ -727,7 +665,6 @@ function ImageGallery({
       : message.imageUrl
       ? [message.imageUrl]
       : [];
-  const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [deleteIdx, setDeleteIdx] = useState<number | null>(null);
   if (urls.length === 0) return null;
 
@@ -750,7 +687,8 @@ function ImageGallery({
           <div key={url + i} className="group/img relative overflow-hidden rounded-lg">
             <button
               type="button"
-              onClick={() => (onOpenImage ? onOpenImage(`${message.id}-${i}`) : setOpenIdx(i))}
+              aria-label={`Open ${message.imageNames?.[i] ?? `image ${i + 1}`}`}
+              onClick={() => onOpenFile(`${message.id}-${i}`)}
               className="w-full"
             >
               <img
@@ -810,9 +748,6 @@ function ImageGallery({
       ) : message.text ? (
         <p className="whitespace-pre-wrap break-words px-1 pt-1 text-sm font-body text-grey-800">{message.text}</p>
       ) : null}
-      {!onOpenImage && openIdx !== null && (
-        <ImageLightbox urls={urls} index={openIdx} onClose={() => setOpenIdx(null)} onNavigate={setOpenIdx} />
-      )}
       <ConfirmDialog
         open={deleteIdx !== null}
         onOpenChange={(v) => { if (!v) setDeleteIdx(null); }}
@@ -826,80 +761,6 @@ function ImageGallery({
           }
         }}
       />
-    </div>
-  );
-}
-
-export function ImageLightbox({
-  urls,
-  index,
-  onClose,
-  onNavigate,
-}: {
-  urls: string[];
-  index: number;
-  onClose: () => void;
-  onNavigate: (nextIndex: number) => void;
-}) {
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        onClose();
-        return;
-      }
-      if (e.key === "ArrowRight" && index < urls.length - 1) onNavigate(index + 1);
-      if (e.key === "ArrowLeft" && index > 0) onNavigate(index - 1);
-    };
-    window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
-  }, [index, urls.length, onClose, onNavigate]);
-
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-    >
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); onClose(); }}
-        aria-label="Close viewer"
-        className="absolute right-4 top-4 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-      >
-        <XIcon className="h-5 w-5" />
-      </button>
-      {index > 0 && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onNavigate(index - 1); }}
-          aria-label="Previous"
-          className="absolute left-4 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-        >
-          <ChevronLeft className="h-6 w-6" />
-        </button>
-      )}
-      {index < urls.length - 1 && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onNavigate(index + 1); }}
-          aria-label="Next"
-          className="absolute right-4 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-        >
-          <ChevronRight className="h-6 w-6" />
-        </button>
-      )}
-      <img
-        src={urls[index]}
-        alt=""
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-full max-w-full rounded shadow-xl"
-      />
-      {urls.length > 1 && (
-        <span className="absolute bottom-4 rounded-full bg-black/60 px-2.5 py-1 text-xs font-number text-white">
-          {index + 1} / {urls.length}
-        </span>
-      )}
     </div>
   );
 }
@@ -918,7 +779,7 @@ function ReplyQuote({ message, isSelf, imageIndex }: { message: CustomerMessage;
         (message.kind === "image"
           ? "Photo"
           : message.kind === "pdf"
-          ? "PDF"
+          ? message.pdfName ?? "File"
           : message.kind === "voice"
           ? "Voice note"
           : "Message");
