@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageCircle, ArrowDown, Upload, Search, ChevronUp, ChevronDown, X, Star } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
-import { MessageBubble, ImageLightbox } from "@/components/crm/pipeline/customer-panel/message-bubble";
+import { MediaLightbox, type ViewerItem } from "@/components/crm/pipeline/customer-panel/media-lightbox";
+import { MessageBubble } from "@/components/crm/pipeline/customer-panel/message-bubble";
 import { MessageInput, type MessageInputHandle } from "@/components/crm/pipeline/customer-panel/message-input";
 import { useCustomerMessages, type CustomerMessage } from "@/lib/store/customer-messages-store";
 import { useChatPresence } from "@/lib/store/chat-presence-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
+import { fileKindOf } from "@shared/file-types";
 
 export function ActivityFeed({ customerId }: { customerId: string }) {
   const messages = useCustomerMessages(customerId);
@@ -23,16 +25,20 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
   const [replyTarget, setReplyTarget] = useState<{ message: CustomerMessage; imageIndex?: number } | null>(null);
   const messagesById = new Map(messages.map((m) => [m.id, m]));
 
-  const allImages = useMemo(() => {
-    const out: { key: string; url: string; name: string }[] = [];
+  const chatFiles = useMemo(() => {
+    const out: ViewerItem[] = [];
     for (const m of messages) {
       const urls = m.imageUrls && m.imageUrls.length > 0 ? m.imageUrls : m.imageUrl ? [m.imageUrl] : [];
-      urls.forEach((url, i) => out.push({ key: `${m.id}-${i}`, url, name: m.imageNames?.[i] ?? `Image ${i + 1}` }));
+      urls.forEach((url, i) => out.push({ id: `${m.id}-${i}`, url, name: m.imageNames?.[i] ?? `Image ${i + 1}`, type: "image" }));
+      if (m.kind === "pdf" && m.pdfUrl) {
+        const name = m.pdfName ?? "Document.pdf";
+        out.push({ id: m.id, url: m.pdfUrl, name, type: fileKindOf(name) });
+      }
     }
     return out;
   }, [messages]);
-  const [lightboxKey, setLightboxKey] = useState<string | null>(null);
-  const lightboxIndex = allImages.findIndex((im) => im.key === lightboxKey);
+  const [openFileId, setOpenFileId] = useState<string | null>(null);
+  const openFileIndex = chatFiles.findIndex((f) => f.id === openFileId);
   const presence = useChatPresence(customerId);
   const orgUsers = useOrgUsers();
   const typingNames = presence
@@ -238,7 +244,7 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
                       replyTo={message.replyToMessageId ? messagesById.get(message.replyToMessageId) ?? null : null}
                       replyToImageIndex={message.replyToImageIndex}
                       onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
-                      onOpenImage={setLightboxKey}
+                      onOpenFile={setOpenFileId}
                     />
                   </div>
                 );
@@ -276,12 +282,12 @@ export function ActivityFeed({ customerId }: { customerId: string }) {
         onClearReply={() => setReplyTarget(null)}
       />
 
-      {lightboxIndex !== -1 && (
-        <ImageLightbox
-          urls={allImages.map((im) => im.url)}
-          index={lightboxIndex}
-          onClose={() => setLightboxKey(null)}
-          onNavigate={(i) => setLightboxKey(allImages[i].key)}
+      {openFileIndex !== -1 && (
+        <MediaLightbox
+          items={chatFiles}
+          index={openFileIndex}
+          onClose={() => setOpenFileId(null)}
+          onNavigate={(i) => setOpenFileId(chatFiles[i].id)}
         />
       )}
     </div>

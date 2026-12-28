@@ -6,7 +6,6 @@ import { DetailsSection } from "@/components/crm/pipeline/customer-panel/details
 import { DriveFolderLinks } from "@/components/crm/pipeline/customer-panel/drive-folder-links";
 import { MediaGallery } from "@/components/crm/pipeline/customer-panel/media-gallery";
 import { useCustomerMedia } from "@/lib/store/customer-media-store";
-import type { CustomerPanelTab } from "@/lib/store/customer-panel-store";
 import type { Customer } from "@shared/models/customer";
 import { cn } from "@/lib/utils";
 
@@ -14,16 +13,14 @@ export function DetailsMediaSection({
   customer,
   expanded,
   onExpandedChange,
-  initialTab = "details",
   fill = false,
 }: {
   customer: Customer;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
-  initialTab?: CustomerPanelTab;
   fill?: boolean;
 }) {
-  const [tab, setTab] = useState<CustomerPanelTab>(initialTab);
+  const [tab, setTab] = useState<"details" | "media">("details");
   const fileCount = useCustomerMedia(customer.id).length;
 
   return (

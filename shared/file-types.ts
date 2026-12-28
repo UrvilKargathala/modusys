@@ -62,6 +62,10 @@ export function fileKind(contentType: string): FileKind {
   return base.startsWith("video/") ? "video" : "document";
 }
 
+export const fileKindOf = (name: string): FileKind => fileKind(taskFileMime(name) ?? "");
+
+export const fileTypeLabel = (name: string) => fileExt(name).toUpperCase() || "File";
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

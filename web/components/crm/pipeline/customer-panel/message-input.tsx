@@ -212,7 +212,7 @@ export const MessageInput = forwardRef<MessageInputHandle, {
                     (replyTarget.kind === "image"
                       ? "Photo"
                       : replyTarget.kind === "pdf"
-                      ? "PDF"
+                      ? replyTarget.pdfName ?? "File"
                       : replyTarget.kind === "voice"
                       ? "Voice note"
                       : "Message")}

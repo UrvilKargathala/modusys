@@ -12,28 +12,24 @@ export type TaskChatMessage = {
   mentionedUserIds: string[];
 };
 
-const isPdf = (f: ChatFile) => /\.pdf$/i.test(f.name.trim());
-
 export function taskChatMessages(title: string, files: ChatFile[], assigneeIds: string[]): TaskChatMessage[] {
   if (files.length === 0) return [];
   const mentionedUserIds = [...assigneeIds];
   const images = files.filter((f) => f.type === "image");
-  const pdfs = files.filter((f) => f.type !== "image" && isPdf(f));
-  const others = files.filter((f) => f.type !== "image" && !isPdf(f));
-  const text = others.length > 0 ? `${title}\nIn Media: ${others.map((f) => f.name).join(", ")}` : title;
+  const others = files.filter((f) => f.type !== "image");
   const first: TaskChatMessage =
     images.length > 0
       ? {
           kind: "image",
-          text,
+          text: title,
           imageKeys: images.map((f) => f.key),
           imageNames: images.map((f) => f.name),
           imageName: images[0].name,
           mentionedUserIds,
         }
-      : { kind: "chat", text, mentionedUserIds };
+      : { kind: "chat", text: title, mentionedUserIds };
   return [
     first,
-    ...pdfs.map((f) => ({ kind: "pdf" as const, pdfKey: f.key, pdfName: f.name, pdfSize: f.sizeBytes, mentionedUserIds: [] })),
+    ...others.map((f) => ({ kind: "pdf" as const, pdfKey: f.key, pdfName: f.name, pdfSize: f.sizeBytes, mentionedUserIds: [] })),
   ];
 }
