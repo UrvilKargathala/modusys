@@ -12,6 +12,8 @@ import { TasksTab } from "@/components/crm/tasks/tasks-tab";
 import { LeadsTab } from "@/components/crm/leads/leads-tab";
 import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
 import { ServicesTab } from "@/components/crm/services/services-tab";
+import { TeamChatTab } from "@/components/crm/team-chat/team-chat-tab";
+import { useTeamUnread } from "@/lib/chat/team-chat";
 import { useLeads } from "@/lib/store/leads-store";
 import { useArchitects } from "@/lib/store/architects-store";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -23,6 +25,7 @@ const tabLabels: Record<string, string> = {
   tasks: "Tasks",
   vendors: "Vendors",
   services: "Services",
+  "team-chat": "Team Chat",
 };
 
 function CrmPageContent() {
@@ -32,6 +35,7 @@ function CrmPageContent() {
   const tab = searchParams.get("tab") ?? "tickets";
   const [addOpen, setAddOpen] = useState(false);
   const newLeadCount = useLeads().filter((l) => l.status === "new").length;
+  const teamUnread = useTeamUnread();
   useArchitects();
 
   const currentUser = getCurrentUser();
@@ -110,6 +114,14 @@ function CrmPageContent() {
             </TabsTrigger>
             <TabsTrigger value="vendors" className="w-[100px] h-[25px]">Vendors</TabsTrigger>
             <TabsTrigger value="services" className="w-[100px] h-[25px]">Services</TabsTrigger>
+            <TabsTrigger value="team-chat" className="w-[100px] h-[25px]">
+              Team Chat
+              {teamUnread > 0 && tab !== "team-chat" && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
+                  {teamUnread > 9 ? "9+" : teamUnread}
+                </span>
+              )}
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -131,6 +143,10 @@ function CrmPageContent() {
 
         <TabsContent value="services" className="pt-6">
           <ServicesTab />
+        </TabsContent>
+
+        <TabsContent value="team-chat" className="pt-6">
+          <TeamChatTab />
         </TabsContent>
       </Tabs>
 

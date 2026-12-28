@@ -5,7 +5,7 @@ import { getSessionUser } from "@backend/server/require-user";
 import { getCurrentEmployee } from "@backend/server/current-employee";
 import { getObject, headObject } from "@backend/server/s3";
 import { reportRouteError } from "@backend/server/report-error";
-import { canSeeTask } from "@shared/task-rules";
+import { canOpenTaskFile } from "@shared/team-chat";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,8 +54,20 @@ async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denie
 
   if (kind === "task") {
     const f = await prisma.taskFile.findUnique({ where: { id }, include: { task: true } });
-    if (!f || !canSeeTask(user, f.task)) return notFound();
-    return { key: f.key, name: f.name };
+    if (!f) return notFound();
+    const allowed =
+      canOpenTaskFile(user, f.task, false) || canOpenTaskFile(user, f.task, (await prisma.teamMessage.count({ where: { taskIds: { has: f.taskId } } })) > 0);
+    return allowed ? { key: f.key, name: f.name } : notFound();
+  }
+
+  if (kind === "team") {
+    const m = await prisma.teamMessage.findUnique({ where: { id }, select: { imageKeys: true, imageNames: true, pdfKey: true, pdfName: true, audioKey: true } });
+    if (!m) return notFound();
+    const i = Number(sp.get("i") ?? 0);
+    if (Number.isInteger(i) && i >= 0 && m.imageKeys[i]) return { key: m.imageKeys[i], name: m.imageNames[i] ?? `image-${i + 1}` };
+    if (m.pdfKey) return { key: m.pdfKey, name: m.pdfName ?? `document-${id}` };
+    if (m.audioKey) return { key: m.audioKey, name: `voice-${id}.webm` };
+    return notFound();
   }
 
   if (kind === "service") {

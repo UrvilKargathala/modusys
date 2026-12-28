@@ -4,29 +4,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageCircle, ArrowDown, Upload, Search, ChevronUp, ChevronDown, X, Star, SquareCheck } from "lucide-react";
 import { BulkDownloadBar, useBulkDownload } from "@/components/shared/bulk-download";
 import { EmptyState } from "@/components/shared/empty-state";
-import { MediaLightbox, type ViewerItem } from "@/components/crm/pipeline/customer-panel/media-lightbox";
+import { MediaLightbox } from "@/components/crm/pipeline/customer-panel/media-lightbox";
 import { MessageBubble } from "@/components/crm/pipeline/customer-panel/message-bubble";
 import { MessageInput, type MessageInputHandle } from "@/components/crm/pipeline/customer-panel/message-input";
+import { WorkCard } from "@/components/crm/team-chat/work-card";
+import { filesIn } from "@/lib/chat/chat-files";
+import { useCustomerWork } from "@/lib/chat/team-chat";
+import { mergeTimeline } from "@/lib/chat/timeline";
 import { useCustomerMessages, type CustomerMessage } from "@/lib/store/customer-messages-store";
 import { useChatPresence } from "@/lib/store/chat-presence-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { cn } from "@/lib/utils";
-import { fileKindOf } from "@shared/file-types";
+import type { WorkCard as Card } from "@shared/team-chat";
 
-type ChatFile = ViewerItem & { sizeBytes?: number };
+const NO_CARDS: Card[] = [];
 
-function filesIn(messages: CustomerMessage[]): ChatFile[] {
-  const out: ChatFile[] = [];
-  for (const m of messages) {
-    const urls = m.imageUrls && m.imageUrls.length > 0 ? m.imageUrls : m.imageUrl ? [m.imageUrl] : [];
-    urls.forEach((url, i) => out.push({ id: `${m.id}-${i}`, url, name: m.imageNames?.[i] ?? `Image ${i + 1}`, type: "image" }));
-    if (m.kind === "pdf" && m.pdfUrl) {
-      const name = m.pdfName ?? "Document.pdf";
-      out.push({ id: m.id, url: m.pdfUrl, name, type: fileKindOf(name), sizeBytes: m.pdfSize });
-    }
-  }
-  return out;
-}
+const cardFiles = (cards: Card[]) => cards.flatMap((c) => (c.type === "service" ? c.files : []));
+
+const cardText = (c: Card) => (c.type === "task" ? `${c.title} ${c.description}` : c.work);
 
 export function ActivityFeed({ customerId, customerName }: { customerId: string; customerName: string }) {
   const messages = useCustomerMessages(customerId);
@@ -41,7 +36,11 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
   const [replyTarget, setReplyTarget] = useState<{ message: CustomerMessage; imageIndex?: number } | null>(null);
   const messagesById = new Map(messages.map((m) => [m.id, m]));
 
-  const chatFiles = useMemo(() => filesIn(messages), [messages]);
+  const work = useCustomerWork(customerId);
+  const cards = work.data ?? NO_CARDS;
+  const timeline = useMemo(() => mergeTimeline(messages, cards), [messages, cards]);
+
+  const chatFiles = useMemo(() => timeline.flatMap((e) => (e.message ? filesIn([e.message]) : cardFiles([e.card]))), [timeline]);
   const [openFileId, setOpenFileId] = useState<string | null>(null);
   const openFileIndex = chatFiles.findIndex((f) => f.id === openFileId);
   const presence = useChatPresence(customerId);
@@ -55,13 +54,12 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
   const [searchQuery, setSearchQuery] = useState("");
   const [matchIdx, setMatchIdx] = useState(0);
   const messageRefs = useRef(new Map<string, HTMLDivElement>());
-  const matches = useMemo(
-    () =>
-      searchQuery.trim()
-        ? messages.filter((m) => m.kind !== "system" && m.text?.toLowerCase().includes(searchQuery.trim().toLowerCase()))
-        : [],
-    [messages, searchQuery]
-  );
+  const findMatches = (value: string) => {
+    const q = value.trim().toLowerCase();
+    if (!q) return [];
+    return timeline.filter((e) => (e.message ? e.message.kind !== "system" && e.message.text?.toLowerCase().includes(q) : cardText(e.card).toLowerCase().includes(q)));
+  };
+  const matches = findMatches(searchQuery);
 
   const currentMatchIdx = matches.length > 0 ? Math.min(matchIdx, matches.length - 1) : 0;
 
@@ -74,9 +72,7 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    const nextMatches = value.trim()
-      ? messages.filter((m) => m.kind !== "system" && m.text?.toLowerCase().includes(value.trim().toLowerCase()))
-      : [];
+    const nextMatches = findMatches(value);
     setMatchIdx(0);
     if (nextMatches.length > 0) {
       requestAnimationFrame(() => messageRefs.current.get(nextMatches[0].id)?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -89,8 +85,11 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
   };
 
   const [starredOnly, setStarredOnly] = useState(false);
-  const visibleMessages = starredOnly ? messages.filter((m) => m.starred) : messages;
-  const bulk = useBulkDownload(filesIn(visibleMessages.filter((m) => m.status === "sent")), customerName);
+  const visible = starredOnly ? timeline.filter((e) => e.message?.starred) : timeline;
+  const bulk = useBulkDownload(
+    visible.flatMap((e) => (e.card ? cardFiles([e.card]) : e.message.status === "sent" ? filesIn([e.message]) : [])),
+    customerName
+  );
 
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
@@ -235,21 +234,28 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
 
       <div ref={scrollRef} onScroll={handleScroll} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ backgroundImage: "url(/v748-toon-106.jpg)", backgroundSize: "cover", backgroundPosition: "center" }}>
         <div ref={contentRef} className="p-4">
-          {visibleMessages.length === 0 ? (
+          {work.isError && !work.data && (
+            <p role="alert" className="mx-auto mb-3 w-fit rounded-full bg-card px-3 py-1 text-xs font-body text-grey-600 shadow-sm">
+              Could not load this customer&apos;s tasks.{" "}
+              <button type="button" onClick={() => void work.refetch()} className="font-medium text-primary hover:underline">Try again</button>
+            </p>
+          )}
+          {visible.length === 0 ? (
             <EmptyState icon={MessageCircle} message={starredOnly ? "No starred messages yet." : "No messages yet — start the conversation."} />
           ) : (
             <div className="flex flex-col gap-3">
-              {visibleMessages.map((message, idx) => {
-                const msgDate = new Date(message.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-                const prevDate = idx > 0 ? new Date(visibleMessages[idx - 1].createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : null;
+              {visible.map((entry, idx) => {
+                const msgDate = new Date(entry.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+                const prevDate = idx > 0 ? new Date(visible[idx - 1].createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : null;
                 const showDate = idx === 0 || msgDate !== prevDate;
-                const isCurrentMatch = matches[currentMatchIdx]?.id === message.id;
+                const isCurrentMatch = matches[currentMatchIdx]?.id === entry.id;
+                const message = entry.message;
                 return (
                   <div
-                    key={message.id}
+                    key={entry.id}
                     ref={(el) => {
-                      if (el) messageRefs.current.set(message.id, el);
-                      else messageRefs.current.delete(message.id);
+                      if (el) messageRefs.current.set(entry.id, el);
+                      else messageRefs.current.delete(entry.id);
                     }}
                     className={isCurrentMatch ? "-m-1 rounded-lg bg-warning-100/60 p-1 transition-colors" : undefined}
                   >
@@ -260,14 +266,18 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
                         </span>
                       </div>
                     )}
-                    <MessageBubble
-                      message={message}
-                      replyTo={message.replyToMessageId ? messagesById.get(message.replyToMessageId) ?? null : null}
-                      replyToImageIndex={message.replyToImageIndex}
-                      onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
-                      onOpenFile={setOpenFileId}
-                      picker={bulk.selecting ? bulk : undefined}
-                    />
+                    {message ? (
+                      <MessageBubble
+                        message={message}
+                        replyTo={message.replyToMessageId ? messagesById.get(message.replyToMessageId) ?? null : null}
+                        replyToImageIndex={message.replyToImageIndex}
+                        onReply={(imageIndex?: number) => setReplyTarget({ message, imageIndex })}
+                        onOpenFile={setOpenFileId}
+                        picker={bulk.selecting ? bulk : undefined}
+                      />
+                    ) : (
+                      <WorkCard card={entry.card} inTicket onOpenFile={setOpenFileId} picker={bulk.selecting ? bulk : undefined} />
+                    )}
                   </div>
                 );
               })}
@@ -284,7 +294,7 @@ export function ActivityFeed({ customerId, customerName }: { customerId: string;
         </div>
       )}
 
-      {userScrolledUp && messages.length > 0 && (
+      {userScrolledUp && visible.length > 0 && (
         <div className="flex justify-center pb-1">
           <button
             type="button"

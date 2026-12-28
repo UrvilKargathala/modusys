@@ -204,14 +204,18 @@ function ReactionPills({ message, isSelf }: { message: CustomerMessage; isSelf: 
   );
 }
 
+type TeamActions = { canDelete: boolean; onDelete: () => void };
+
 function MessageActions({
   message,
   isSelf,
   onEdit,
   onReply,
+  team,
 }: {
   message: CustomerMessage;
   isSelf: boolean;
+  team?: TeamActions;
   onEdit: () => void;
   onReply?: () => void;
 }) {
@@ -233,12 +237,12 @@ function MessageActions({
   }, [open]);
 
   const canCopy = !!message.text || message.kind === "image";
-  const canEdit = isSelf && (message.kind === "chat" || (message.kind === "image" && !!message.text));
-  const canDeleteEveryone = isSelf && message.status === "sent";
-  const canDeleteMe = message.status === "sent";
+  const canEdit = !team && isSelf && (message.kind === "chat" || (message.kind === "image" && !!message.text));
+  const canDeleteEveryone = team ? team.canDelete : isSelf && message.status === "sent";
+  const canDeleteMe = !team && message.status === "sent";
   const canReply = !!onReply && message.status !== "pending";
-  const canReact = message.status === "sent";
-  const canForward = message.status === "sent";
+  const canReact = !team && message.status === "sent";
+  const canForward = !team && message.status === "sent";
   const isStarred = !!message.starred;
   const downloadUrls: { url: string; name?: string }[] =
     message.status !== "sent"
@@ -383,16 +387,18 @@ function MessageActions({
               Forward
             </button>
           )}
-          {message.status === "sent" && (
+          {!team && message.status === "sent" && (
             <button type="button" onClick={star} className="flex items-center gap-2.5 px-3 py-2 text-left text-xs font-body text-grey-700 hover:bg-light-600">
               <Star className={cn("h-3.5 w-3.5 shrink-0", isStarred ? "fill-warning-900 text-warning-900" : "text-grey-400")} />
               {isStarred ? "Unstar" : "Star"}
             </button>
           )}
-          <button type="button" onClick={() => { setShowInfo(true); setOpen(false); }} className="flex items-center gap-2.5 px-3 py-2 text-left text-xs font-body text-grey-700 hover:bg-light-600">
-            <Info className="h-3.5 w-3.5 shrink-0 text-grey-400" />
-            Info
-          </button>
+          {!team && (
+            <button type="button" onClick={() => { setShowInfo(true); setOpen(false); }} className="flex items-center gap-2.5 px-3 py-2 text-left text-xs font-body text-grey-700 hover:bg-light-600">
+              <Info className="h-3.5 w-3.5 shrink-0 text-grey-400" />
+              Info
+            </button>
+          )}
           {canEdit && (
             <button type="button" onClick={() => { onEdit(); setOpen(false); }} className="flex items-center gap-2.5 px-3 py-2 text-left text-xs font-body text-grey-700 hover:bg-light-600">
               <Pencil className="h-3.5 w-3.5 shrink-0 text-grey-400" />
@@ -422,15 +428,15 @@ function MessageActions({
         title="Delete message"
         description="Delete this message for everyone? This action cannot be undone."
         confirmLabel="Delete"
-        onConfirm={() => customerMessagesStore.deleteMessage(message.customerId, message.id, "everyone")}
+        onConfirm={() => (team ? team.onDelete() : customerMessagesStore.deleteMessage(message.customerId, message.id, "everyone"))}
       />
     </div>
   );
 }
 
-type FilePicker = { isTicked: (id: string) => boolean; toggle: (id: string) => void };
+export type FilePicker = { isTicked: (id: string) => boolean; toggle: (id: string) => void };
 
-function Tick({ on, className }: { on: boolean; className?: string }) {
+export function Tick({ on, className }: { on: boolean; className?: string }) {
   return (
     <span
       className={cn(
@@ -451,6 +457,7 @@ export function MessageBubble({
   onReply,
   onOpenFile,
   picker,
+  team,
 }: {
   message: CustomerMessage;
   replyTo?: CustomerMessage | null;
@@ -458,11 +465,12 @@ export function MessageBubble({
   onReply?: (imageIndex?: number) => void;
   onOpenFile: (key: string) => void;
   picker?: FilePicker;
+  team?: TeamActions;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.text ?? "");
   const orgUsers = useOrgUsers();
-  const readSummary = useReadSummary(message.customerId);
+  const readSummary = useReadSummary(team ? null : message.customerId);
 
   if (message.kind === "system" && message.text?.includes("\n")) {
     const [title, ...lines] = message.text.split("\n");
@@ -520,11 +528,12 @@ export function MessageBubble({
               setEditing(true);
             }}
             onReply={onReply}
+            team={team}
           />
         </div>
         <div
           className={cn(
-            "rounded-2xl px-3 py-2 text-sm font-body",
+            "max-w-full rounded-2xl px-3 py-2 text-sm font-body",
             isSelf ? "bg-teal text-grey-900" : "bg-light-600 text-grey-800",
             message.status === "error" && "border border-error",
             message.kind === "image" && "p-1.5"
@@ -542,7 +551,7 @@ export function MessageBubble({
           {message.kind === "voice" ? (
             <VoiceBubble message={message} />
           ) : message.kind === "image" ? (
-            <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} picker={message.status === "sent" ? picker : undefined} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
+            <ImageGallery message={message} onReply={onReply} onOpenFile={onOpenFile} team={!!team} picker={message.status === "sent" ? picker : undefined} editing={editing} draft={draft} onDraftChange={setDraft} onSaveEdit={saveEdit} onCancelEdit={() => setEditing(false)} />
           ) : message.kind === "pdf" ? (
             <FileBubble message={message} onOpen={() => onOpenFile(message.id)} picker={message.status === "sent" ? picker : undefined} />
           ) : editing ? (
@@ -573,7 +582,7 @@ export function MessageBubble({
           )}
         </div>
         <ReactionPills message={message} isSelf={isSelf} />
-        {message.status === "sent" && message.mentionedUserIds && message.mentionedUserIds.length > 0 && (
+        {!team && message.status === "sent" && message.mentionedUserIds && message.mentionedUserIds.length > 0 && (
           <div className={cn("flex flex-wrap gap-1 pt-1", isSelf && "justify-end")}>
             {message.mentionedUserIds
               .filter((id) => id !== message.senderId)
@@ -614,7 +623,7 @@ export function MessageBubble({
               {message.starred && <Star className="h-3 w-3 fill-warning-900 text-warning-900" />}
               {timeAgo(message.createdAt)}
               {message.editedAt && <span className="italic text-grey-400">(edited)</span>}
-              {isSelf &&
+              {!team && isSelf &&
                 (seenByOthers ? (
                   <CheckCheck className="h-3.5 w-3.5 text-secondary" />
                 ) : (
@@ -671,6 +680,7 @@ function ImageGallery({
   onReply,
   onOpenFile,
   picker,
+  team,
   editing,
   draft,
   onDraftChange,
@@ -681,6 +691,7 @@ function ImageGallery({
   onReply?: (imageIndex?: number) => void;
   onOpenFile: (key: string) => void;
   picker?: FilePicker;
+  team?: boolean;
   editing?: boolean;
   draft?: string;
   onDraftChange?: (v: string) => void;
@@ -730,7 +741,7 @@ function ImageGallery({
               />
             </button>
             {picker && <Tick on={picker.isTicked(`${message.id}-${i}`)} className="pointer-events-none absolute left-1.5 top-1.5" />}
-            {!picker && isSelf && message.status === "sent" && (
+            {!team && !picker && isSelf && message.status === "sent" && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -743,7 +754,7 @@ function ImageGallery({
                 <XIcon className="h-3 w-3" />
               </button>
             )}
-            {!picker && multiImage && onReply && message.status === "sent" && (
+            {!team && !picker && multiImage && onReply && message.status === "sent" && (
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onReply(i); }}

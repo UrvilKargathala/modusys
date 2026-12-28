@@ -38,6 +38,8 @@ model Customer {
   deletedAt       DateTime?
 
   messages Message[]
+
+  teamMessages TeamMessage[]
   media    MediaAttachment[]
 
   @@index([stage])
@@ -124,6 +126,45 @@ model MessageReaction {
 
   @@unique([messageId, userId, emoji])
   @@index([messageId])
+}
+
+model TeamMessage {
+  id       String  @id @default(cuid())
+  kind     String  @default("chat")
+  senderId String
+  text     String?
+
+  mentionedUserIds String[] @default([])
+
+  audioKey    String?
+  durationSec Int?
+
+  imageKeys  String[] @default([])
+  imageNames String[] @default([])
+
+  pdfKey  String?
+  pdfName String?
+  pdfSize Int?
+
+  customerId      String?
+  customer        Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  ticketMessageId String?
+
+  replyToId        String?
+  replyToTaskId    String?
+  replyToServiceId String?
+
+  taskIds String[] @default([])
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([customerId, createdAt])
+}
+
+model TeamChatRead {
+  userId     String   @id
+  lastReadAt DateTime
 }
 
 model ChatPresence {

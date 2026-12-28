@@ -135,6 +135,15 @@ export const tasksStore = {
       await refetch();
     }
   },
+  async setCompleted(id: string, completed: boolean) {
+    const res = await fetch(`/api/tasks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: completed ? "completed" : "pending" }),
+    });
+    if (!res.ok) throw new Error("Could not update the task. Try again.");
+    replaceTask((await res.json()) as Task);
+  },
   uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
     return uploadToStorage("/api/tasks/files/presign", file, onProgress);
   },
