@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { canDeleteService, canRemoveServiceFile, newServiceInput, serviceInput, serviceStatus, serviceStatusInput } from "./services";
+import { canDeleteService, canRemoveServiceFile, serviceInput, serviceStatus, serviceStatusInput } from "./services";
 
-const ok = { customerId: "c1", work: "Fix hinge", date: "2026-12-26", assigneeId: "u1", status: "open" };
-const valid = (over: object) => newServiceInput.safeParse({ ...ok, ...over }).success;
+const ok = { customerName: "Ramesh", work: "Fix hinge", date: "2026-12-26", assigneeId: "u1", status: "open" };
+const valid = (over: object) => serviceInput.safeParse({ ...ok, ...over }).success;
 
 assert.equal(valid({}), true);
 assert.equal(valid({ date: "" }), true);
-assert.equal(valid({ customerId: "" }), false);
-assert.equal(serviceInput.safeParse({ ...ok, customerId: "" }).success, true);
+assert.equal(valid({ customerName: "  " }), false);
+assert.equal(valid({ customerName: "x".repeat(121) }), false);
+assert.equal(serviceInput.parse({ ...ok, customerName: " Ramesh " }).customerName, "Ramesh");
 assert.equal(valid({ work: " " }), false);
 assert.equal(valid({ date: "26/12/2026" }), false);
 assert.equal(valid({ status: "closed" }), false);
