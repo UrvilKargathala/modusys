@@ -34,6 +34,9 @@ const loadedCustomers = new Set<string>();
 const EMPTY: CustomerMessage[] = [];
 const listeners = new Set<() => void>();
 
+let tempIds = 0;
+const nextTempId = () => `pending-${Date.now()}-${++tempIds}`;
+
 function emit() {
   for (const listener of listeners) listener();
 }
@@ -121,7 +124,7 @@ export const customerMessagesStore = {
     replyToImageIndex?: number
   ) {
     const optimistic: CustomerMessage = {
-      id: `pending-${Date.now()}`,
+      id: nextTempId(),
       customerId,
       kind: "chat",
       senderId,
@@ -149,7 +152,7 @@ export const customerMessagesStore = {
     await customerMessagesStore.sendMessage(customerId, msg.text ?? "", msg.senderId ?? "", msg.mentionedUserIds ?? []);
   },
   async addVoiceMessage(customerId: string, senderId: string, blob: Blob, durationSec: number) {
-    const tempId = `pending-${Date.now()}`;
+    const tempId = nextTempId();
     insertOptimistic(customerId, {
       id: tempId,
       customerId,
@@ -171,10 +174,11 @@ export const customerMessagesStore = {
     customerId: string,
     senderId: string,
     files: File[],
-    caption?: string
+    caption?: string,
+    mentionedUserIds: string[] = []
   ) {
     if (files.length === 0) return;
-    const tempId = `pending-${Date.now()}`;
+    const tempId = nextTempId();
     const previews = files.map((f) => URL.createObjectURL(f));
     insertOptimistic(customerId, {
       id: tempId,
@@ -182,6 +186,7 @@ export const customerMessagesStore = {
       kind: "image",
       senderId,
       text: caption?.trim() || undefined,
+      mentionedUserIds,
       imageUrl: previews[0],
       imageName: files[0].name,
       imageUrls: previews,
@@ -196,13 +201,14 @@ export const customerMessagesStore = {
         imageKeys,
         imageNames: files.map((f) => f.name),
         text: caption?.trim() || undefined,
+        mentionedUserIds,
       });
     } catch {
       markError(customerId, tempId);
     }
   },
   async addImageMessage(customerId: string, senderId: string, file: File) {
-    const tempId = `pending-${Date.now()}`;
+    const tempId = nextTempId();
     insertOptimistic(customerId, {
       id: tempId,
       customerId,
@@ -221,7 +227,7 @@ export const customerMessagesStore = {
     }
   },
   async addPdfMessage(customerId: string, senderId: string, file: File) {
-    const tempId = `pending-${Date.now()}`;
+    const tempId = nextTempId();
     insertOptimistic(customerId, {
       id: tempId,
       customerId,
@@ -355,7 +361,7 @@ export const customerMessagesStore = {
   },
   async addSystemEvent(customerId: string, text: string) {
     const optimistic: CustomerMessage = {
-      id: `pending-${Date.now()}`,
+      id: nextTempId(),
       customerId,
       kind: "system",
       senderId: null,

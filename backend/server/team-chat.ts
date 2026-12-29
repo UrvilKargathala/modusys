@@ -22,9 +22,9 @@ import {
   type ServiceCard,
   type TaskCard,
   type TeamCustomers,
-  type teamMessageInput,
   type WorkCard,
 } from "@shared/team-chat";
+import type { teamMessageInput } from "@shared/team-chat-input";
 import type { z } from "zod";
 
 type User = { id: string; name: string; role: string };

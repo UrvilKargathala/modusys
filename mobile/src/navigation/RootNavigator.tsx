@@ -23,6 +23,7 @@ import { CustomerDetailScreen } from '../screens/customers/CustomerDetailScreen'
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { CrmScreen } from '../screens/crm/CrmScreen';
+import { TeamChatScreen } from '../screens/chat/TeamChatScreen';
 import { LeadDetailScreen } from '../screens/leads/LeadDetailScreen';
 import { LeadQuickAddScreen } from '../screens/leads/LeadQuickAddScreen';
 import { DashboardScreen } from '../screens/business/DashboardScreen';
@@ -114,7 +115,8 @@ export function RootNavigator() {
       <Stack.Screen name="CheckFlow" component={CheckFlowScreen} options={{ title: 'Check in' }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
-      <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: '' }} />
+      <Stack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={({ route }) => ({ title: route.params.chat ? route.params.name : '' })} />
+      <Stack.Screen name="TeamChat" component={TeamChatScreen} options={{ title: 'All team' }} />
       <Stack.Screen name="LeadDetail" component={LeadDetailScreen} options={{ title: '' }} />
       <Stack.Screen name="LeadQuickAdd" component={LeadQuickAddScreen} options={{ title: 'Quick add lead' }} />
       <Stack.Screen name="CustomerForm" component={CustomerFormScreen} options={{ title: 'Add customer' }} />

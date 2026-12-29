@@ -18,7 +18,7 @@ export type MessageAction =
   | { kind: 'info' }
   | { kind: 'delete'; scope: 'me' | 'everyone' };
 
-function Row({ icon: Icon, label, onPress, danger }: { icon: LucideIcon; label: string; onPress: () => void; danger?: boolean }) {
+export function ActionRow({ icon: Icon, label, onPress, danger }: { icon: LucideIcon; label: string; onPress: () => void; danger?: boolean }) {
   const tint = danger ? colors.error : colors.text;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
@@ -76,9 +76,9 @@ export function MessageActions({ message, canDeleteForEveryone, canEdit, onClose
               </Pressable>
             ))}
           </View>
-          <Row icon={Reply} label="Reply" onPress={() => act({ kind: 'reply' })} />
+          <ActionRow icon={Reply} label="Reply" onPress={() => act({ kind: 'reply' })} />
           {m.text ? (
-            <Row
+            <ActionRow
               icon={Copy}
               label={copied ? 'Copied' : 'Copy text'}
               onPress={() => {
@@ -88,12 +88,12 @@ export function MessageActions({ message, canDeleteForEveryone, canEdit, onClose
               }}
             />
           ) : null}
-          {canEdit ? <Row icon={Pencil} label="Edit" onPress={() => act({ kind: 'edit' })} /> : null}
-          <Row icon={Forward} label="Forward" onPress={() => act({ kind: 'forward' })} />
-          <Row icon={Info} label="Message info" onPress={() => act({ kind: 'info' })} />
-          <Row icon={m.starred ? StarOff : Star} label={m.starred ? 'Unstar' : 'Star'} onPress={() => act({ kind: 'star' })} />
-          <Row icon={Trash2} label="Delete for me" danger onPress={() => act({ kind: 'delete', scope: 'me' })} />
-          {canDeleteForEveryone ? <Row icon={Trash2} label="Delete for everyone" danger onPress={() => setConfirming(true)} /> : null}
+          {canEdit ? <ActionRow icon={Pencil} label="Edit" onPress={() => act({ kind: 'edit' })} /> : null}
+          <ActionRow icon={Forward} label="Forward" onPress={() => act({ kind: 'forward' })} />
+          <ActionRow icon={Info} label="Message info" onPress={() => act({ kind: 'info' })} />
+          <ActionRow icon={m.starred ? StarOff : Star} label={m.starred ? 'Unstar' : 'Star'} onPress={() => act({ kind: 'star' })} />
+          <ActionRow icon={Trash2} label="Delete for me" danger onPress={() => act({ kind: 'delete', scope: 'me' })} />
+          {canDeleteForEveryone ? <ActionRow icon={Trash2} label="Delete for everyone" danger onPress={() => setConfirming(true)} /> : null}
         </View>
       ) : null}
     </Sheet>

@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Camera, FileText, Images, Mic, Paperclip, SendHorizontal, Trash2, X } from 'lucide-react-native';
+import { mentionedIn } from '@shared/team-chat';
 import type { OrgUser } from '../../api/customers';
-import { sendImages, sendNote, sendPdf, sendVoice } from '../../api/messages';
+import type { ChatDraft } from '../../api/messages';
 import type { LocalFile } from '../../api/upload';
 import { Notice, Sheet } from '../../components/ui';
 import { MAX_CHAT_FILE_BYTES, pickPdf, pickSitePhotos, takeSitePhoto, type PickedPdf } from '../../lib/device';
@@ -14,12 +15,13 @@ import { MAX_FONT_SCALE, colors, radius, shadow, space, touch, type } from '../.
 type Source = 'camera' | 'gallery' | 'pdf';
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCancelReply }: {
-  customerId: string;
+export function ChatComposer({ onSend, onSendVoice, myId, users, onSent, replyTo, onCancelReply }: {
+  onSend: (draft: ChatDraft) => Promise<unknown>;
+  onSendVoice: (uri: string, seconds: number) => Promise<unknown>;
   myId: string;
   users: OrgUser[];
   onSent: () => void;
-  replyTo?: { id: string; who: string; snippet: string } | null;
+  replyTo?: { who: string; snippet: string } | null;
   onCancelReply?: () => void;
 }) {
   const [text, setText] = useState('');
@@ -86,12 +88,9 @@ export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCance
     setBusy(true);
     setError(null);
     const body = text.trim();
-    const ids = mentioned.filter((m) => body.includes(`@${m.name}`)).map((m) => m.id);
+    const mentionedUserIds = mentionedIn(body, mentioned.map((m) => m.id), mentioned);
     try {
-      const reply = replyTo?.id;
-      if (photos.length) await sendImages(customerId, photos, body, reply);
-      for (const p of pdfs) await sendPdf(customerId, p);
-      if (!photos.length && body) await sendNote(customerId, body, ids, reply);
+      await onSend({ text: body, photos, pdfs, mentionedUserIds });
       onCancelReply?.();
       setText('');
       setMentioned([]);
@@ -123,7 +122,7 @@ export function ChatComposer({ customerId, myId, users, onSent, replyTo, onCance
     if (seconds < 1) return setError('Hold on a little longer: that voice note was under a second.');
     setBusy(true);
     try {
-      await sendVoice(customerId, uri, seconds);
+      await onSendVoice(uri, seconds);
       onSent();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't send the voice note.");

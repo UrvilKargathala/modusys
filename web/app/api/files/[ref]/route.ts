@@ -1,108 +1,11 @@
 import { NextResponse } from "next/server";
 import { Readable } from "stream";
-import { prisma } from "@backend/server/prisma";
-import { getSessionUser } from "@backend/server/require-user";
-import { getCurrentEmployee } from "@backend/server/current-employee";
+import { findFile } from "@backend/server/file-refs";
 import { getObject, headObject } from "@backend/server/s3";
 import { reportRouteError } from "@backend/server/report-error";
-import { canOpenTaskFile } from "@shared/team-chat";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-type Target = { key: string; name: string };
-type Denied = NextResponse;
-
-async function resolve(ref: string, sp: URLSearchParams): Promise<Target | Denied> {
-  const sep = ref.indexOf("_");
-  const kind = sep > 0 ? ref.slice(0, sep) : "";
-  const id = sep > 0 ? ref.slice(sep + 1) : "";
-  if (!id) return NextResponse.json({ error: "Bad ref" }, { status: 400 });
-
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });
-
-  if (kind === "msg") {
-    const m = await prisma.message.findUnique({
-      where: { id },
-      select: { imageKeys: true, imageNames: true, imageName: true, pdfKey: true, pdfName: true, audioKey: true },
-    });
-    if (!m) return notFound();
-    if (m.imageKeys.length > 0) {
-      const i = Number(sp.get("i") ?? 0);
-      const key = Number.isInteger(i) && i >= 0 ? m.imageKeys[i] : undefined;
-      if (!key) return notFound();
-      return { key, name: m.imageNames[i] ?? m.imageName ?? `image-${id}-${i + 1}` };
-    }
-    if (m.pdfKey) return { key: m.pdfKey, name: m.pdfName ?? `document-${id}.pdf` };
-    if (m.audioKey) return { key: m.audioKey, name: `voice-${id}.webm` };
-    return notFound();
-  }
-
-  if (kind === "media") {
-    const a = await prisma.mediaAttachment.findUnique({ where: { id }, select: { pathname: true, name: true } });
-    if (!a?.pathname) return notFound();
-    return { key: a.pathname, name: a.name };
-  }
-
-  if (kind === "lead") {
-    const f = await prisma.leadFile.findFirst({ where: { id, lead: { deletedAt: null } }, select: { key: true, name: true } });
-    if (!f) return notFound();
-    return { key: f.key, name: f.name };
-  }
-
-  if (kind === "task") {
-    const f = await prisma.taskFile.findUnique({ where: { id }, include: { task: true } });
-    if (!f) return notFound();
-    const allowed =
-      canOpenTaskFile(user, f.task, false) || canOpenTaskFile(user, f.task, (await prisma.teamMessage.count({ where: { taskIds: { has: f.taskId } } })) > 0);
-    return allowed ? { key: f.key, name: f.name } : notFound();
-  }
-
-  if (kind === "team") {
-    const m = await prisma.teamMessage.findUnique({ where: { id }, select: { imageKeys: true, imageNames: true, pdfKey: true, pdfName: true, audioKey: true } });
-    if (!m) return notFound();
-    const i = Number(sp.get("i") ?? 0);
-    if (Number.isInteger(i) && i >= 0 && m.imageKeys[i]) return { key: m.imageKeys[i], name: m.imageNames[i] ?? `image-${i + 1}` };
-    if (m.pdfKey) return { key: m.pdfKey, name: m.pdfName ?? `document-${id}` };
-    if (m.audioKey) return { key: m.audioKey, name: `voice-${id}.webm` };
-    return notFound();
-  }
-
-  if (kind === "service") {
-    const f = await prisma.serviceFile.findFirst({ where: { id, service: { deletedAt: null } }, select: { key: true, name: true } });
-    if (!f) return notFound();
-    return { key: f.key, name: f.name };
-  }
-
-  if (kind === "att") {
-    const side = sp.get("side") === "checkOut" ? "checkOut" : "checkIn";
-    const select = { employeeId: true, checkInPhotoKey: true, checkOutPhotoKey: true } as const;
-    const rec =
-      (await prisma.attendanceRecord.findUnique({ where: { id }, select })) ??
-      (await prisma.photoAttendanceRecord.findUnique({ where: { id }, select }));
-    if (!rec) return notFound();
-    if (user.role !== "super-admin") {
-      const { employee } = await getCurrentEmployee();
-      if (!employee || employee.id !== rec.employeeId) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
-    }
-    const key = side === "checkOut" ? rec.checkOutPhotoKey : rec.checkInPhotoKey;
-    if (!key) return notFound();
-    return { key, name: key.split("/").pop() ?? `attendance-${id}.jpg` };
-  }
-
-  if (kind === "acc") {
-    if (user.role !== "super-admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    const e = await prisma.accountEntry.findUnique({ where: { id }, select: { attachmentKey: true, attachmentName: true } });
-    if (!e?.attachmentKey) return notFound();
-    return { key: e.attachmentKey, name: e.attachmentName ?? "attachment" };
-  }
-
-  return NextResponse.json({ error: "Bad ref" }, { status: 400 });
-}
 
 function contentDisposition(download: boolean, name: string) {
   if (!download) return "inline";
@@ -124,8 +27,8 @@ function isBadRange(e: unknown) {
 async function handle(req: Request, ctx: { params: Promise<{ ref: string }> }, headOnly: boolean) {
   const { ref } = await ctx.params;
   const sp = new URL(req.url).searchParams;
-  const target = await resolve(ref, sp);
-  if (target instanceof NextResponse) return target;
+  const target = await findFile(ref, sp);
+  if ("error" in target) return NextResponse.json({ error: target.error }, { status: target.status });
 
   const baseHeaders = (type: string | undefined, etag: string | undefined) => {
     const h = new Headers({

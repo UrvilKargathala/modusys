@@ -10,6 +10,7 @@ import { useOrgUsers } from "@/lib/store/users-store";
 import type { OrgUser } from "@shared/models/user";
 import { CURRENT_USER_ID } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
+import { mentionedIn } from "@shared/team-chat";
 
 export type MessageInputHandle = {
   attachFiles: (files: FileList) => void;
@@ -73,14 +74,19 @@ export const MessageInput = forwardRef<MessageInputHandle, {
   };
 
   const send = () => {
+    const body = text.trim();
+    const mentioned = mentionedIn(body, mentionedIds, orgUsers);
     if (pendingImages.length > 0 || pendingPdfs.length > 0) {
       if (pendingImages.length > 0) {
         customerMessagesStore.addImageGroupMessage(
           customerId,
           CURRENT_USER_ID,
           pendingImages.map((p) => p.file),
-          text.trim() || undefined
+          body || undefined,
+          mentioned
         );
+      } else if (body) {
+        customerMessagesStore.sendMessage(customerId, body, CURRENT_USER_ID, mentioned);
       }
       pendingPdfs.forEach((p) => customerMessagesStore.addPdfMessage(customerId, CURRENT_USER_ID, p.file));
       pendingImages.forEach((p) => URL.revokeObjectURL(p.url));
@@ -92,12 +98,12 @@ export const MessageInput = forwardRef<MessageInputHandle, {
       onClearReply?.();
       return;
     }
-    if (!text.trim()) return;
+    if (!body) return;
     customerMessagesStore.sendMessage(
       customerId,
-      text.trim(),
+      body,
       CURRENT_USER_ID,
-      mentionedIds,
+      mentioned,
       replyTarget?.id,
       replyImageIndex
     );

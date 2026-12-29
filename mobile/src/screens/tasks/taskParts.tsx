@@ -7,6 +7,7 @@ import { Check, ChevronRight, RotateCcw, Users } from 'lucide-react-native';
 import { listCustomers, listUsers } from '../../api/customers';
 import { listAllTasks, listMyTasks, setTaskDone, type Task } from '../../api/tasks';
 import { useUser } from '../../auth/AuthProvider';
+import { FileGrid } from '../../components/FileGrid';
 import { Button, InfoRow, Sheet } from '../../components/ui';
 import { formatDate, istToday } from '../../lib/format';
 import { dueText, isOverdue, priorityStyle } from '../../lib/tasks';
@@ -53,7 +54,7 @@ export function useToggleTask() {
     onError: (_e, _v, ctx) => {
       for (const [key, data] of ctx?.before ?? []) queryClient.setQueryData(key, data);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['tasks'] }),
+    onSettled: () => Promise.all(['tasks', 'team-chat', 'customer-work'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   });
 }
 
@@ -175,6 +176,7 @@ export function TaskSheet({ task, customerName, creatorName, assigneeName, onClo
             {task.completed && task.completedAt ? `Done ${formatDate(task.completedAt)}` : dueText(task, today, tomorrow)}
           </Text>
           {task.description ? <Text style={[type.body, styles.muted]}>{task.description}</Text> : null}
+          {task.files?.length ? <FileGrid files={task.files} at={task.createdAt} /> : null}
           {customerName && task.customerId ? (
             <Pressable accessibilityRole="button" onPress={onOpenCustomer} style={({ pressed }) => [styles.customer, pressed && styles.pressed]}>
               <View style={styles.customerIcon}>

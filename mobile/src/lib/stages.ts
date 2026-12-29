@@ -1,4 +1,4 @@
-import { pipelineStages, type PipelineStageColor } from '@shared/constants/pipelineStages';
+import { isLeadStage, pipelineStages, retiredStages, type PipelineStage, type PipelineStageColor } from '@shared/constants/pipelineStages';
 import { colors } from '../theme/tokens';
 
 export type CustomStageRow = { key: string; label: string; color: string; sortOrder: number; retired: boolean };
@@ -25,13 +25,24 @@ export function colourOf(name: string): { color: string; bg: string } {
   return STAGE_COLOURS[name as PipelineStageColor] ?? STAGE_COLOURS.grey;
 }
 
-export function buildStages(custom: CustomStageRow[]): { active: Stage[]; byKey: Map<string, Stage> } {
+export type Stages = { active: Stage[]; tickets: Stage[]; byKey: Map<string, Stage> };
+
+const named = (s: PipelineStage): Stage => ({ key: s.key, label: s.label, ...colourOf(s.color) });
+
+export function buildStages(custom: CustomStageRow[]): Stages {
   const sorted = [...custom].sort((a, b) => a.sortOrder - b.sortOrder);
-  const builtIn = pipelineStages.map((s) => ({ key: s.key as string, label: s.label, ...colourOf(s.color) }));
+  const builtIn = pipelineStages.map(named);
   const customs = sorted.map((s) => ({ stage: { key: s.key, label: s.label, ...colourOf(s.color) }, retired: s.retired }));
   const active = [...builtIn, ...customs.filter((c) => !c.retired).map((c) => c.stage)];
-  const byKey = new Map<string, Stage>([...builtIn, ...customs.map((c) => c.stage)].map((s) => [s.key, s]));
-  return { active, byKey };
+  const byKey = new Map<string, Stage>([...builtIn, ...retiredStages.map(named), ...customs.map((c) => c.stage)].map((s) => [s.key, s]));
+  return { active, tickets: active.filter((s) => !isLeadStage(s.key)), byKey };
+}
+
+export function ticketColumns({ tickets, byKey }: Stages, keysInUse: string[]): Stage[] {
+  const left = keysInUse.filter((k) => !isLeadStage(k) && !tickets.some((s) => s.key === k));
+  const known = [...byKey.keys()].filter((k) => left.includes(k));
+  const unknown = left.filter((k) => !byKey.has(k));
+  return [...tickets, ...[...known, ...unknown].map((k) => stageOrFallback(byKey, k))];
 }
 
 export function stageOrFallback(byKey: Map<string, Stage>, key: string): Stage {

@@ -56,7 +56,7 @@ export function DashboardScreen(_props: Props) {
   );
 }
 
-export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnType<typeof useDashboard>) {
+export function DashboardBody({ range, setRange, step, setStep, dash, children }: ReturnType<typeof useDashboard> & { children?: React.ReactNode }) {
   const d = dash.data;
   return (
     <>
@@ -64,6 +64,7 @@ export function DashboardBody({ range, setRange, step, setStep, dash }: ReturnTy
       {d ? <Hero d={d} /> : <SkeletonCard />}
 
       <UpcomingTasks />
+      {children}
 
       <View style={styles.section}>
         <Text style={type.heading} accessibilityRole="header">Overview</Text>

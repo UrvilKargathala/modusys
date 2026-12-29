@@ -13,7 +13,7 @@ import { TeamChatInput, type Drafts, type ReplyTo, type TeamChatInputHandle } fr
 import { TaskStatus, WorkCard } from "@/components/crm/team-chat/work-card";
 import { filesIn } from "@/lib/chat/chat-files";
 import { useCustomerWork, useRefreshWork } from "@/lib/chat/team-chat";
-import { mergeTimeline } from "@/lib/chat/timeline";
+import { mergeTimeline } from "@shared/chat-timeline";
 import { day, dayLabel, followsOn } from "@/lib/chat/when";
 import { customerMessagesStore, useCustomerMessages, type CustomerMessage } from "@/lib/store/customer-messages-store";
 import { chatPresenceStore, useChatPresence } from "@/lib/store/chat-presence-store";
