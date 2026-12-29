@@ -19,6 +19,7 @@ import { shortAddress } from "@shared/customer-address";
 
 export function Conversation({
   customerId,
+  startPending,
   drafts,
   opened,
   onBack,
@@ -26,13 +27,14 @@ export function Conversation({
   details,
 }: {
   customerId: string;
+  startPending: boolean;
   drafts: Drafts;
   opened: boolean;
   onBack: () => void;
   onOpenCustomer: (customerId: string) => void;
   details: { fits: boolean; open: boolean; onToggle: () => void };
 }) {
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState(startPending);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [found, setFound] = useState({ q: "", person: "" });

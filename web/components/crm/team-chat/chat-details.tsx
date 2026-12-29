@@ -32,7 +32,7 @@ const heading = "text-sm font-heading font-semibold text-grey-900";
 const showAll = "text-xs font-heading text-primary hover:underline";
 const row = "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left";
 
-function WorkRow({ card, withCustomer }: { card: WorkCard; withCustomer: boolean }) {
+export function WorkRow({ card, withCustomer, withIcon = true }: { card: WorkCard; withCustomer: boolean; withIcon?: boolean }) {
   const user = useCurrentUser();
   const users = useOrgUsers();
   const first = (id: string | null) => users.find((u) => u.id === id)?.name.split(" ")[0] ?? "Someone";
@@ -42,9 +42,11 @@ function WorkRow({ card, withCustomer }: { card: WorkCard; withCustomer: boolean
   const date = isTask ? card.dueDate : card.date;
   const inside = (
     <>
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning/20 text-grey-900">
-        {isTask ? <ListTodo className="h-3.5 w-3.5" /> : <Wrench className="h-3.5 w-3.5" />}
-      </span>
+      {withIcon && (
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning/20 text-grey-900">
+          {isTask ? <ListTodo className="h-3.5 w-3.5" /> : <Wrench className="h-3.5 w-3.5" />}
+        </span>
+      )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="line-clamp-2 break-words text-[13px] font-heading text-grey-900">{isTask ? card.title : card.work}</span>
         <span className="truncate text-xs font-heading text-grey-600">

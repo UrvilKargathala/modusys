@@ -49,7 +49,7 @@ function loadFeed(filters: TeamFilters, range: { from?: string; before?: string 
   return fetch(`/api/team-chat?${params}`, { cache: "no-store" }).then((res) => readJson<Feed>(res, "Could not load Team Chat"));
 }
 
-export function useTeamFeed(filters: TeamFilters) {
+export function useTeamFeed(filters: TeamFilters, refreshMs = 4000) {
   const client = useQueryClient();
   const key = [FEED, filters];
   const query = useQuery({
@@ -61,7 +61,7 @@ export function useTeamFeed(filters: TeamFilters) {
       return { ...shown, items };
     },
     retry: 1,
-    refetchInterval: 4000,
+    refetchInterval: refreshMs,
   });
 
   const loadOlder = async () => {

@@ -18,6 +18,7 @@ import { TopCustomersPanel } from "@/components/dashboard/top-customers-panel";
 import { TeamPerformancePanel } from "@/components/dashboard/team-performance-panel";
 import { CustomerAcquisitionPanel } from "@/components/dashboard/customer-acquisition-panel";
 import { QuoteFlowPanel } from "@/components/dashboard/quote-flow-panel";
+import { TeamChatPanel } from "@/components/dashboard/team-chat-panel";
 import { MonthPacePanel } from "@/components/dashboard/month-pace-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { StatusKey } from "@shared/status";
@@ -112,6 +113,8 @@ export default function DashboardPage() {
           { label: "Revenue this month", value: formatInr(month.totalRevenue) },
         ]}
       />
+
+      <TeamChatPanel />
 
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-heading font-semibold text-grey-900">Overview</h2>
