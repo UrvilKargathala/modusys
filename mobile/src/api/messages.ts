@@ -23,6 +23,13 @@ export type Message = {
   mentionedUserIds?: string[];
 };
 
+export type ChatDraft = {
+  text: string;
+  photos: LocalFile[];
+  pdfs: (LocalFile & { size: number })[];
+  mentionedUserIds: string[];
+};
+
 export function listMessages(customerId: string) {
   return api<Message[]>(`/api/customers/${encodeURIComponent(customerId)}/messages`);
 }
@@ -33,16 +40,22 @@ export function sendNote(customerId: string, text: string, mentionedUserIds: str
   return api<Message>(thread(customerId), { body: { kind: 'chat', text, mentionedUserIds, replyToMessageId } });
 }
 
-export async function sendImages(customerId: string, files: LocalFile[], caption: string, replyToMessageId?: string) {
+export async function sendImages(customerId: string, files: LocalFile[], caption: string, mentionedUserIds: string[] = [], replyToMessageId?: string) {
   const imageKeys = await Promise.all(files.map((f) => uploadFile(`${thread(customerId)}/presign`, f)));
   return api<Message>(thread(customerId), {
-    body: { kind: 'image', imageKeys, imageNames: files.map((f) => f.name), text: caption || undefined, replyToMessageId },
+    body: { kind: 'image', imageKeys, imageNames: files.map((f) => f.name), text: caption || undefined, mentionedUserIds, replyToMessageId },
   });
 }
 
 export async function sendPdf(customerId: string, file: LocalFile & { size: number }) {
   const pdfKey = await uploadFile(`${thread(customerId)}/presign`, file);
   return api<Message>(thread(customerId), { body: { kind: 'pdf', pdfKey, pdfName: file.name, pdfSize: file.size } });
+}
+
+export async function sendDraft(customerId: string, draft: ChatDraft, replyToMessageId?: string) {
+  if (draft.photos.length) await sendImages(customerId, draft.photos, draft.text, draft.mentionedUserIds, replyToMessageId);
+  for (const pdf of draft.pdfs) await sendPdf(customerId, pdf);
+  if (!draft.photos.length && draft.text) await sendNote(customerId, draft.text, draft.mentionedUserIds, replyToMessageId);
 }
 
 export async function sendVoice(customerId: string, uri: string, durationSec: number) {
@@ -53,10 +66,6 @@ export async function sendVoice(customerId: string, uri: string, durationSec: nu
 
 export function markNotesRead(customerId: string) {
   return api<unknown>(`/api/customers/${encodeURIComponent(customerId)}/messages/read-receipts`, { method: 'POST' });
-}
-
-export function voiceLink(messageId: string) {
-  return api<{ url: string }>(`/api/mobile/voice/${encodeURIComponent(messageId)}`).then((r) => r.url);
 }
 
 const one = (customerId: string, messageId: string) => `${thread(customerId)}/${encodeURIComponent(messageId)}`;

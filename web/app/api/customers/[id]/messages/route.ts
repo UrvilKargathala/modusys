@@ -42,8 +42,8 @@ export async function POST(req: Request, { params }: Ctx) {
   if (keys.some((k) => !k.startsWith(`crm/${customerId}/`))) {
     return NextResponse.json({ error: "Invalid attachment key" }, { status: 400 });
   }
-  const found = await Promise.all(keys.map((k) => headObject(k).then(() => true, () => false)));
-  if (found.includes(false)) {
+  const found = await Promise.all(keys.map((k) => headObject(k).catch(() => null)));
+  if (found.includes(null)) {
     return NextResponse.json({ error: "Attachment not found in storage" }, { status: 400 });
   }
 
@@ -69,7 +69,14 @@ export async function POST(req: Request, { params }: Ctx) {
   });
 
   if (message.kind !== "system") {
-    await createMentionTasks({ actor: auth.user, userIds: message.mentionedUserIds, text: message.text, kind: message.kind, customerId });
+    const files = imageKeys.map((key, i) => ({
+      type: "image",
+      name: imageNames[i] || "Photo",
+      key,
+      sizeBytes: found[i]?.ContentLength ?? 0,
+      uploadedById: auth.user.id,
+    }));
+    await createMentionTasks({ actor: auth.user, userIds: message.mentionedUserIds, text: message.text, kind: message.kind, customerId, files });
   }
 
   return NextResponse.json(serializeMessage(message, auth.user.id), { status: 201 });
