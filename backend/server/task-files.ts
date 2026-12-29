@@ -47,9 +47,9 @@ async function shareWithCustomer(
   return new Date(start + messages.length);
 }
 
-async function copyFilesFor(people: number, files: NewTaskFile[]) {
+export async function copyFilesFor(people: number, files: NewTaskFile[], folder = "tasks") {
   const sets = Array.from({ length: people }, () =>
-    files.map((f) => ({ from: f.key, file: { ...f, key: newKey("tasks", f.uploadedById ?? "shared", f.name) } })),
+    files.map((f) => ({ from: f.key, file: { ...f, key: newKey(folder, f.uploadedById ?? "shared", f.name) } })),
   );
   const all = sets.flat();
   try {
