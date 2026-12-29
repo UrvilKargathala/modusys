@@ -5,7 +5,8 @@ export type RootStackParamList = {
   CheckFlow: { side: 'checkIn' | 'checkOut' };
   Notifications: undefined;
   Search: undefined;
-  CustomerDetail: { id: string; name: string };
+  CustomerDetail: { id: string; name: string; chat?: 'team' };
+  TeamChat: undefined;
   LeadDetail: { id: string; name: string };
   LeadQuickAdd: undefined;
   CustomerForm: { id?: string } | undefined;
@@ -28,6 +29,6 @@ export type RootStackParamList = {
 export type TabParamList = {
   Home: undefined;
   Attendance: undefined;
-  Crm: { tab?: 'tickets' | 'leads' | 'tasks' } | undefined;
+  Crm: { tab?: 'tickets' | 'leads' | 'tasks' | 'chat'; pending?: boolean } | undefined;
   More: undefined;
 };

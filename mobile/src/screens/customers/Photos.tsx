@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileText, ImagePlus, Images, Video, X } from 'lucide-react-native';
 import { imageSource } from '../../api/client';
 import { uploadPhoto, type MediaItem } from '../../api/media';
+import { PhotoViewer } from '../../components/PhotoViewer';
 import { Button, Card, EmptyState, Notice, Sheet } from '../../components/ui';
 import { pickSitePhotos, takeSitePhoto, type SitePhotosResult } from '../../lib/device';
 import { formatDay, formatTime, istToday } from '../../lib/format';
@@ -189,55 +189,8 @@ export function Photos({ customerId, media, onUploaded }: {
         </View>
       </Sheet>
 
-      <Viewer photos={photos} index={viewing} onClose={() => setViewing(null)} />
+      <PhotoViewer photos={photos.map((m) => ({ id: m.id, url: m.url, name: m.name, at: m.uploadedAt }))} index={viewing} onClose={() => setViewing(null)} />
     </View>
-  );
-}
-
-function Viewer({ photos, index, onClose }: { photos: MediaItem[]; index: number | null; onClose: () => void }) {
-  const { width, height } = useWindowDimensions();
-  const [current, setCurrent] = useState(0);
-  const shown = index !== null && index >= 0;
-  const item = photos[current];
-
-  return (
-    <Modal visible={shown} animationType="fade" onRequestClose={onClose} onShow={() => setCurrent(index ?? 0)} statusBarTranslucent>
-      <View style={styles.viewer}>
-        {shown ? (
-          <FlatList
-            data={photos}
-            keyExtractor={(m) => m.id}
-            horizontal
-            pagingEnabled
-            initialScrollIndex={index}
-            getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
-            renderItem={({ item: m }) => (
-              <View style={{ width, height }}>
-                <Image source={imageSource(m.url)} style={styles.full} resizeMode="contain" accessibilityLabel="Site photo" />
-              </View>
-            )}
-          />
-        ) : null}
-        <SafeAreaView style={styles.viewerChrome} edges={['top', 'bottom']} pointerEvents="box-none">
-          <View style={styles.viewerTop}>
-            <Text style={styles.viewerCount}>{photos.length ? `${current + 1} / ${photos.length}` : ''}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.viewerClose}>
-              <X size={22} color={colors.white} />
-            </Pressable>
-          </View>
-          {item ? (
-            <View style={styles.viewerBottom}>
-              <Text style={styles.viewerText} numberOfLines={1}>{item.name}</Text>
-              <Text style={styles.viewerSub}>
-                {formatDay(istToday(new Date(item.uploadedAt)))} · {formatTime(item.uploadedAt)}
-              </Text>
-            </View>
-          ) : null}
-        </SafeAreaView>
-      </View>
-    </Modal>
   );
 }
 
@@ -276,13 +229,4 @@ const styles = StyleSheet.create({
   file: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xs, padding: space.sm, backgroundColor: colors.card },
   fileName: { ...type.small, textAlign: 'center' },
   sheetBody: { padding: space.screen, gap: space.sm, paddingBottom: space.xl },
-  viewer: { flex: 1, backgroundColor: colors.black },
-  full: { width: '100%', height: '100%' },
-  viewerChrome: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'space-between' },
-  viewerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.lg },
-  viewerCount: { color: colors.white, fontSize: 15, fontFamily: fonts.number },
-  viewerClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onBlackButton, alignItems: 'center', justifyContent: 'center' },
-  viewerBottom: { padding: space.lg, gap: 2 },
-  viewerText: { color: colors.white, fontSize: 15, fontWeight: '600' },
-  viewerSub: { color: colors.onPrimaryMuted, fontSize: 13 },
 });

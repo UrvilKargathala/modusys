@@ -50,6 +50,7 @@ export const colors = {
   backdrop: 'rgba(5, 16, 33, 0.4)',
   black: '#000000',
   onBlackButton: 'rgba(255, 255, 255, 0.15)',
+  photoCaption: 'rgba(5, 16, 33, 0.7)',
   onPrimaryMuted: 'rgba(255, 255, 255, 0.8)',
 } as const;
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { attachTasks, openCards, previewLine, canDeleteTeamMessage, canOpenTaskFile, feedPage, groupTasks, mentionedIn, teamMessageInput, teamMessageParts, ticketText, type CardTask } from "./team-chat";
+import { attachTasks, openCards, previewLine, canDeleteTeamMessage, canOpenTaskFile, feedPage, groupTasks, mentionedIn, teamMessageParts, ticketText, type CardTask } from "./team-chat";
+import { teamMessageInput } from "./team-chat-input";
 
 const task = (id: string, assigneeId: string, over: Partial<CardTask> = {}): CardTask => ({
   id,

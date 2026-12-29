@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mergeTimeline } from "./timeline";
+import { mergeTimeline } from "./chat-timeline";
 
 const at = (id: string, time: string) => ({ id, createdAt: `2026-12-28T${time}:00.000Z` });
 const ids = (messages: ReturnType<typeof at>[], cards: ReturnType<typeof at>[]) => mergeTimeline(messages, cards).map((e) => e.id);

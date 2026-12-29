@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@backend/server/require-user";
 import { postTeamMessage, teamFeed } from "@backend/server/team-chat";
-import { teamMessageInput } from "@shared/team-chat";
+import { teamMessageInput } from "@shared/team-chat-input";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

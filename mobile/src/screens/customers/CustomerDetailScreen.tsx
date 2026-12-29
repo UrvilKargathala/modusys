@@ -10,9 +10,11 @@ import { fullName } from '@shared/models/architect';
 import { listCustomerQuotes } from '../../api/business';
 import { changeStage, deleteCustomer, getCustomer, setStageDone, listArchitects, listCustomers, listUsers, type Customer } from '../../api/customers';
 import { listMedia } from '../../api/media';
-import { deleteMessage, editMessage, forwardMessage, listMessages, markNotesRead, reactToMessage, toggleStar, type Message } from '../../api/messages';
+import { deleteMessage, editMessage, forwardMessage, listMessages, markNotesRead, reactToMessage, sendDraft, sendVoice, toggleStar, type Message } from '../../api/messages';
+import { sendTeamMessage, sendTeamVoice } from '../../api/team-chat';
 import { useUser } from '../../auth/AuthProvider';
 import { Avatar, Button, Card, Chips, EmptyState, InfoRow, Notice, SearchField, SectionHeader, Segmented, Sheet, Skeleton, SkeletonRow, StageBadge } from '../../components/ui';
+import { entryText, matchesEntry, ticketEntries } from '../../lib/chat';
 import { fullAddress, mapsUrl, telUrl } from '../../lib/customers';
 import { formatDate, formatInrShort, formatMobile } from '../../lib/format';
 import { stageOrFallback } from '../../lib/stages';
@@ -23,10 +25,11 @@ import type { RootStackParamList } from '../../navigation/types';
 import { QuoteRow } from '../business/parts';
 import { colors, space, touch, type } from '../../theme/tokens';
 import { OptionSheet } from '../../components/form';
+import { useCustomerWork } from '../chat/hooks';
 import { ChatComposer } from './ChatComposer';
 import { MessageActions, type MessageAction } from './MessageActions';
 import { EditMessageSheet, ForwardSheet, MessageInfoSheet } from './MessageSheets';
-import { NotesList, snippet } from './Notes';
+import { NotesList } from './Notes';
 import { Photos } from './Photos';
 import { useStages } from './useStages';
 
@@ -163,11 +166,12 @@ function EditButton({ onPress }: { onPress: () => void }) {
 }
 
 export function CustomerDetailScreen({ route, navigation }: Props) {
-  const { id } = route.params;
+  const { id, chat } = route.params;
+  const fromTeamChat = chat === 'team';
 
   const user = useUser();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(fromTeamChat ? 'notes' : 'overview');
   const [stageOpen, setStageOpen] = useState(false);
   const stages = useStages();
   const customer = useQuery({
@@ -189,6 +193,7 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
     enabled: notesOpen,
     refetchInterval: notesOpen ? 15_000 : false,
   });
+  const work = useCustomerWork(id, notesOpen);
   const users = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: notesOpen, staleTime: 5 * 60_000 });
   useEffect(() => {
     if (notesOpen) markNotesRead(id).catch(() => undefined);
@@ -197,6 +202,7 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
 
   const [acting, setActing] = useState<Message | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const teamTarget = { customerId: id, replyToTicketMessageId: replyTo?.id };
   const [chatError, setChatError] = useState<string | null>(null);
   const putMessage = (m: Message) =>
     queryClient.setQueryData<Message[]>(['messages', id], (list) => list?.map((x) => (x.id === m.id ? m : x)));
@@ -238,12 +244,11 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
 
   const [chatQuery, setChatQuery] = useState('');
   const [chatView, setChatView] = useState<'all' | 'starred'>('all');
-  const shownMessages = useMemo(() => {
-    const q = chatQuery.trim().toLowerCase();
-    return (messages.data ?? []).filter(
-      (m) => (chatView === 'all' || m.starred) && (!q || (m.text ?? '').toLowerCase().includes(q) || (m.pdfName ?? '').toLowerCase().includes(q)),
-    );
-  }, [messages.data, chatQuery, chatView]);
+  const entries = useMemo(() => ticketEntries(messages.data ?? [], work.data ?? []), [messages.data, work.data]);
+  const shownEntries = useMemo(
+    () => entries.filter((e) => (chatView === 'all' || e.message?.starred) && matchesEntry(e, chatQuery)),
+    [entries, chatQuery, chatView],
+  );
   const filtering = chatView === 'starred' || !!chatQuery.trim();
 
   const stage = useMutation({
@@ -267,11 +272,11 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
   });
 
   const pull = usePullRefresh(() =>
-    Promise.all([customer.refetch(), notesOpen ? messages.refetch() : null, photosOpen ? media.refetch() : null]),
+    Promise.all([customer.refetch(), notesOpen ? messages.refetch() : null, notesOpen ? work.refetch() : null, photosOpen ? media.refetch() : null]),
   );
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const noteCount = messages.data?.length ?? 0;
+  const noteCount = entries.length;
   useEffect(() => {
     if (notesOpen && noteCount) requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
   }, [notesOpen, noteCount]);
@@ -422,10 +427,11 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
                   <SearchField value={chatQuery} onChangeText={setChatQuery} placeholder="Search in this chat" />
                   <Chips options={[{ key: 'all' as const, label: 'All' }, { key: 'starred' as const, label: 'Starred' }]} value={chatView} onChange={setChatView} />
                   {chatError ? <Notice text={chatError} /> : null}
-                  {filtering && shownMessages.length === 0 ? (
+                  {work.error && !work.data ? <Notice text="Couldn't load this customer's tasks. Pull down to try again." /> : null}
+                  {filtering && shownEntries.length === 0 ? (
                     <Text style={type.small}>{chatView === 'starred' ? 'No starred messages match.' : 'No messages match.'}</Text>
                   ) : (
-                    <NotesList messages={shownMessages} myId={user.id} nameOf={nameOf} onLongPress={setActing} />
+                    <NotesList entries={shownEntries} myId={user.id} nameOf={nameOf} onLongPress={setActing} />
                   )}
                 </>
               )
@@ -445,11 +451,12 @@ export function CustomerDetailScreen({ route, navigation }: Props) {
           </ScrollView>
           {notesOpen ? (
             <ChatComposer
-              customerId={id}
+              onSend={(draft) => (fromTeamChat ? sendTeamMessage(draft, teamTarget) : sendDraft(id, draft, replyTo?.id))}
+              onSendVoice={(uri, seconds) => (fromTeamChat ? sendTeamVoice(uri, seconds, teamTarget).then(() => setReplyTo(null)) : sendVoice(id, uri, seconds))}
               myId={user.id}
               users={users.data ?? []}
-              onSent={() => queryClient.invalidateQueries({ queryKey: ['messages', id] })}
-              replyTo={replyTo ? { id: replyTo.id, who: replyTo.senderId === user.id ? 'yourself' : nameOf(replyTo.senderId), snippet: snippet(replyTo) } : null}
+              onSent={() => ['messages', 'customer-work', 'team-chat', 'tasks'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }))}
+              replyTo={replyTo ? { who: replyTo.senderId === user.id ? 'yourself' : nameOf(replyTo.senderId), snippet: entryText({ id: replyTo.id, createdAt: replyTo.createdAt, by: replyTo.senderId, customerId: id, customerName: '', tasks: [], message: replyTo }) } : null}
               onCancelReply={() => setReplyTo(null)}
             />
           ) : null}

@@ -20,6 +20,8 @@ import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { colors, space, type } from '../theme/tokens';
 import { TodaySummaryCard } from './attendance/TodaySummaryCard';
 import { DashboardBody, useDashboard } from './business/DashboardScreen';
+import { PendingSection } from './chat/PendingSection';
+import { usePendingWork } from './chat/hooks';
 import { QuoteRow } from './business/parts';
 import { useStages } from './customers/useStages';
 import { useNotifications } from './notifications/useNotifications';
@@ -56,11 +58,14 @@ function OwnerHome() {
   const { title, notifications } = useGreetingBar();
   const board = useDashboard();
   const crmTasks = useCrmTasks();
-  const pull = usePullRefresh(() => Promise.all([board.dash.refetch(), crmTasks.refetch(), notifications.refetch()]));
+  const pending = usePendingWork(false);
+  const pull = usePullRefresh(() => Promise.all([board.dash.refetch(), crmTasks.refetch(), pending.refetch(), notifications.refetch()]));
   return (
     <Screen onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       {title}
-      <DashboardBody {...board} />
+      <DashboardBody {...board}>
+        <PendingSection />
+      </DashboardBody>
     </Screen>
   );
 }
@@ -73,12 +78,13 @@ function TeamHome() {
   const toggle = useToggleTask();
   const customers = useQuery({ queryKey: ['customers'], queryFn: listCustomers });
   const customerName = useCustomerNames();
+  const pending = usePendingWork(false);
   const stages = useStages();
   const { title, notifications } = useGreetingBar();
   const isAdmin = canSee('QuoteFigures', user.role);
   const business = useQuery({ queryKey: ['home-summary'], queryFn: getHomeSummary, enabled: isAdmin });
   const pull = usePullRefresh(() =>
-    Promise.all([today.refetch(), tasks.refetch(), customers.refetch(), notifications.refetch(), isAdmin ? business.refetch() : null]),
+    Promise.all([today.refetch(), tasks.refetch(), pending.refetch(), customers.refetch(), notifications.refetch(), isAdmin ? business.refetch() : null]),
   );
   const showToday = today.isLoading || !!today.data?.employee;
 
@@ -130,6 +136,8 @@ function TeamHome() {
           </View>
         )}
       </View>
+
+      <PendingSection />
 
       <View style={styles.section}>
         <SectionHeader title="Recent customers" action="View all" onAction={() => nav.navigate('Crm', { tab: 'tickets' })} />

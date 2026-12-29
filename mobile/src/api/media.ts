@@ -30,7 +30,15 @@ export async function uploadPhoto(
   return api<MediaItem>(base(customerId), { body: { key, name } });
 }
 
-export function fileLink(ref: { message: string } | { media: string }) {
-  const q = 'message' in ref ? `message=${encodeURIComponent(ref.message)}` : `media=${encodeURIComponent(ref.media)}`;
-  return api<{ url: string }>(`/api/mobile/file?${q}`).then((r) => r.url);
+export type FileRef = { message: string } | { media: string } | { path: string };
+
+function fileQuery(ref: FileRef): string {
+  if ('message' in ref) return `message=${encodeURIComponent(ref.message)}`;
+  if ('media' in ref) return `media=${encodeURIComponent(ref.media)}`;
+  const [id, query] = ref.path.replace('/api/files/', '').split('?');
+  return `ref=${encodeURIComponent(id)}${query ? `&${query}` : ''}`;
+}
+
+export function fileLink(ref: FileRef) {
+  return api<{ url: string }>(`/api/mobile/file?${fileQuery(ref)}`).then((r) => r.url);
 }

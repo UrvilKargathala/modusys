@@ -1,3 +1,4 @@
+import type { CardFile } from '@shared/team-chat';
 import { api } from './client';
 
 export type Task = {
@@ -13,6 +14,7 @@ export type Task = {
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
+  files?: CardFile[];
 };
 
 export function listAllTasks() {

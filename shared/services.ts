@@ -1,15 +1,7 @@
 import { z } from "zod";
-import type { PipelineStageColor } from "./constants/pipelineStages";
+import { SERVICE_STATUS_KEYS } from "./constants/service-status";
 
-export const SERVICE_STATUS_KEYS = ["open", "in-progress", "done"] as const;
-export type ServiceStatus = (typeof SERVICE_STATUS_KEYS)[number];
-
-export const serviceStatuses: { key: ServiceStatus; label: string; color: PipelineStageColor }[] = [
-  { key: "open", label: "Open", color: "info" },
-  { key: "in-progress", label: "In Progress", color: "orange" },
-  { key: "done", label: "Done", color: "success" },
-];
-export const serviceStatus = (key: string) => serviceStatuses.find((s) => s.key === key) ?? serviceStatuses[0];
+export * from "./constants/service-status";
 
 export const serviceInput = z.object({
   customerName: z.string().trim().min(1, "Type the customer name").max(120, "Name is too long"),

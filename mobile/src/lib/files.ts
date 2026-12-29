@@ -1,9 +1,10 @@
-import { Linking } from 'react-native';
-import { fileLink } from '../api/media';
+import { Alert, Linking } from 'react-native';
+import { fileLink, type FileRef } from '../api/media';
 
-export async function openFile(ref: { message: string } | { media: string }): Promise<void> {
+export async function openFile(ref: FileRef): Promise<void> {
   try {
     await Linking.openURL(await fileLink(ref));
   } catch {
+    Alert.alert("Couldn't open the file", 'Check your connection and try again.');
   }
 }
