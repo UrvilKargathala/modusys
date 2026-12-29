@@ -1,6 +1,9 @@
 import "server-only";
 import { prisma } from "./prisma";
 import { pushToUsers } from "./push";
+import { copyFilesFor } from "./task-files";
+import type { NewFile } from "./uploads";
+import { cleanFileChoice } from "@shared/task-docs";
 import { TASK_TITLE_MAX } from "@shared/team-chat";
 
 const FALLBACK_TITLES: Record<string, string> = {
@@ -9,6 +12,16 @@ const FALLBACK_TITLES: Record<string, string> = {
   voice: "Follow up on voice note",
 };
 
+export const CHAT_FILE_FOLDER = "team";
+
+export async function chatFilesForTasks(count: number, files: NewFile[]) {
+  const own = files.map((f) => ({ ...f, ...cleanFileChoice({}) }));
+  if (own.length === 0) return Array.from({ length: count }, () => own);
+  const start = Date.now();
+  const sets = [own, ...(await copyFilesFor(count - 1, own, CHAT_FILE_FOLDER))];
+  return sets.map((set) => set.map((f, i) => ({ ...f, createdAt: new Date(start + i) })));
+}
+
 export async function createMentionTasks(input: {
   actor: { id: string; name: string };
   userIds: string[];
@@ -16,6 +29,7 @@ export async function createMentionTasks(input: {
   kind: string;
   customerId: string | null;
   place?: string;
+  files?: NewFile[];
 }): Promise<string[]> {
   const userIds = [...new Set(input.userIds)].filter((id) => id !== input.actor.id);
   if (userIds.length === 0) return [];
@@ -27,8 +41,13 @@ export async function createMentionTasks(input: {
   const preview = text ? text.slice(0, 60) : title;
   const place = customer?.name || input.place;
 
+  const files = await chatFilesForTasks(userIds.length, input.files ?? []).catch((e) => {
+    console.error("[mentions] could not add the chat files to the task", e);
+    return [];
+  });
+
   return Promise.all(
-    userIds.map(async (userId) => {
+    userIds.map(async (userId, i) => {
       const task = await prisma.task.create({
         data: {
           title,
@@ -39,6 +58,7 @@ export async function createMentionTasks(input: {
           assigneeId: userId,
           createdById: input.actor.id,
           linkedCustomerId: input.customerId,
+          files: { create: files[i] ?? [] },
         },
       });
       const n = await prisma.notification.create({

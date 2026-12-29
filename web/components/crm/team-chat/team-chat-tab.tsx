@@ -22,6 +22,7 @@ export function TeamChatTab() {
   const [detailsOpen, setDetailsOpen] = useLocalStorage("team-chat-details", true);
   const chat = searchParams.get("chat");
   const customerId = chat && chat !== ALL_TEAM ? chat : "";
+  const startPending = searchParams.get("view") === "pending";
   const area = useVisibleArea(!!chat);
 
   useEffect(() => {
@@ -30,6 +31,13 @@ export function TeamChatTab() {
     observer.observe(frame.current);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!startPending) return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete("view");
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+  }, [startPending]);
 
   const address = (next: string | null) => {
     const params = new URLSearchParams(searchParams);
@@ -65,7 +73,7 @@ export function TeamChatTab() {
         <CustomerList selected={customerId} onSelect={open} />
       </aside>
       <div className={cn("min-w-0 flex-1 md:block", !chat && "hidden")}>
-        <Conversation key={customerId} customerId={customerId} drafts={drafts} opened={!!chat} onBack={back} onOpenCustomer={open} details={{ fits, open: detailsOpen, onToggle: () => setDetailsOpen(!detailsOpen) }} />
+        <Conversation key={customerId} customerId={customerId} startPending={startPending} drafts={drafts} opened={!!chat} onBack={back} onOpenCustomer={open} details={{ fits, open: detailsOpen, onToggle: () => setDetailsOpen(!detailsOpen) }} />
       </div>
     </div>
   );

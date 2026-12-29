@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma, type TeamMessage } from "@prisma/client";
 import { prisma } from "./prisma";
-import { createMentionTasks } from "./mentions";
+import { CHAT_FILE_FOLDER, createMentionTasks } from "./mentions";
 import { deleteUploadIfUnused, headObject } from "./s3";
 import { serializeService, serializeTask } from "./serialize";
 import { SERVICE_WITH_FILES } from "./services";
@@ -42,6 +42,8 @@ export type FeedQuery = {
 };
 
 const cardFiles = (files: CardFile[]): CardFile[] => files.map(({ id, type, name, url, sizeBytes }) => ({ id, type, name, url, sizeBytes }));
+
+const withoutChatFiles = (task: TaskRow): TaskRow => ({ ...task, files: task.files.filter((f) => !f.key.startsWith(`${CHAT_FILE_FOLDER}/`)) });
 
 async function customerNames(ids: (string | null)[]) {
   const wanted = [...new Set(ids.filter((id): id is string => !!id))];
@@ -271,7 +273,7 @@ export async function teamFeed(user: User, q: FeedQuery) {
     customerName: (m.customerId && names.get(m.customerId)) || "",
     replyTo: replyOf(m),
     canDelete: canDeleteTeamMessage(user, m),
-    tasks: toTaskCards(chatTasks.filter((t) => m.taskIds.includes(t.id)), names),
+    tasks: toTaskCards(chatTasks.filter((t) => m.taskIds.includes(t.id)).map(withoutChatFiles), names),
   }));
   const items = feedPage<(typeof messageItems)[number] | WorkCard>(
     [messageItems, toTaskCards(pageTasks.filter((t) => !fromChat.has(t.id)), names), toServiceCards(pageServices, names)],
@@ -375,7 +377,7 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
   });
   if (!last) return { error: "Write a message or add a file" };
 
-  const taskIds = await createMentionTasks({ actor: user, userIds: mentioned, text: input.text, kind: parts[0].kind ?? "chat", customerId, place: "Team Chat" });
+  const taskIds = await createMentionTasks({ actor: user, userIds: mentioned, text: input.text, kind: parts[0].kind ?? "chat", customerId, place: "Team Chat", files: uploads.files });
   if (taskIds.length > 0) await prisma.teamMessage.update({ where: { id: last.id }, data: { taskIds } });
   return { id: last.id };
 }
