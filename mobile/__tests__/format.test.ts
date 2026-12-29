@@ -3,7 +3,7 @@ import { isStatusKey, statusConfig } from '../src/lib/status';
 import { passwordMeetsAllRequirements } from '../src/lib/password';
 import { canSee } from '../src/navigation/access';
 import { fullAddress, matchesCustomer, telUrl, whatsappUrl } from '../src/lib/customers';
-import { buildStages, stageOrFallback } from '../src/lib/stages';
+import { buildStages, stageOrFallback, ticketColumns } from '../src/lib/stages';
 import { dueText, isOverdue, priorityStyle, sortTasks, taskTab } from '../src/lib/tasks';
 import { byStage, inOfferRange, taskSummary } from '../src/lib/pipeline';
 import { leaveDays, leaveTypeLabel, weekdaysBetween } from '../src/lib/leaves';
@@ -93,6 +93,23 @@ test('CRM stages: built-in first, then custom; retired ones only name old custom
   expect(active.some((s) => s.key === 'custom-a')).toBe(false);
   expect(byKey.get('custom-a')?.label).toBe('A');
   expect(stageOrFallback(byKey, 'custom-gone-stage').label).toBe('gone stage');
+});
+
+test('CRM stages: Tickets leaves out the lead stages, retired ones keep their name and colour', () => {
+  const { active, tickets, byKey } = buildStages([{ key: 'custom-b', label: 'B', color: 'pink', sortOrder: 1, retired: false }]);
+  expect(tickets.map((s) => s.label)).toEqual(['Inquiry', 'Quotation', 'Ongoing', 'Production', 'Manufacturing', 'Ready To Dispatch', 'Installation', 'Completed', 'Cancelled', 'B']);
+  expect(active.some((s) => s.key === 'onsite-measurements')).toBe(false);
+  const retired = stageOrFallback(byKey, 'onsite-measurements');
+  expect(retired.label).toBe('Onsite Measurements');
+  expect(retired.color).not.toBe(stageOrFallback(byKey, 'custom-gone-stage').color);
+});
+
+test('CRM Tickets columns: nine stages, then the retired ones still in use, never a lead stage', () => {
+  const stages = buildStages([]);
+  const keys = ticketColumns(stages, ['upcoming-inquiry', 'quotation', 'onsite-measurements', 'custom-gone']).map((s) => s.label);
+  expect(keys).toHaveLength(11);
+  expect(keys.slice(-2)).toEqual(['Onsite Measurements', 'gone']);
+  expect(keys).not.toContain('Upcoming Inquiry');
 });
 
 test('tasks: overdue, tabs, order and due text follow the web rules', () => {

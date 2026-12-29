@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowUpDown, Check, ChevronDown, ChevronRight, Clock, Columns3, List, ListTodo, MapPin, Phone, SlidersHorizontal } from 'lucide-react-native';
+import { isLeadStage } from '@shared/constants/pipelineStages';
 import { changeStage, listCustomers, setStageDone, type Customer } from '../../api/customers';
 import { OptionSheet } from '../../components/form';
 import { Glass } from '../../components/glass';
@@ -13,7 +14,7 @@ import { Button, Card, EmptyState, Notice, SearchField, Sheet, SkeletonRow, Text
 import { matchesCustomer, telUrl } from '../../lib/customers';
 import { formatDate } from '../../lib/format';
 import { byStage, customerSortOptions, inOfferRange, taskSummary, type CustomerSortOption, type OfferFilter } from '../../lib/pipeline';
-import { stageOrFallback, type Stage } from '../../lib/stages';
+import { stageOrFallback, ticketColumns, type Stage } from '../../lib/stages';
 import { usePullRefresh } from '../../lib/usePullRefresh';
 import type { RootStackParamList } from '../../navigation/types';
 import { colors, fonts, radius, shadow, space, touch, type } from '../../theme/tokens';
@@ -157,15 +158,14 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (customers.data ?? []).filter(
-      (c) => (stageKey === ALL || c.stage === stageKey) && (matchesCustomer(c, query) || (!!q && c.address.toLowerCase().includes(q))) && inOfferRange(c, offer),
+      (c) => !isLeadStage(c.stage) && (stageKey === ALL || c.stage === stageKey) && (matchesCustomer(c, query) || (!!q && c.address.toLowerCase().includes(q))) && inOfferRange(c, offer),
     );
   }, [customers.data, stageKey, query, offer]);
   const grouped = useMemo(() => byStage(shown, sort), [shown, sort]);
-  const columns = useMemo(() => {
-    const active = stages.active.filter((s) => stageKey === ALL || s.key === stageKey);
-    const extra = [...grouped.keys()].filter((k) => !stages.active.some((s) => s.key === k)).map((k) => stageOrFallback(stages.byKey, k));
-    return [...active, ...extra];
-  }, [stages, stageKey, grouped]);
+  const columns = useMemo(
+    () => ticketColumns(stages, [...grouped.keys()]).filter((s) => stageKey === ALL || s.key === stageKey),
+    [stages, stageKey, grouped],
+  );
 
   const move = useMutation({
     mutationFn: ({ c, key }: { c: Customer; key: string }) => changeStage(c.id, key, stageOrFallback(stages.byKey, key).label),
@@ -331,7 +331,7 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
         onClose={() => setSheet(null)}
         title="Show stage"
         value={stageKey}
-        options={[{ key: ALL, label: 'All stages' }, ...stages.active.map((s) => ({ key: s.key, label: s.label }))]}
+        options={[{ key: ALL, label: 'All stages' }, ...stages.tickets.map((s) => ({ key: s.key, label: s.label }))]}
         onPick={setStageKey}
       />
       <OptionSheet
@@ -361,7 +361,7 @@ export function TicketsPanel({ onOpenTasks }: { onOpenTasks: () => void }) {
         onClose={() => setMoving(null)}
         title={moving ? `Move ${moving.name} to` : 'Move to'}
         value={moving?.stage ?? ''}
-        options={stages.active.map((s) => ({ key: s.key, label: s.label }))}
+        options={stages.tickets.map((s) => ({ key: s.key, label: s.label }))}
         onPick={(key) => { if (moving && key !== moving.stage) move.mutate({ c: moving, key }); }}
       />
     </View>
