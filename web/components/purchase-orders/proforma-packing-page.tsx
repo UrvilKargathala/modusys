@@ -31,6 +31,8 @@ import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purc
 import { cn } from "@/lib/utils";
 import { cutListHeaders, poDetailSections, psLabel } from "@/lib/purchase-orders/purchase-order-export";
 import { typedNote } from "@/lib/capital-first";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
+import { useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 function UsedColourSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
   const list = [...new Set([...options, value].filter(Boolean))];
@@ -304,6 +306,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
   const EDIT_F = ["Cabinet Type", "Cabinet Name", "Design", "Description", "Width", "Height", "Thk", "Qty", "Material", "Internal Brand & Colour", "External Brand & Colour", "Remarks"] as const;
   const [editKey, setEditKey] = useState<string | null>(null);
   const [rowDraft, setRowDraft] = useState<Partial<Record<(typeof EDIT_F)[number], string>>>({});
+  useUnsaved(dirty || Object.keys(rowDraft).length > 0, isProd ? "this work order" : isMfg ? "this manufacturing page" : "this packing page");
   const [historyKey, setHistoryKey] = useState<string | null>(null);
   const [refCodeEdit, setRefCodeEdit] = useState<string | null>(null);
   const [woNoEdit, setWoNoEdit] = useState<string | null>(null);
@@ -816,7 +819,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => router.push(base)}>
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void unsaved.leave(() => router.push(base))}>
             <X className="h-4 w-4" /> {dirty ? "Cancel" : "Close"}
           </Button>
           <Button type="button" size="sm" disabled={busy || (!dirty && !isProd)} onClick={async () => { if (await save()) router.push(base); }}>

@@ -16,6 +16,7 @@ import { MaterialItemFormDialog } from "@/components/templates/material-item-for
 import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-store";
 import { materialCategories, type MaterialCategoryKey } from "@shared/models/material";
 import type { VendorInput } from "@/lib/store/vendors-store";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const gstPattern = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
@@ -65,6 +66,8 @@ export function VendorFormDialog({
   const { fields, append, remove } = useFieldArray({ control, name: "contacts" });
   const emails = useFieldArray({ control, name: "emails" });
 
+  const change = useCloseGuard(open, watch(), "this contact", onOpenChange);
+
   useEffect(() => {
     if (!open) return;
     reset(
@@ -87,7 +90,7 @@ export function VendorFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{vendor ? `Edit ${dealer ? "Dealer" : "Vendor"}` : `Add ${dealer ? "Dealer" : "Vendor"}`}</DialogTitle>
@@ -185,7 +188,7 @@ export function VendorFormDialog({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

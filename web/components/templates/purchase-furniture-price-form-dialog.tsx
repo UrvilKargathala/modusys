@@ -12,6 +12,7 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { useVendors } from "@/lib/store/vendors-store";
 import { normalizeVariantId, sanitizeVariantIdInput, suggestVariantId, makeUniqueVariantId, variantIdFormatError, VARIANT_ID_MAX } from "@shared/variant-id";
 import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const emptyValues = (): NewPurchaseFurnitureInput => ({ thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", vendorId: "" });
 
@@ -36,6 +37,8 @@ export function PurchaseFurniturePriceFormDialog({
   const internals = useMaterialItems("purchase-internal");
   const externals = useMaterialItems("purchase-internal");
   const vendors = useVendors();
+
+  const change = useCloseGuard(open, values, "this price", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -72,7 +75,7 @@ export function PurchaseFurniturePriceFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Purchase Furniture Price" : "Add Purchase Furniture Price"}</DialogTitle>
@@ -150,7 +153,7 @@ export function PurchaseFurniturePriceFormDialog({
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="button" disabled={!complete} onClick={submit}>

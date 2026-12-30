@@ -13,6 +13,7 @@ import { useQuotes } from "@/lib/store/quotes-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { architectPanelStore } from "@/lib/store/architect-panel-store";
 import { fullName } from "@shared/models/architect";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
 
 export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?: "icon" | "row"; collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -75,7 +76,7 @@ export function GlobalSearch({ variant = "icon", collapsed = false }: { variant?
   };
   const goToQuote = (id: string) => {
     setOpen(false);
-    router.push(`/quotes/new?id=${id}`);
+    void unsaved.leave(() => router.push(`/quotes/new?id=${id}`));
   };
 
   return (

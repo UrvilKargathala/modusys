@@ -11,6 +11,7 @@ import { TimeField } from "@/components/payroll/employee-form-dialog";
 import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
 import { typedNote } from "@/lib/capital-first";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 async function send(url: string, method: string, body: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -27,6 +28,7 @@ export function EditTimesDialog({ employeeId, name, date, checkIn, checkOut, ope
   const [outT, setOut] = useState(checkOut);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const change = useCloseGuard(open, { inT, outT, note }, "these times", onOpenChange);
   useEffect(() => {
     if (open) { setIn(checkIn); setOut(checkOut); setNote(""); }
   }, [open, checkIn, checkOut]);
@@ -40,7 +42,7 @@ export function EditTimesDialog({ employeeId, name, date, checkIn, checkOut, ope
     router.refresh();
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Times for {name}</DialogTitle>
@@ -63,7 +65,7 @@ export function EditTimesDialog({ employeeId, name, date, checkIn, checkOut, ope
             <Input id="fix-note" value={note} onChange={(e) => setNote(typedNote(e))} placeholder="e.g. Forgot to check out, confirmed on call" />
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
             <Button type="button" disabled={busy || !inT} onClick={() => void save()}>{busy ? "Saving…" : "Save times"}</Button>
           </div>
         </div>
@@ -92,6 +94,7 @@ export function RequestFixButton() {
   const [outT, setOut] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const change = useCloseGuard(open, { date, inT, outT, note }, "this request", setOpen);
   const submit = async () => {
     setBusy(true);
     const ok = await send("/api/attendance/corrections", "POST", { date, checkIn: inT, checkOut: outT, note });
@@ -105,7 +108,7 @@ export function RequestFixButton() {
       <Button type="button" variant="outline" onClick={() => { setDate(istDateString()); setIn(""); setOut(""); setNote(""); setOpen(true); }}>
         <MessageSquareText className="h-4 w-4" /> Forgot to check in or out? Ask admin
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={change}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Ask to fix a time</DialogTitle>
@@ -129,7 +132,7 @@ export function RequestFixButton() {
               <Input id="req-note" value={note} onChange={(e) => setNote(typedNote(e))} placeholder="e.g. Forgot to check out, left at 6:30 PM" />
             </div>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
               <Button type="button" disabled={busy || !date || (!inT && !outT) || note.trim().length < 3} onClick={() => void submit()}>{busy ? "Sending…" : "Send to admin"}</Button>
             </div>
           </div>

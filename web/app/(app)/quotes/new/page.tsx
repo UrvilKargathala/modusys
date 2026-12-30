@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuoteNo } from "@/lib/quotes/quote-no";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Calculator, ChevronsDown, ChevronsUp, FileText, FileUp, Layers, Plus, User } from "lucide-react";
@@ -34,6 +34,8 @@ import { FollowPriceListContext } from "@/components/templates/furniture-line-it
 import { toastStore } from "@/lib/store/toast-store";
 import { QuoteInfoStrip, QuoteTotalsBar } from "@/components/quotes/create/quote-info-strip";
 import { cn } from "@/lib/utils";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
+import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 function initialQuote() {
   const defaultMarkup = quoteTemplateStore.getSnapshot().branding.defaultMarkupMultiplier;
@@ -165,6 +167,14 @@ function CreateQuotePage() {
   };
 
   const savedQuote = editId ? quotes.find((q) => q.id === editId) : undefined;
+  const stored = quotes.find((q) => q.id === quote?.id);
+  const typed = useMemo(() => quote && { ...quote, units: quote.units.map((u) => ({ ...u, collapsed: false })) }, [quote]);
+  const edited = useEdited(!readonly && !!quote && quote.id, typed);
+  const changed = useMemo(
+    () => edited && !!quote && (!stored || quoteChanges(stored, quote, () => "", () => 0).length > 0),
+    [edited, quote, stored]
+  );
+  useUnsaved(changed, "this quote");
   const askRemarks = (leave: boolean) => {
     if (!quote || !savedQuote) return;
     if (quoteChanges(savedQuote, quote, () => "", () => 0).length === 0) {
@@ -248,7 +258,7 @@ function CreateQuotePage() {
                   </>
                 )}
                 {editId && (
-                  <Button type="button" variant="outline" onClick={() => router.push("/quotes")}>
+                  <Button type="button" variant="outline" onClick={() => void unsaved.leave(() => router.push("/quotes"))}>
                     Cancel
                   </Button>
                 )}

@@ -14,6 +14,7 @@ import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-ord
 import { useDealers } from "@/lib/store/vendors-store";
 import { materialSpecStore } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
@@ -32,6 +33,8 @@ export function SendToPiDialog({ po, lineKeys, open, onOpenChange }: { po: Purch
   const [piDate, setPiDate] = useState(today());
   const [requiredDate, setRequiredDate] = useState(addDaysIso(today(), 10));
   const [busy, setBusy] = useState(false);
+
+  const change = useCloseGuard(open, { target, dealerId, productTypeId, typedNumber, piDate, requiredDate }, "this invoice", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -100,7 +103,7 @@ export function SendToPiDialog({ po, lineKeys, open, onOpenChange }: { po: Purch
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Send to PI</DialogTitle>
@@ -157,7 +160,7 @@ export function SendToPiDialog({ po, lineKeys, open, onOpenChange }: { po: Purch
             </>
           )}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
             <Button type="button" disabled={!canSend} onClick={() => void send()}>
               {busy ? "Sending…" : `Send ${lineKeys.length} ${lineKeys.length === 1 ? "line" : "lines"}`}
             </Button>

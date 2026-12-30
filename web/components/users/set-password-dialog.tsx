@@ -17,6 +17,7 @@ import { withPasswordFields } from "@/lib/auth/password-schema";
 import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { OrgUser } from "@shared/models/user";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const setPasswordSchema = withPasswordFields({ requirePasswordChange: z.boolean() });
 type SetPasswordValues = z.infer<typeof setPasswordSchema>;
@@ -43,6 +44,11 @@ export function SetPasswordDialog({
     defaultValues: { password: "", confirmPassword: "", requirePasswordChange: true },
   });
 
+  const change = useCloseGuard(open, watch(), "this password", (next) => {
+    if (!next) reset();
+    onOpenChange(next);
+  });
+
   if (!user) return null;
 
   const onSubmit = async (values: SetPasswordValues) => {
@@ -59,10 +65,7 @@ export function SetPasswordDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
+      onOpenChange={change}
     >
       <DialogContent>
         <DialogHeader>

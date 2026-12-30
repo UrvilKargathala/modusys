@@ -16,6 +16,7 @@ import { useVendors } from "@/lib/store/vendors-store";
 import { useCustomers } from "@/lib/store/customers-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { ProcurementQuote } from "@/lib/store/procurement-store";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
@@ -33,6 +34,7 @@ export function SendToPoDialog({ ro, lineIds, open, onOpenChange }: { ro: Procur
   const [poDate, setPoDate] = useState(today());
   const [requiredDate, setRequiredDate] = useState(addDaysIso(today(), 10));
   const [busy, setBusy] = useState(false);
+  const change = useCloseGuard(open, { target, vendorId, typedNumber, poDate, requiredDate }, "this order", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +92,7 @@ export function SendToPoDialog({ ro, lineIds, open, onOpenChange }: { ro: Procur
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Send to PO</DialogTitle>
@@ -138,7 +140,7 @@ export function SendToPoDialog({ ro, lineIds, open, onOpenChange }: { ro: Procur
             </>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
             <Button type="button" disabled={!canSend} onClick={() => void send()}>{busy ? "Sending…" : "Send to PO"}</Button>
           </div>
         </div>

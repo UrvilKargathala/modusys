@@ -9,6 +9,7 @@ import { purchaseOrdersStore } from "@/lib/store/purchase-orders-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 import type { PoMaterial, PurchaseOrder } from "@shared/purchase-order";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 type Transport = NonNullable<PoMaterial["transport"]>[number];
 const blank = (): Transport => ({ name: "", lr: "", boxes: 0, amount: 0, invoiceNo: "", invoiceDate: "", localName: "", localBoxes: 0, localAmount: 0, labour: 0 });
@@ -65,6 +66,7 @@ export function PoTransportEditor({ rows, onChange }: { rows: Transport[]; onCha
 export function PoDeliveryDialog({ po, onClose }: { po: PurchaseOrder; onClose: () => void }) {
   const [rows, setRows] = useState<Transport[]>(() => (po.material.transport?.length ? po.material.transport : [blank()]));
   const [busy, setBusy] = useState(false);
+  const change = useCloseGuard(true, rows, "this delivery", (next) => !next && onClose());
 
   const save = async () => {
     setBusy(true);
@@ -80,7 +82,7 @@ export function PoDeliveryDialog({ po, onClose }: { po: PurchaseOrder; onClose: 
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={change}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Transport Details</DialogTitle>
@@ -91,7 +93,7 @@ export function PoDeliveryDialog({ po, onClose }: { po: PurchaseOrder; onClose: 
         </DialogHeader>
         <PoTransportEditor rows={rows} onChange={setRows} />
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => change(false)}>Cancel</Button>
           <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>

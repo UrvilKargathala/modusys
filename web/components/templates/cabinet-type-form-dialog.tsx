@@ -21,6 +21,7 @@ import { FurnitureLineItemRow, FurnitureTable } from "@/components/templates/fur
 import { EmptyState } from "@/components/shared/empty-state";
 import { cabinetTypeStore, type NewCabinetTypeInput } from "@/lib/store/cabinet-type-store";
 import type { CabinetType, CabinetComponent } from "@shared/models/cabinet-type";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 function emptyValues(): NewCabinetTypeInput {
   return { name: "", shortCode: "", active: true, brandId: "", description: "", shortDescription: "", components: [] };
@@ -59,6 +60,8 @@ export function CabinetTypeFormDialog({
   const [shortCodeError, setShortCodeError] = useState<string | null>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+
+  const change = useCloseGuard(open, values, "this cabinet type", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -109,7 +112,7 @@ export function CabinetTypeFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Cabinet Type" : "Add Cabinet Type"}</DialogTitle>
@@ -227,7 +230,7 @@ export function CabinetTypeFormDialog({
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="button" disabled={!complete} onClick={submit}>

@@ -13,6 +13,7 @@ import { leadPanelStore, leadsStore, useLeads } from "@/lib/store/leads-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";
 import { typedNote } from "@/lib/capital-first";
+import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 const QUICK_SOURCES = ["phone-call", "whatsapp", "instagram", "google-profile", "walk-in", "other"];
 
@@ -34,6 +35,8 @@ export default function QuickAddLeadPage() {
   const [receivedAt, setReceivedAt] = useState(() => toIstInput(new Date().toISOString()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useUnsaved(useEdited(true, { source, phone, name, wants, area, message, receivedAt }), "this lead");
 
   const key = leadPhoneKey(phone);
   const existing = useMemo(

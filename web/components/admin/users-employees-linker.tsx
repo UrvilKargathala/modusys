@@ -18,6 +18,7 @@ import {
 import { roles } from "@shared/constants/roles";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 type User = { id: string; name: string; email: string; role: string; status: string; employeeId: string | null };
 type Employee = { id: string; name: string; email: string | null; department: string | null; employeeNumber: string | null };
@@ -41,6 +42,7 @@ export function UsersEmployeesLinker() {
   const [newEmployee, setNewEmployee] = useState(emptyEmployee);
   const [addError, setAddError] = useState<string | null>(null);
   const [showUnlinkedEmployees, setShowUnlinkedEmployees] = useState(false);
+  const changeNew = useCloseGuard(newFor !== null, newEmployee, "this employee", (o) => !o && setNewFor(null));
 
   async function load() {
     const r = await fetch("/api/admin/users-employees", { cache: "no-store" });
@@ -314,7 +316,7 @@ export function UsersEmployeesLinker() {
         )}
       </div>
 
-      <Dialog open={newFor !== null} onOpenChange={(o) => !o && setNewFor(null)}>
+      <Dialog open={newFor !== null} onOpenChange={changeNew}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New employee</DialogTitle>
@@ -352,7 +354,7 @@ export function UsersEmployeesLinker() {
             {addError && <p className="text-xs text-error">{addError}</p>}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setNewFor(null)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => changeNew(false)}>Cancel</Button>
             <Button type="button" onClick={createEmployee} disabled={busy === "__new__" || !newEmployee.name.trim()}>
               {busy === "__new__" ? "Creating…" : "Create and link"}
             </Button>

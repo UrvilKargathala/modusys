@@ -21,6 +21,7 @@ import {
   type DriveSettings,
   type DriveSettingsView,
 } from "@shared/drive-settings";
+import { useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 export function DriveSettingsForm() {
   const { data, isError, refetch } = useDriveSettings();
@@ -47,6 +48,7 @@ function Form({ view }: { view: DriveSettingsView }) {
   const saved: DriveSettings = { mode: view.mode, customerIds: view.customers.map((c) => c.id) };
   const now = draft ?? saved;
   const changed = !sameDriveSettings(now, saved);
+  useUnsaved(changed, "the Google Drive setting");
   const problem = driveSettingsProblem(now);
 
   const chosen = now.customerIds.map((id) => {

@@ -33,6 +33,7 @@ import { useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { typedNote } from "@/lib/capital-first";
 import { driveChoiceProblem } from "@shared/task-docs";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const taskSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -61,6 +62,7 @@ export function TaskFormDialog({
     register,
     control,
     handleSubmit,
+    watch,
     reset,
     setValue,
     formState: { errors, isSubmitting },
@@ -155,10 +157,10 @@ export function TaskFormDialog({
     }
   };
 
-  const change = (next: boolean) => {
+  const change = useCloseGuard(open, { ...watch(), fileType, picked }, "this task", (next) => {
     if (!next) clear();
     onOpenChange(next);
-  };
+  });
 
   return (
     <Dialog open={open} onOpenChange={change}>

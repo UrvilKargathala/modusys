@@ -12,6 +12,7 @@ import { useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 import type { UnitType } from "@shared/models/unit-type";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const NONE = "__none__";
 
@@ -83,13 +84,15 @@ export function UnitTypeBulkAddDialog({ open, onOpenChange }: { open: boolean; o
     onOpenChange(false);
   };
 
+  const change = useCloseGuard(open, { picked, lines }, "these components", (next) => {
+    if (!next) reset();
+    onOpenChange(next);
+  });
+
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
+      onOpenChange={change}
     >
       <DialogContent className="flex max-h-[90vh] flex-col gap-4 sm:max-w-[min(96vw,1500px)]">
         <DialogHeader>
@@ -181,7 +184,7 @@ export function UnitTypeBulkAddDialog({ open, onOpenChange }: { open: boolean; o
             )}
           </span>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
             <Button type="button" disabled={!canSave} onClick={save}>Save</Button>
           </div>
         </DialogFooter>

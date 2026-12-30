@@ -29,6 +29,7 @@ import { useArchitects, architectsStore } from "@/lib/store/architects-store";
 import { fullName as architectFullName } from "@shared/models/architect";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { CURRENT_USER_ID } from "@/lib/auth/session";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const currentYear = new Date().getFullYear();
 const birthYears = Array.from({ length: 70 }, (_, i) => String(currentYear - 18 - i));
@@ -127,6 +128,8 @@ export function CustomerFormDialog({
     defaultValues: emptyValues(),
   });
 
+  const change = useCloseGuard(open, watch(), "this customer", (next) => { if (!next) reset(emptyValues()); onOpenChange(next); });
+
   useEffect(() => {
     if (!open) return;
     reset(customer ? prefillValues(customer, override) : emptyValues());
@@ -148,7 +151,7 @@ export function CustomerFormDialog({
   const updatedBy = override?.updatedById ? mockUsers.find((u) => u.id === override.updatedById)?.name : undefined;
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) reset(emptyValues()); onOpenChange(next); }}>
+    <Sheet open={open} onOpenChange={change}>
       <SheetContent
         side="right"
         className="flex flex-col gap-4 overflow-y-auto p-6 data-[side=right]:w-screen sm:data-[side=right]:w-full sm:data-[side=right]:max-w-[460px]"
@@ -329,7 +332,7 @@ export function CustomerFormDialog({
           )}
 
           <SheetFooter className="gap-2 p-0">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !isValid}>

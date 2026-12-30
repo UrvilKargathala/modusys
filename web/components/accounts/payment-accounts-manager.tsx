@@ -14,6 +14,7 @@ import { ACCOUNT_KINDS, ACCOUNT_KIND_LABEL } from "@shared/accounts";
 import type { AccountRow } from "@backend/server/accounts-data";
 import { useMasters } from "./masters-context";
 import { send } from "./heads-manager";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const TH = "whitespace-nowrap px-3 py-2";
 
@@ -24,6 +25,7 @@ function AccountDialog({ account }: { account?: AccountRow }) {
   const [kind, setKind] = useState("cash");
   const [opening, setOpening] = useState("");
   const [busy, setBusy] = useState(false);
+  const change = useCloseGuard(open, { name, kind, opening }, "this account", setOpen);
   const show = () => {
     setName(account?.name ?? "");
     setKind(account?.kind ?? "cash");
@@ -52,7 +54,7 @@ function AccountDialog({ account }: { account?: AccountRow }) {
       ) : (
         <Button type="button" onClick={show}><Plus className="h-4 w-4" /> Add Account</Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={change}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{account ? `Edit ${account.name}` : "Add Payment Account"}</DialogTitle>
@@ -75,7 +77,7 @@ function AccountDialog({ account }: { account?: AccountRow }) {
               <p className="text-[11px] text-grey-500">The balance before your first entry in this account. Don&apos;t also enter that money as income.</p>
             </div>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
               <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Saving…" : account ? "Save changes" : "Add account"}</Button>
             </div>
           </form>

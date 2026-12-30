@@ -23,6 +23,7 @@ import { FairyLights } from "@/components/festive/fairy-lights";
 import { SantaHat } from "@/components/festive/santa-hat";
 import { SnowEdge } from "@/components/festive/snow-edge";
 import { SnowMenuItem } from "@/components/festive/snow-menu-item";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
 
 type Entry = { kind: "link"; item: NavItem } | { kind: "group"; label: string; icon: LucideIcon; items: NavItem[] };
 
@@ -84,10 +85,11 @@ export function Sidebar() {
   const { rows: notificationRows, markAllRead } = useNotificationRows();
   const roleLabel = user.role === "no-role" ? "" : getRole(user.role)?.label ?? user.role;
   const { variant: pwaVariant } = usePwaInstall();
-  const handleSignOut = async () => {
-    await signOut();
-    router.push("/sign-in");
-  };
+  const handleSignOut = () =>
+    unsaved.leave(async () => {
+      await signOut();
+      router.push("/sign-in");
+    });
   const entryKey = (e: Entry) => (e.kind === "link" ? e.item.label : e.label);
   const SECTION_OF: Record<string, string> = {
     Dashboard: "Overview", CRM: "Overview",

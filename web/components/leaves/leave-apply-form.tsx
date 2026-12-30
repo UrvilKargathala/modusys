@@ -1,7 +1,7 @@
 "use client";
 
 import { SelectField } from "@/components/shared/select-field";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { LEAVE_TYPES } from "@shared/attendance-config";
 import { toastStore } from "@/lib/store/toast-store";
 import { typedNote } from "@/lib/capital-first";
+import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 function weekdaysBetweenClient(from: string, to: string): number {
   if (!from || !to) return 0;
@@ -29,7 +30,7 @@ function weekdaysBetweenClient(from: string, to: string): number {
   return count;
 }
 
-export function LeaveApplyForm({ onDone }: { onDone?: () => void } = {}) {
+export function LeaveApplyForm({ onDone, onCancel, onEdited }: { onDone?: () => void; onCancel?: () => void; onEdited?: (edited: boolean) => void } = {}) {
   const router = useRouter();
   const [leaveType, setLeaveType] = useState("CASUAL");
   const [customLeaveType, setCustomLeaveType] = useState("");
@@ -40,6 +41,12 @@ export function LeaveApplyForm({ onDone }: { onDone?: () => void } = {}) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const edited = useEdited(true, { leaveType, customLeaveType, fromDate, toDate, isHalfDay, halfDayType, reason });
+  useUnsaved(edited, "this leave request");
+  useEffect(() => {
+    onEdited?.(edited);
+  }, [edited, onEdited]);
 
   const totalDays = useMemo(() => {
     if (isHalfDay) return fromDate ? 0.5 : 0;
@@ -187,7 +194,7 @@ export function LeaveApplyForm({ onDone }: { onDone?: () => void } = {}) {
 
         <div className="flex items-center justify-end gap-2">
           {onDone ? (
-            <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onCancel ?? onDone}>Cancel</Button>
           ) : (
             <Link href="/leaves" className={buttonVariants({ variant: "outline" })}>
               Cancel

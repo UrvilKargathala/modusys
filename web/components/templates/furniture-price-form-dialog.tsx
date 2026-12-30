@@ -26,6 +26,7 @@ import {
   VARIANT_ID_MAX,
 } from "@shared/variant-id";
 import type { FurniturePriceItem } from "@shared/models/pricing";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 function emptyValues(): NewFurniturePriceInput {
   return { thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", description: "", brandId: "" };
@@ -56,6 +57,8 @@ export function FurniturePriceFormDialog({
   const externalColours = useMaterialItems("external-colour");
   const defaultBrandId = useMaterialItems("brand").find((b) => b.name.trim().toLowerCase() === "the furn")?.id ?? "";
   const { nameOfColour, finishIdOf, colourIdFor } = useFinishColours();
+
+  const change = useCloseGuard(open, values, "this price", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -101,7 +104,7 @@ export function FurniturePriceFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Furniture Price" : "Add Furniture Price"}</DialogTitle>
@@ -224,7 +227,7 @@ export function FurniturePriceFormDialog({
           )}
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="button" disabled={!complete} onClick={submit}>

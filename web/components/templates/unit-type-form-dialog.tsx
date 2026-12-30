@@ -19,6 +19,7 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { unitTypeStore, type NewUnitTypeInput } from "@/lib/store/unit-type-store";
 import type { UnitType } from "@shared/models/unit-type";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 function emptyValues(): NewUnitTypeInput {
   return {
@@ -56,6 +57,8 @@ export function UnitTypeFormDialog({
   const [values, setValues] = useState<NewUnitTypeInput>(emptyValues());
   const [shortCodeError, setShortCodeError] = useState<string | null>(null);
 
+  const change = useCloseGuard(open, values, "this unit type", onOpenChange);
+
   useEffect(() => {
     if (!open) return;
     setValues(
@@ -88,7 +91,7 @@ export function UnitTypeFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-7xl">
         <DialogHeader>
           <DialogTitle>{srNo ? <><span className="font-[family-name:var(--font-manrope)]">{String(srNo).padStart(3, "0")}</span> - </> : ""}{isEdit ? `Edit Unit Type (${values.name || item?.name || ""})` : "Add Unit Type"}</DialogTitle>
@@ -170,7 +173,7 @@ export function UnitTypeFormDialog({
         </Tabs>
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => change(false)}>
             Cancel
           </Button>
           <Button type="button" disabled={!complete} onClick={submit}>

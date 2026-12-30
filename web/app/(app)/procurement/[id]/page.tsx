@@ -24,6 +24,8 @@ import { SentLinesContext } from "@/components/shared/sent-lines-context";
 import { PanelCalculatorContext } from "@/components/shared/panel-calculator-context";
 import { PanelCalculatorForm } from "@/components/templates/panel-calculator-form";
 import { SendToPoDialog } from "@/components/purchase-orders/send-to-po-dialog";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
+import { useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 const TABS = [
   { key: "client", label: "Customer Details", icon: User },
@@ -80,11 +82,13 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
     }
   };
 
+  const plain = (q: Quote) => JSON.stringify({ ...q, units: q.units.map(({ collapsed: _c, ...u }) => u) });
+  const dirty = !!row && !!quote && plain(quote) !== plain(row.data);
+  useUnsaved(dirty, "this requirement order");
+
   if (!quote) {
     return <p className="p-6 text-sm font-body text-grey-400">{procurementStore.isLoaded() ? "This requirement order doesn't exist." : "Loading…"}</p>;
   }
-  const plain = (q: Quote) => JSON.stringify({ ...q, units: q.units.map(({ collapsed: _c, ...u }) => u) });
-  const dirty = !!row && plain(quote) !== plain(row.data);
   const changeUnits = (units: QuoteUnit[]) => patchQuote({ units });
   const setAllUnitsCollapsed = (collapsed: boolean) => changeUnits(quote.units.map((u) => ({ ...u, collapsed })));
   const panelCls = (key: TabKey) => (tab === key ? "block" : "hidden");
@@ -121,7 +125,7 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
             <span className="text-sm font-body text-grey-500">{dirty ? "Unsaved changes" : "Copy of the quote, edits here don't change the quote"}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" onClick={() => router.push("/procurement")}>
+            <Button type="button" variant="outline" onClick={() => void unsaved.leave(() => router.push("/procurement"))}>
               {dirty ? "Cancel" : "Close"}
             </Button>
             <Button type="button" onClick={save} disabled={saving || !dirty}>

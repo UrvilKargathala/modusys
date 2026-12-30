@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { months } from "@shared/constants/months";
 import { mockUsers } from "@shared/seed/users";
 import type { Architect } from "@shared/models/architect";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const phonePattern = /^(\+91[\s-]?)?[6-9]\d{9}$/;
 
@@ -167,7 +168,7 @@ export function ArchitectFormDialog({
 
   const title = isEdit ? "Edit Architect" : "Add Architect";
   const description = isEdit ? "Update this architect's details." : "Add a new architect contact.";
-  const handleOpenChange = (next: boolean) => { if (!next) reset(emptyValues()); onOpenChange(next); };
+  const handleOpenChange = useCloseGuard(open, watch(), "this architect", (next) => { if (!next) reset(emptyValues()); onOpenChange(next); });
 
   const body = (
     <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
@@ -372,7 +373,7 @@ export function ArchitectFormDialog({
           <span />
         )}
         <div className="flex flex-row gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting || !isValid}>
