@@ -93,7 +93,7 @@ function TemplateEditor({ kind }: { kind: "quote" | "purchase" }) {
           ))}
         </TabsList>
 
-        <div className="mt-6 w-full rounded-xl border border-grey-100 bg-card p-6">
+        <div data-autosave="" className="mt-6 w-full rounded-xl border border-grey-100 bg-card p-6">
           <TabsContent value="layout"><LayoutTab disabled={!canEdit} /></TabsContent>
           <TabsContent value="branding"><BrandingTab disabled={!canEdit} /></TabsContent>
           {!purchase && <TabsContent value="banking"><BankingTab disabled={!canEdit} /></TabsContent>}

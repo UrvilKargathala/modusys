@@ -135,6 +135,7 @@ export function LeadPanel() {
     <>
       <Sheet open={id !== null} onOpenChange={(open) => !open && leadPanelStore.close()}>
         <SheetContent
+          data-autosave=""
           side="right"
           className="flex flex-col gap-0 p-0 data-[side=right]:w-screen sm:data-[side=right]:w-full sm:data-[side=right]:max-w-[480px]"
           showCloseButton={false}

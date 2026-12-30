@@ -14,6 +14,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 import type { UnitType } from "@shared/models/unit-type";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const NONE = "__none__";
 
@@ -204,7 +205,7 @@ export function UnitTypeBulkRemoveDialog({ open, onOpenChange }: { open: boolean
           </span>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-            <Button type="button" variant="destructive" disabled={!canSave} onClick={() => setConfirmOpen(true)}>Save</Button>
+            <Button {...SAVE_BUTTON} type="button" variant="destructive" disabled={!canSave} onClick={() => setConfirmOpen(true)}>Save</Button>
           </div>
         </DialogFooter>
         <BulkActionConfirmDialog

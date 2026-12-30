@@ -22,6 +22,7 @@ import {
   type DriveSettingsView,
 } from "@shared/drive-settings";
 import { useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export function DriveSettingsForm() {
   const { data, isError, refetch } = useDriveSettings();
@@ -153,7 +154,7 @@ function Form({ view }: { view: DriveSettingsView }) {
           {changed && (
             <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setDraft(null)}>Cancel</Button>
           )}
-          <Button type="button" disabled={!changed || problem !== null || save.isPending} onClick={submit}>
+          <Button {...SAVE_BUTTON} type="button" disabled={!changed || problem !== null || save.isPending} onClick={submit}>
             {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             Save
           </Button>

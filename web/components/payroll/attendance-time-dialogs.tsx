@@ -12,6 +12,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
 import { typedNote } from "@/lib/capital-first";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 async function send(url: string, method: string, body: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -66,7 +67,7 @@ export function EditTimesDialog({ employeeId, name, date, checkIn, checkOut, ope
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-            <Button type="button" disabled={busy || !inT} onClick={() => void save()}>{busy ? "Saving…" : "Save times"}</Button>
+            <Button {...SAVE_BUTTON} type="button" disabled={busy || !inT} onClick={() => void save()}>{busy ? "Saving…" : "Save times"}</Button>
           </div>
         </div>
       </DialogContent>

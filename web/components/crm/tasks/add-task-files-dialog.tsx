@@ -14,6 +14,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { TASK_FILE_MAX_COUNT } from "@shared/file-types";
 import { driveChoiceProblem } from "@shared/task-docs";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export function AddTaskFilesDialog({ task, files, startWithDrive, onClose }: { task: Task; files: File[]; startWithDrive: boolean; onClose: () => void }) {
   const { picked, setPicked, uploadPicked } = usePickedFiles(tasksStore.uploadFile, () =>
@@ -87,7 +88,7 @@ export function AddTaskFilesDialog({ task, files, startWithDrive, onClose }: { t
             {tried && picked.length === 0 && <span className="text-xs font-body text-error">Add at least one file</span>}
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={saving} className="w-full">{saving ? "Uploading files…" : "Save files"}</Button>
+            <Button {...SAVE_BUTTON} type="submit" disabled={saving} className="w-full">{saving ? "Uploading files…" : "Save files"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { cabinetTypeStore, type NewCabinetTypeInput } from "@/lib/store/cabinet-type-store";
 import type { CabinetType, CabinetComponent } from "@shared/models/cabinet-type";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 function emptyValues(): NewCabinetTypeInput {
   return { name: "", shortCode: "", active: true, brandId: "", description: "", shortDescription: "", components: [] };
@@ -233,7 +234,7 @@ export function CabinetTypeFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="button" disabled={!complete} onClick={submit}>
+            <Button {...SAVE_BUTTON} type="button" disabled={!complete} onClick={submit}>
               {isEdit ? "Save Changes" : "Add"}
             </Button>
           </DialogFooter>

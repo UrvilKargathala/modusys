@@ -41,6 +41,7 @@ import { countChanges, draftNeedsSaving, draftTime, quoteDrafts, savedSinceDraft
 import { useQuoteDraft } from "@/lib/quotes/use-quote-draft";
 import { UnsavedQuotesNotice } from "@/components/quotes/unsaved-quotes-notice";
 import { ask } from "@/lib/store/ask-store";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 function initialQuote() {
   const defaultMarkup = quoteTemplateStore.getSnapshot().branding.defaultMarkupMultiplier;
@@ -321,7 +322,7 @@ function CreateQuotePage() {
                     Cancel
                   </Button>
                 )}
-                <Button type="button" onClick={handleSave}>
+                <Button {...SAVE_BUTTON} type="button" disabled={saving} onClick={handleSave}>
                   {saving ? "Saving…" : editId ? "Save Changes" : "Save Quote"}
                 </Button>
               </>

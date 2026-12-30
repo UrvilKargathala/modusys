@@ -10,6 +10,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 import type { PoMaterial, PurchaseOrder } from "@shared/purchase-order";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 type Transport = NonNullable<PoMaterial["transport"]>[number];
 const blank = (): Transport => ({ name: "", lr: "", boxes: 0, amount: 0, invoiceNo: "", invoiceDate: "", localName: "", localBoxes: 0, localAmount: 0, labour: 0 });
@@ -94,7 +95,7 @@ export function PoDeliveryDialog({ po, onClose }: { po: PurchaseOrder; onClose: 
         <PoTransportEditor rows={rows} onChange={setRows} />
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" onClick={() => change(false)}>Cancel</Button>
-          <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button>
+          <Button {...SAVE_BUTTON} type="button" size="sm" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

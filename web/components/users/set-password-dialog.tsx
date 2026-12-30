@@ -18,6 +18,7 @@ import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { OrgUser } from "@shared/models/user";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const setPasswordSchema = withPasswordFields({ requirePasswordChange: z.boolean() });
 type SetPasswordValues = z.infer<typeof setPasswordSchema>;
@@ -84,7 +85,7 @@ export function SetPasswordDialog({
           </label>
 
           <DialogFooter>
-            <Button type="submit" disabled={isSubmitting || !isValid} className="w-full">
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting || !isValid} className="w-full">
               Save Password
             </Button>
           </DialogFooter>

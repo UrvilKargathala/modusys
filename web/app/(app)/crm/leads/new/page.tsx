@@ -14,6 +14,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { fromIstInput, toIstInput } from "@/components/crm/leads/lead-format";
 import { typedNote } from "@/lib/capital-first";
 import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const QUICK_SOURCES = ["phone-call", "whatsapp", "instagram", "google-profile", "walk-in", "other"];
 
@@ -162,7 +163,7 @@ export default function QuickAddLeadPage() {
       {error && <p className="text-sm font-body text-error">{error}</p>}
 
       <div>
-        <Button className="h-11 w-full text-base" onClick={save} disabled={saving}>
+        <Button {...SAVE_BUTTON} className="h-11 w-full text-base" onClick={save} disabled={saving}>
           {saving ? "Saving…" : existing ? "Add to this lead" : "Save lead"}
         </Button>
       </div>

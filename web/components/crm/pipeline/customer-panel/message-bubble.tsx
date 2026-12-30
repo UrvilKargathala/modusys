@@ -14,6 +14,7 @@ import { ChatAvatar } from "@/components/crm/team-chat/chat-avatar";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { fileIcon } from "@/components/shared/attached-files";
 import { fileKindOf, fileTypeLabel, formatFileSize, isPdfFile } from "@shared/file-types";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "🎉"];
 
@@ -686,7 +687,7 @@ export function MessageBubble({
             rows={1}
             className="min-w-40 resize-none rounded-md bg-white/60 px-2 py-1 text-sm text-grey-900 outline-none"
           />
-          <button type="button" aria-label="Save" onClick={saveEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
+          <button {...SAVE_BUTTON} type="button" aria-label="Save" onClick={saveEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
             <Check className="h-3.5 w-3.5" />
           </button>
           <button type="button" aria-label="Cancel" onClick={() => setEditing(false)} className="rounded p-1 text-current hover:bg-grey-900/10">
@@ -842,7 +843,7 @@ function ImageGallery({
             rows={1}
             className="min-w-40 flex-1 resize-none rounded-md bg-white/60 px-2 py-1 text-sm text-grey-900 outline-none"
           />
-          <button type="button" aria-label="Save" onClick={onSaveEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
+          <button {...SAVE_BUTTON} type="button" aria-label="Save" onClick={onSaveEdit} className="rounded p-1 text-current hover:bg-grey-900/10">
             <Check className="h-3.5 w-3.5" />
           </button>
           <button type="button" aria-label="Cancel" onClick={onCancelEdit} className="rounded p-1 text-current hover:bg-grey-900/10">

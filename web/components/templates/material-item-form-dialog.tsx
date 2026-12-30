@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 import { parseFinishRule, type MaterialCategory, type MaterialCategoryKey, type MaterialItem } from "@shared/models/material";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const itemSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -251,7 +252,7 @@ export function MaterialItemFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting || !isValid}>
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting || !isValid}>
               {isEdit ? "Save Changes" : "Add"}
             </Button>
           </DialogFooter>

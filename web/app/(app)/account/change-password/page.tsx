@@ -12,6 +12,7 @@ import { withPasswordFields } from "@/lib/auth/password-schema";
 import { setSessionUser, useCurrentUser } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
 import { SignOutEverywhere } from "@/components/auth/sign-out-everywhere";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const changePasswordSchema = withPasswordFields({
   currentPassword: z.string().min(1, "Current password is required"),
@@ -103,7 +104,7 @@ export default function ChangePasswordPage() {
           {...register("confirmPassword")}
         />
 
-        <Button type="submit" size="lg" disabled={isSubmitting || !isValid} className="mt-1 w-full font-body font-semibold">
+        <Button {...SAVE_BUTTON} type="submit" size="lg" disabled={isSubmitting || !isValid} className="mt-1 w-full font-body font-semibold">
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />

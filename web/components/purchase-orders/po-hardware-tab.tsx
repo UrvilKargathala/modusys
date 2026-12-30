@@ -12,6 +12,7 @@ import { useVendors } from "@/lib/store/vendors-store";
 import { lineAmount, type PurchaseOrderLine } from "@shared/purchase-order";
 import { typedNote } from "@/lib/capital-first";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export type HardwareReceipt = { id: string; vendorId?: string; billNo: string; qty: number; date: string; remark: string };
 export type HardwareStock = Record<string, { stock?: number; receipts?: HardwareReceipt[] }>;
@@ -113,7 +114,7 @@ function ReceivedDialog({
         <DialogFooter>
           <span className="mr-auto self-center text-sm font-body text-grey-500">Total received: <span className="font-number font-semibold text-grey-900">{q(sum(rows))}</span></span>
           <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-          <Button type="button" onClick={() => onSave(rows.filter((r) => r.billNo.trim() || r.qty || r.remark.trim() || r.vendorId))}>Save</Button>
+          <Button {...SAVE_BUTTON} type="button" onClick={() => onSave(rows.filter((r) => r.billNo.trim() || r.qty || r.remark.trim() || r.vendorId))}>Save</Button>
         </DialogFooter>
       </DialogContent>
       <ConfirmDialog

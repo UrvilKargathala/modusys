@@ -21,6 +21,7 @@ import type { PanelFormula } from "@shared/models/panel-calc";
 import type { FurnitureLineItem } from "@shared/models/unit-type";
 import { FurnitureGroup, blankLineItem } from "@/components/quotes/create/quote-cabinet-group";
 import { useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 type ResultRow = { id: string; label: string; thickness: number; width: number; height: number; qty: number };
 
@@ -221,7 +222,7 @@ export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineIt
           </Button>
         )}
         {!onAdd && (
-          <Button type="button" variant="outline" onClick={saveTicket} disabled={tableRows.length === 0 || saving} className="self-end">
+          <Button {...SAVE_BUTTON} type="button" variant="outline" onClick={saveTicket} disabled={tableRows.length === 0 || saving} className="self-end">
             <Save className="h-4 w-4" />
             {saving ? "Saving…" : "Save"}
           </Button>
@@ -354,7 +355,7 @@ export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineIt
             Add another panel
           </button>
 
-          <Button type="button" onClick={saveDraftAsSpec} disabled={!draftValid} className="self-start">
+          <Button {...SAVE_BUTTON} type="button" onClick={saveDraftAsSpec} disabled={!draftValid} className="self-start">
             Save as Panel Spec
           </Button>
         </div>

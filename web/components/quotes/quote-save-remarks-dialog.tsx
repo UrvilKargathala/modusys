@@ -16,6 +16,7 @@ import { quoteRawTotal, quoteWaterfall } from "@/lib/quotes/quote-pricing";
 import { quoteChanges } from "@/lib/quotes/quote-changes";
 import type { Quote } from "@shared/models/quote";
 import { typedNote } from "@/lib/capital-first";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export function QuoteSaveRemarksDialog({
   before,
@@ -85,7 +86,7 @@ export function QuoteSaveRemarksDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>Cancel</Button>
-          <Button type="button" disabled={!ok || saving} onClick={() => onSave({ remarks: remarks.trim(), changes })}>
+          <Button {...SAVE_BUTTON} type="button" disabled={!ok || saving} onClick={() => onSave({ remarks: remarks.trim(), changes })}>
             {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>

@@ -5,6 +5,7 @@ import { Check, ChevronDown, Copy, Pencil, Plus, Trash2, X } from "lucide-react"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { cn, selectedFirst } from "@/lib/utils";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export function TextReferenceSelect({
   label,
@@ -124,7 +125,7 @@ export function TextReferenceSelect({
                   }}
                   className="h-7 flex-1 text-sm"
                 />
-                <button type="button" onClick={saveRename} aria-label="Save name" className="rounded p-1 text-primary hover:bg-light-600">
+                <button {...SAVE_BUTTON} type="button" onClick={saveRename} aria-label="Save name" className="rounded p-1 text-primary hover:bg-light-600">
                   <Check className="h-3.5 w-3.5" />
                 </button>
                 <button type="button" onClick={() => setEditing(null)} aria-label="Cancel rename" className="rounded p-1 text-grey-400 hover:bg-light-600">

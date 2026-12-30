@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { DEFAULT_PALETTE, loadPalette, resetPalette, savePalette, TOKENS, paletteVars, type Palette, type SectionKey, type Token } from "@/lib/layout/palette";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 type Slot = { key: "primary" | "tableHead" | "sidebar" | "page"; title: string; used: string[]; preview: React.ReactNode };
 
@@ -117,7 +118,7 @@ export function ColourPaletteSection() {
     <div className="flex items-center gap-2">
       {dirty(g) && <span className="text-xs font-body text-warning-900">Not saved yet</span>}
       <Button type="button" variant="outline" size="sm" disabled={!dirty(g)} onClick={() => discardGroup(g)}>Discard</Button>
-      <Button type="button" size="sm" disabled={!dirty(g)} onClick={() => saveGroup(g)}>Save</Button>
+      <Button {...SAVE_BUTTON} type="button" size="sm" disabled={!dirty(g)} onClick={() => saveGroup(g)}>Save</Button>
     </div>
   );
   const set = (key: Exclude<keyof Palette, "sections">, value: string) => save({ ...palette, [key]: value });
