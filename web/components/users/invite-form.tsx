@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,6 +12,7 @@ import { RoleSelectField } from "@/components/users/role-select-field";
 import { PasswordFields } from "@/components/users/password-fields";
 import { withPasswordFields } from "@/lib/auth/password-schema";
 import { usersStore } from "@/lib/store/users-store";
+import { useEdited } from "@/lib/unsaved/use-unsaved";
 import { getRole, roleKeys } from "@shared/constants/roles";
 
 const inviteSchema = withPasswordFields({
@@ -22,7 +23,7 @@ const inviteSchema = withPasswordFields({
 
 type InviteValues = z.infer<typeof inviteSchema>;
 
-export function InviteForm({ onDone }: { onDone: () => void }) {
+export function InviteForm({ onDone, onEdited }: { onDone: () => void; onEdited: (edited: boolean) => void }) {
   const [invited, setInvited] = useState<InviteValues | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
@@ -38,6 +39,10 @@ export function InviteForm({ onDone }: { onDone: () => void }) {
   });
 
   const role = watch("role");
+  const edited = useEdited(!invited, watch());
+  useEffect(() => {
+    onEdited(edited);
+  }, [edited, onEdited]);
 
   const onSubmit = async (values: InviteValues) => {
     setServerError(null);

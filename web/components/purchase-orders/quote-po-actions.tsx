@@ -8,6 +8,7 @@ import { CreatePoDialog } from "@/components/purchase-orders/create-po-dialog";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useQuotes } from "@/lib/store/quotes-store";
 import { getCurrentUser } from "@/lib/auth/session";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
 
 export function QuotePoActions({ quoteId }: { quoteId: string }) {
   const role = getCurrentUser().role;
@@ -27,7 +28,7 @@ export function QuotePoActions({ quoteId }: { quoteId: string }) {
           Purchase Orders (<span className="font-number">{count}</span>)
         </Link>
       )}
-      <Button type="button" variant="outline" disabled={!quote} onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" disabled={!quote} onClick={() => void unsaved.leave(() => setOpen(true))}>
         <ShoppingCart className="h-4 w-4" />
         Create Purchase Order
       </Button>

@@ -13,6 +13,7 @@ import { tasksStore, type Task } from "@/lib/store/tasks-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { TASK_FILE_MAX_COUNT } from "@shared/file-types";
 import { driveChoiceProblem } from "@shared/task-docs";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 export function AddTaskFilesDialog({ task, files, startWithDrive, onClose }: { task: Task; files: File[]; startWithDrive: boolean; onClose: () => void }) {
   const { picked, setPicked, uploadPicked } = usePickedFiles(tasksStore.uploadFile, () =>
@@ -22,6 +23,7 @@ export function AddTaskFilesDialog({ task, files, startWithDrive, onClose }: { t
   const [fileType, setFileType] = useState(NO_CHOICE);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
+  const change = useCloseGuard(true, { customerId, fileType }, "these files", (next) => { if (!next && !saving) onClose(); });
   const refreshProjects = useRefreshProjects();
   const drive = useDriveUse(customerId);
   const toDrive = goesToDrive(picked);
@@ -47,7 +49,7 @@ export function AddTaskFilesDialog({ task, files, startWithDrive, onClose }: { t
   };
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
+    <Dialog open onOpenChange={change}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add files</DialogTitle>

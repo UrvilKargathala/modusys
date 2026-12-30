@@ -16,6 +16,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { evaluateFormula } from "@/lib/quotes/quote-pricing";
 import { panelSqft, type PurchaseOrderLine } from "@shared/purchase-order";
 import type { FurnitureLineItem } from "@shared/models/unit-type";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 export function PoImportFromCalculator({
   cabinets,
@@ -49,6 +50,8 @@ export function PoImportFromCalculator({
   const [addOpen, setAddOpen] = useState(false);
   const [addQuery, setAddQuery] = useState("");
   const [chosen, setChosen] = useState<number[]>([]);
+  const change = useCloseGuard(open, { source, srNo, split, picked }, "this import", setOpen);
+
   const closeAdd = () => { setAddOpen(false); setAddQuery(""); setChosen([]); };
   const addChosen = () => {
     setPicked((p) => [...p, ...cabinets.filter((c) => chosen.includes(c.no)).map((c) => c.no)]);
@@ -113,7 +116,7 @@ export function PoImportFromCalculator({
         Import from Calculator
       </Button>
       {open && (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={change}>
           <DialogContent className={`max-h-[85vh] overflow-y-auto ${splitMode ? "sm:max-w-6xl" : "sm:max-w-2xl"}`}>
             <DialogHeader>
               <DialogTitle>Import from Calculator</DialogTitle>
@@ -262,7 +265,7 @@ export function PoImportFromCalculator({
               </>
             )}
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
               <Button type="button" disabled={parts.length === 0 || overGiven} onClick={importRows}>
                 Import {parts.length} panel{parts.length === 1 ? "" : "s"}
               </Button>

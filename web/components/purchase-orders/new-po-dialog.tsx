@@ -17,6 +17,7 @@ import { purchaseOrdersStore, usePurchaseOrders } from "@/lib/store/purchase-ord
 import { toastStore } from "@/lib/store/toast-store";
 import { blankMaterial, buildPoNumber, customerCode, gstModeFor, type PurchaseOrder } from "@shared/purchase-order";
 import { addDaysIso } from "@/components/purchase-orders/po-dates";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const select = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
 const today = () => new Date().toISOString().slice(0, 10);
@@ -54,6 +55,8 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
   const poNumber = proforma ? piNumber : poNumberAuto;
   const [requiredDate, setRequiredDate] = useState(addDaysIso(today(), 10));
   const [busy, setBusy] = useState(false);
+
+  const change = useCloseGuard(open, { vendorId, customerId, productTypeId, poDate, requiredDate }, "this order", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +96,7 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{fromPo ? `Create Proforma Invoice from ${fromPo.poNumber || "this PO"}` : proforma ? "Create Proforma Invoice" : "Create Purchase Order"}</DialogTitle>
@@ -174,7 +177,7 @@ export function NewPoDialog({ open, onOpenChange, direct = false, proforma = fal
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="button" disabled={busy} onClick={submit}>

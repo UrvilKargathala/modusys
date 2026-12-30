@@ -22,6 +22,7 @@ import { SnowMenuItem } from "@/components/festive/snow-menu-item";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
 import { useCurrentUser, signOut } from "@/lib/auth/session";
 import { getRole } from "@shared/constants/roles";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
 
 export function TopNavbar() {
   const router = useRouter();
@@ -29,10 +30,11 @@ export function TopNavbar() {
   const roleLabel = currentUser.role === "no-role" ? "" : getRole(currentUser.role)?.label ?? currentUser.role;
   const { variant: pwaVariant } = usePwaInstall();
 
-  const handleSignOut = async () => {
-    await signOut();
-    router.push("/sign-in");
-  };
+  const handleSignOut = () =>
+    unsaved.leave(async () => {
+      await signOut();
+      router.push("/sign-in");
+    });
   const { rows: notificationRows, markAllRead } = useNotificationRows();
 
   return (

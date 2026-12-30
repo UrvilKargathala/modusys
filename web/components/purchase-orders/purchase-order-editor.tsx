@@ -50,6 +50,8 @@ import { materialCategories, parseFinishRule, statusColourStyle } from "@shared/
 import { MaterialItemFormDialog } from "@/components/templates/material-item-form-dialog";
 import { PO_GROUPS, asPoStatus, buildPoNumber, poStatusLabel, poStatusList, poStatusStyle, customerCode, lineAmount, mostUsed, gstModeFor, poTotals, brandKey, type GstMode, type PoCabinet, type PurchaseOrder, type PurchaseOrderLine, type WorkOrder } from "@shared/purchase-order";
 import { typedNote } from "@/lib/capital-first";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
+import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 const NEW_VENDOR = "__new-vendor__";
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
@@ -162,7 +164,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   const [draft, setDraft] = useState<PurchaseOrder | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [discardOpen, setDiscardOpen] = useState(false);
   const [carcassOpen, setCarcassOpen] = useState(true);
   const [hardwareOpen, setHardwareOpen] = useState(true);
   const [view, setView] = useState<"component" | "cabinet" | "pending" | "vendor" | "hardware">("component");
@@ -194,6 +195,8 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
   usePurchaseTemplateSettings();
   const dirty = useMemo(() => !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
   dirtyRef.current = dirty;
+  const edited = useEdited(!!draft && draft.id, draft);
+  useUnsaved(dirty && edited, isProforma ? "this proforma invoice" : "this purchase order");
   const totals = useMemo(() => (draft ? poTotals(draft) : null), [draft]);
   const cabinetNos = useMemo(
     () => (draft ? [...new Set([...draft.lines.map((l) => l.srNo), ...Object.keys(draft.material.cabinets ?? {}).map(Number)])].filter((n) => n > 0 || !(base.startsWith("/direct") || isProforma)).sort((a, b) => a - b) : []),
@@ -834,7 +837,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             <Trash2 className="h-4 w-4" />
             Delete
           </Button>
-          <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => (dirty ? setDiscardOpen(true) : void leave())}>
+          <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => void unsaved.leave(leave)}>
             <X className="h-4 w-4" />
             Cancel
           </Button>
@@ -1640,14 +1643,6 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
           if (deleteFinishId) { discardFinishDraft(deleteFinishId); removeFinishEntry(deleteFinishId); }
           setDeleteFinishId(null);
         }}
-      />
-      <ConfirmDialog
-        open={discardOpen}
-        onOpenChange={setDiscardOpen}
-        title="Discard your changes?"
-        description={isProforma ? "You have unsaved changes on this proforma invoice. They will be lost and you will go back to the proforma invoices list." : "You have unsaved changes on this purchase order. They will be lost and you will go back to the purchase orders list."}
-        confirmLabel="Discard"
-        onConfirm={() => void leave()}
       />
       <ConfirmDialog
         open={deleteOpen}

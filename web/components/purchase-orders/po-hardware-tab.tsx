@@ -11,6 +11,7 @@ import { formatInr } from "@/lib/format";
 import { useVendors } from "@/lib/store/vendors-store";
 import { lineAmount, type PurchaseOrderLine } from "@shared/purchase-order";
 import { typedNote } from "@/lib/capital-first";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 export type HardwareReceipt = { id: string; vendorId?: string; billNo: string; qty: number; date: string; remark: string };
 export type HardwareStock = Record<string, { stock?: number; receipts?: HardwareReceipt[] }>;
@@ -64,11 +65,12 @@ function ReceivedDialog({
   const vendors = useVendors();
   const [rows, setRows] = useState<HardwareReceipt[]>(receipts.length ? receipts.map((r) => ({ ...r })) : [newReceipt()]);
   const [removeId, setRemoveId] = useState<string | null>(null);
+  const change = useCloseGuard(true, rows, "this hardware", (next) => !next && onClose());
   const patch = (id: string, fields: Partial<HardwareReceipt>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...fields } : r)));
   const cell = "h-8 w-full rounded-md border border-grey-100 bg-card px-2 text-[13px] font-body text-grey-900 outline-none focus:border-primary";
   const cols = "grid-cols-[2rem_1.5fr_1.1fr_1fr_1fr_5rem_8.5rem_1.1fr_2rem]";
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={change}>
       <DialogContent className="sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle>Received Qty</DialogTitle>
@@ -110,7 +112,7 @@ function ReceivedDialog({
         </div>
         <DialogFooter>
           <span className="mr-auto self-center text-sm font-body text-grey-500">Total received: <span className="font-number font-semibold text-grey-900">{q(sum(rows))}</span></span>
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
           <Button type="button" onClick={() => onSave(rows.filter((r) => r.billNo.trim() || r.qty || r.remark.trim() || r.vendorId))}>Save</Button>
         </DialogFooter>
       </DialogContent>

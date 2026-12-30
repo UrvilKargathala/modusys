@@ -20,6 +20,7 @@ import { PANEL_CALCULATOR_ROWS_KEY } from "@/components/shared/panel-calculator-
 import type { PanelFormula } from "@shared/models/panel-calc";
 import type { FurnitureLineItem } from "@shared/models/unit-type";
 import { FurnitureGroup, blankLineItem } from "@/components/quotes/create/quote-cabinet-group";
+import { useUnsaved } from "@/lib/unsaved/use-unsaved";
 
 type ResultRow = { id: string; label: string; thickness: number; width: number; height: number; qty: number };
 
@@ -113,6 +114,7 @@ export function PanelCalculatorForm({ onAdd }: { onAdd?: (lines: FurnitureLineIt
   const [searched, setSearched] = useState(false);
   const [matchedSpec, setMatchedSpec] = useState<(typeof specs)[number] | null>(null);
   const [draftPanels, setDraftPanels] = useState<PanelFormula[]>([]);
+  useUnsaved(draftPanels.some((p) => p.label || p.widthFormula || p.heightFormula), "these panel sizes");
 
   const canCalculate = !!product && width !== "";
 

@@ -14,7 +14,7 @@ The reasons and rules that used to live in code comments. All comments were remo
 1. [Backend (server code, database, scripts)](#1-backend-server-code-database-scripts) — 67 notes
 2. [Shared rules and API routes](#2-shared-rules-and-api-routes) — 98 notes
 3. [Website pages, web/lib, service worker, config](#3-website-pages-weblib-service-worker-config) — 96 notes
-4. [Website components](#4-website-components) — 149 notes
+4. [Website components](#4-website-components) — 155 notes
 5. [Liquid-glass visual effects](#5-liquid-glass-visual-effects) — 47 notes
 6. [Phone app (mobile/)](#6-phone-app-mobile) — 89 notes
 
@@ -562,6 +562,11 @@ The reasons and rules that used to live in code comments. All comments were remo
 - **Format only on blur**: Price boxes keep the raw text while focused and format to en-IN with 2 decimals on blur. Reformatting on every keystroke fights the caret. (`web/components/quotes/create/finish-options-table.tsx`, `PriceInput`)
 - **Date picker validation**: Impossible dates (31/02, month 13, year before 1900) are rejected, and the box goes back to the last good value when left. (`web/components/shared/date-picker.tsx`, `toValue`)
 - **Glass filter keeps the empty value**: The "All …" option's empty value is submitted through a hidden input. (`web/components/shared/glass-filter-select.tsx`)
+- **Unsaved changes popup**: One shared popup, "You have unsaved changes", covers full pages and form windows. A page calls `useUnsaved(changed, what)`; a form window calls `useCloseGuard(open, values, what, setOpen)` and gives the returned function to the window's `onOpenChange` and its Cancel button. After a successful save, close with the plain `setOpen`/`onOpenChange`, never the guarded one, or the popup asks about work that is already saved. Any new code that changes page without a link (`router.push`, logout) must go through `unsaved.leave`. (`web/lib/unsaved/use-unsaved.ts`; `web/lib/unsaved/unsaved-store.ts`; `web/components/layout/leave-guard.tsx`)
+- **Unsaved: what counts as a change**: The starting values are taken at the person's first touch (click, key, typed or dropped input), not when the form opens, because forms fill themselves in after opening. Putting a value back to what it was clears the warning. (`web/lib/unsaved/use-unsaved.ts`, `useEdited`)
+- **Unsaved: Back button check loads first**: `guardBackButton` runs from `web/instrumentation-client.ts` because the browser calls Back listeners in the order they were added, and Next.js must not hear the event before we do. Moving it into a component breaks the Back check. The page is put back first, then the popup asks. (`web/lib/unsaved/history-guard.ts`)
+- **Unsaved: refresh and closing the tab**: Browsers do not allow our own popup there, so they show their own message. (`web/components/layout/leave-guard.tsx`)
+- **Unsaved: not covered on purpose**: Chat messages being typed, the lead call note, one-field "Add name" windows, the quote save-remarks window, the change-password page, settings that save by themselves, and the cut-list sheet-layout view settings.
 
 ### Quotes & pricing
 
@@ -587,7 +592,7 @@ The reasons and rules that used to live in code comments. All comments were remo
 - **Add Unit in two places**: The Units tab has Add Unit in the tab bar and again below the All Units list; both append a blank unit at the end. The lower one is hidden on a read-only quote (`canAdd`). (`web/components/quotes/create/units-section.tsx`; `web/app/(app)/quotes/new/page.tsx`)
 - **Lines sent to a PO are locked**: In the Requirement Order editor, a line already on a Purchase Order disables all its fields and shows which PO it is on. To change it, take it off that PO first. (`web/components/shared/sent-lines-context.ts`, `SentLinesContext`; `furniture-line-item-row.tsx`, `useSentPo`)
 - **Import from drawing**: The layout + elevation PDF is read by Claude via `/api/quotes/import-drawing` (docs/PDF_TO_QUOTE_PLAN.md). Staff review the result, and "Fill quote" Auto Populates each unit; nothing is saved until Save Quote. Only the cutlery tray that fits the drawer under the hob is kept, and the LED strip is priced per mm from the drawing length. (`web/components/quotes/import-drawing-dialog.tsx`)
-- **PO copies the saved quote**: Creating a PO from a quote uses the quote as last saved; unsaved on-screen edits are not included. (`web/components/purchase-orders/quote-po-actions.tsx`, `QuotePoActions`)
+- **PO copies the saved quote**: Creating a PO from a quote uses the quote as last saved; unsaved on-screen edits are not included. If there are unsaved edits, the unsaved changes popup asks first. (`web/components/purchase-orders/quote-po-actions.tsx`, `QuotePoActions`)
 - **History gaps are expected**: Edits saved before History existed show without remarks or changes. In Customer History, dates from before a feature recorded them show "—". (`web/components/quotes/quote-history-dialog.tsx`; `web/components/quotes/customer-history.tsx`)
 - **Price usage match**: A line item uses a furniture price when thickness, raw material and both finishes match. (`web/components/templates/furniture-price-table.tsx`, `deleteUsedIn`)
 - **Finish colours map**: Price rows pick colours from Finish Material but store the Internal/External Colour entry of the same name, adding it if missing. Quote lines, Unit Types and Cabinet Types find prices through those entries. (`web/components/templates/finish-colours.ts`, `useFinishColours`)
@@ -614,6 +619,7 @@ The reasons and rules that used to live in code comments. All comments were remo
 
 ### Purchase orders, proforma invoices & production
 
+- **PO unsaved check needs a real edit**: Opening an order can update its own rates from the price list, which marks it as changed. The unsaved popup therefore needs both `dirty` and an edit by the person (`edited`). (`web/components/purchase-orders/purchase-order-editor.tsx`)
 - **Document numbering**: A PO is `<running no>/<customer code>-<product type code>-NN` (e.g. 0016/MAPA-KT-01). A Proforma Invoice is `PI-DDMMYY-<code>-NN`. A Production Work Order is `PWO-DDMMYY-<code>-NN`. All can be typed over. A PO opened without a number, or with its box left empty, gets the automatic one. (`web/components/purchase-orders/new-po-dialog.tsx`; `purchase-order-editor.tsx`, `autoPoNumber`, `newWorkOrder`)
 - **Only own-factory companies make PIs**: Only a company with its own factory goes from a PO to a Proforma Invoice. (`web/components/purchase-orders/po-row-actions.tsx`, `useOwnFactory`)
 - **PI links**: A PI made from a PO keeps no quote link, only `fromPoId`, so the quote's auto PO never finds the PI. A copied invoice drops `fromPoId` because it is not the one that follows the PO. (`web/components/purchase-orders/new-po-dialog.tsx`; `po-row-actions.tsx`)

@@ -13,6 +13,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { employeeSchema, type EmployeeInput, type EmployeeValues } from "@shared/employee-schema";
 import { WEEKDAYS, eachDate, monthRange } from "@shared/payroll";
 import { istDateString } from "@shared/attendance-config";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 export type EmployeeFormRow = {
   id: string;
@@ -87,6 +88,8 @@ export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow })
     resolver: zodResolver(employeeSchema),
     defaultValues: toForm(employee),
   });
+  const change = useCloseGuard(open, watch(), "this employee", setOpen);
+
   useEffect(() => {
     if (open) reset(toForm(employee));
   }, [open, employee, reset]);
@@ -144,7 +147,7 @@ export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow })
           <UserPlus className="h-4 w-4" /> Add Employee
         </Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={change}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{employee ? `Edit ${employee.name}` : "Add Employee"}</DialogTitle>
@@ -220,7 +223,7 @@ export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow })
               </label>
             </section>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
               <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : employee ? "Save changes" : "Add employee"}</Button>
             </div>
           </form>

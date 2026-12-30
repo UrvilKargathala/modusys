@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { OrgUser } from "@shared/models/user";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const editUserSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -37,6 +38,7 @@ export function EditUserDialog({
   const {
     register,
     handleSubmit,
+    watch,
     reset,
     setError,
     formState: { errors, isSubmitting, isValid },
@@ -50,6 +52,11 @@ export function EditUserDialog({
     if (!open || !user) return;
     reset({ name: user.name, email: user.email });
   }, [open, user, reset]);
+
+  const change = useCloseGuard(open, watch(), "this user", (next) => {
+    if (!next) reset();
+    onOpenChange(next);
+  });
 
   if (!user) return null;
 
@@ -66,10 +73,7 @@ export function EditUserDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
+      onOpenChange={change}
     >
       <DialogContent>
         <DialogHeader>
@@ -91,7 +95,7 @@ export function EditUserDialog({
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !isValid}>

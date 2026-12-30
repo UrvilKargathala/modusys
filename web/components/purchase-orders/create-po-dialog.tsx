@@ -22,6 +22,7 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { addDaysIso } from "@/components/purchase-orders/po-dates";
 import type { Quote } from "@shared/models/quote";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -38,6 +39,8 @@ export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; o
   const [poDate, setPoDate] = useState(today());
   const [requiredDate, setRequiredDate] = useState(addDaysIso(today(), 10));
   const [busy, setBusy] = useState(false);
+
+  const change = useCloseGuard(!!quote, { vendorId, typedNumber, poDate, requiredDate }, "this order", onOpenChange);
 
   useEffect(() => {
     if (!quote) return;
@@ -98,7 +101,7 @@ export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; o
   };
 
   return (
-    <Dialog open={!!quote} onOpenChange={onOpenChange}>
+    <Dialog open={!!quote} onOpenChange={change}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Create Purchase Order</DialogTitle>
@@ -151,7 +154,7 @@ export function CreatePoDialog({ quote, onOpenChange }: { quote: Quote | null; o
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="button" disabled={!canSubmit} onClick={submit}>

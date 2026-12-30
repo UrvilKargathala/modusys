@@ -11,6 +11,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { formatInr } from "@/lib/format";
 import { asPoStatus, poStatusLabel, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
 import { typedNote } from "@/lib/capital-first";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 type Ask = (po: PurchaseOrder, status: PoStatus) => void;
 const Ctx = createContext<Ask>(() => {});
@@ -27,6 +28,8 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
   const showAmounts = pendingChange?.status !== "in-production" && isPi;
   const [extraRows, setExtraRows] = useState<{ date: string; note: string }[]>([]);
   const editExtra = (i: number, patch: Partial<{ date: string; note: string }>) => setExtraRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const change = useCloseGuard(!!pendingChange, { changeDate, changeNote, changeAdvance, changeRequired, extraRows }, "this status change", (next) => !next && setPendingChange(null));
+
   const changeAmount = pendingChange ? poTotals(pendingChange.po).final : 0;
   const changeBalance = changeAmount - (Number(changeAdvance) || 0);
   const askChange = (po: PurchaseOrder, status: PoStatus) => {
@@ -63,7 +66,7 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
   return (
     <Ctx.Provider value={askChange}>
       {children}
-      <Dialog open={!!pendingChange} onOpenChange={(o) => !o && setPendingChange(null)}>
+      <Dialog open={!!pendingChange} onOpenChange={change}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Change status to {pendingChange ? poStatusLabel(pendingChange.status) : ""}</DialogTitle>
@@ -120,7 +123,7 @@ export function ProformaStatusProvider({ children }: { children: React.ReactNode
               </>
             )}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setPendingChange(null)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
               <Button type="button" disabled={!changeDate} onClick={() => void confirmChange()}>Move</Button>
             </div>
           </div>

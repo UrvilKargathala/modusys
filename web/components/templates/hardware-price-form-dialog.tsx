@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { MaterialReferenceSelect } from "@/components/templates/material-reference-select";
 import { pricingListStore } from "@/lib/store/pricing-list-store";
 import { rateAfterDiscount, type HardwarePriceItem } from "@shared/models/pricing";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 type FormValues = {
   articleNo: string;
@@ -45,6 +46,8 @@ export function HardwarePriceFormDialog({
   const isEdit = !!item;
   const [values, setValues] = useState<FormValues>(emptyValues());
   const [articleNoError, setArticleNoError] = useState<string | null>(null);
+
+  const change = useCloseGuard(open, values, "this price", onOpenChange);
 
   useEffect(() => {
     if (!open) return;
@@ -82,7 +85,7 @@ export function HardwarePriceFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Hardware Price" : "Add Hardware Price"}</DialogTitle>
@@ -182,7 +185,7 @@ export function HardwarePriceFormDialog({
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="button" disabled={!complete} onClick={submit}>

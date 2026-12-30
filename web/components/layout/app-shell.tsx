@@ -12,6 +12,7 @@ import { NoNumberArrows } from "@/components/layout/no-number-arrows";
 import { PageEnter } from "@/components/layout/page-enter";
 import { NotificationPopups } from "@/components/layout/notification-popups";
 import { Snowfall } from "@/components/festive/snowfall";
+import { LeaveGuard } from "@/components/layout/leave-guard";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <ResizableTables />
         <PaletteApplier />
         <NoNumberArrows />
+        <LeaveGuard />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopNavbar />

@@ -22,6 +22,7 @@ import { panelCalcSpecStore, usePanelCalcSpecs } from "@/lib/store/panel-calc-sp
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { PanelCalcSpec } from "@shared/models/panel-calc";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const formulaPattern = /^[\d\s+\-*/().WLHwlh]+$/;
 const panelSchema = z.object({
@@ -78,6 +79,7 @@ export function PanelSpecFormDialog({
     register,
     control,
     handleSubmit,
+    watch,
     reset,
     setError,
     setValue,
@@ -90,6 +92,8 @@ export function PanelSpecFormDialog({
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: "panels" });
+  const change = useCloseGuard(open, watch(), "this panel size", (next) => { if (!next) reset(); onOpenChange(next); });
+
   const [panelsOpen, setPanelsOpen] = useState(true);
 
   const allSpecs = usePanelCalcSpecs();
@@ -162,7 +166,7 @@ export function PanelSpecFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Panel Spec" : "Add Panel Spec"}</DialogTitle>
@@ -270,7 +274,7 @@ export function PanelSpecFormDialog({
           </div>
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !isValid}>

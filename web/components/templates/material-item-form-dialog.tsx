@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-store";
 import { parseFinishRule, type MaterialCategory, type MaterialCategoryKey, type MaterialItem } from "@shared/models/material";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const itemSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -62,6 +63,8 @@ export function MaterialItemFormDialog({
   const [ruleWhere, setRuleWhere] = useState("");
   const [ruleInternal, setRuleInternal] = useState("");
   const [ruleExternal, setRuleExternal] = useState("");
+  const change = useCloseGuard(open, { ...watch(), ruleWhere, ruleInternal, ruleExternal }, "this item", (next) => { if (!next) reset(); onOpenChange(next); });
+
   const label = (i: { name: string; description: string }) => `${i.description} — ${i.name}`;
   useEffect(() => {
     if (!open) return;
@@ -131,7 +134,7 @@ export function MaterialItemFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) reset(); onOpenChange(next); }}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{isEdit ? `Edit ${category.label}` : `Add ${category.label}`}</DialogTitle>
@@ -245,7 +248,7 @@ export function MaterialItemFormDialog({
           )}
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !isValid}>

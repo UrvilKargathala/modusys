@@ -20,6 +20,7 @@ import { ENTRY_TYPES, PARTY_LABEL, TYPE_LABEL, entryNoLabel, entrySchema, type E
 import type { EntryRow } from "@backend/server/accounts-data";
 import { useMasters } from "./masters-context";
 import { typedNote } from "@/lib/capital-first";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const SELECT = "h-9 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const partyLabel = (name: string, type: string) => (type ? `${name} · ${PARTY_LABEL[type]}` : name);
@@ -55,6 +56,8 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
     resolver: zodResolver(entrySchema),
     defaultValues: toForm(entry),
   });
+  const change = useCloseGuard(open, { ...watch(), pick, typed, file }, "this entry", setOpen);
+
   useEffect(() => {
     if (!open) return;
     reset(toForm(entry));
@@ -134,7 +137,7 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
           <Plus className="h-4 w-4" /> Add Entry
         </Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={change}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{entry ? `Edit ${entryNoLabel(entry.entryNo)}` : "Add Entry"}</DialogTitle>
@@ -238,7 +241,7 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
                 <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : entry ? "Save changes" : "Save entry"}</Button>
               </div>
             </form>

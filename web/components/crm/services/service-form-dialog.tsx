@@ -16,6 +16,7 @@ import { servicesStore, type Service } from "@/lib/store/services-store";
 import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
 import { serviceInput, serviceStatuses, type ServiceInput } from "@shared/services";
+import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
 
 const BOX = "w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary";
 
@@ -38,6 +39,7 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
     register,
     control,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ServiceInput>({
     resolver: zodResolver(serviceInput),
@@ -49,6 +51,8 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
       status: service?.status ?? "open",
     },
   });
+  const change = useCloseGuard(true, { ...watch(), picked }, "this service", (next) => !next && onClose());
+
   const work = register("work");
 
   const onSubmit = async (values: ServiceInput) => {
@@ -65,7 +69,7 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
   };
 
   return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
+    <Dialog open onOpenChange={change}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{service ? "Edit Service" : "Add Service"}</DialogTitle>

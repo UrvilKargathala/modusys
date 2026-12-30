@@ -15,9 +15,11 @@ import { useTasks } from "@/lib/store/tasks-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
 import { getVirtualNotifications } from "@shared/notifications-feed";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
 
 export function useNotificationRows() {
   const router = useRouter();
+  const go = (href: string) => void unsaved.leave(() => router.push(href));
   const currentUser = useCurrentUser();
   const allNotifications = useNotifications();
   const myNotifications = allNotifications
@@ -55,12 +57,12 @@ export function useNotificationRows() {
         onMarkRead: () => notificationsStore.markRead(n.id),
         onClick: () => {
           notificationsStore.markRead(n.id);
-          if (n.type === "leave-requested") router.push("/admin/leaves");
-          else if (n.type === "leave-approved" || n.type === "leave-rejected") router.push("/leaves");
-          else if (n.type === "attendance-correction") router.push(n.relatedTaskId || "/attendance/calendar");
-          else if (n.type === "vendor-enquiry") router.push(n.relatedTaskId || "/crm?tab=vendors");
-          else if (n.type === "service-assigned") router.push(n.relatedTaskId || "/crm?tab=services");
-          else if (n.type === "app-error") router.push(n.relatedTaskId || "/admin/logs?tab=errors");
+          if (n.type === "leave-requested") go("/admin/leaves");
+          else if (n.type === "leave-approved" || n.type === "leave-rejected") go("/leaves");
+          else if (n.type === "attendance-correction") go(n.relatedTaskId || "/attendance/calendar");
+          else if (n.type === "vendor-enquiry") go(n.relatedTaskId || "/crm?tab=vendors");
+          else if (n.type === "service-assigned") go(n.relatedTaskId || "/crm?tab=services");
+          else if (n.type === "app-error") go(n.relatedTaskId || "/admin/logs?tab=errors");
           else taskPanelStore.open(n.relatedTaskId);
         },
       };
@@ -82,7 +84,7 @@ export function useNotificationRows() {
         onClick: () => {
           virtualReadStore.markRead(currentUser.id, n.id);
           if (n.taskId) taskPanelStore.open(n.taskId);
-          else if (n.href) router.push(n.href);
+          else if (n.href) go(n.href);
           else if (n.customerId) customerPanelStore.open(n.customerId);
         },
       };
