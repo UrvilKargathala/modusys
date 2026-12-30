@@ -13,6 +13,7 @@ import { useVendors } from "@/lib/store/vendors-store";
 import { normalizeVariantId, sanitizeVariantIdInput, suggestVariantId, makeUniqueVariantId, variantIdFormatError, VARIANT_ID_MAX } from "@shared/variant-id";
 import type { PurchaseFurniturePriceItem } from "@shared/models/pricing";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const emptyValues = (): NewPurchaseFurnitureInput => ({ thicknessId: "", rawMaterialTypeId: "", internalColourId: "", externalColourId: "", rate: 0, variantId: "", vendorId: "" });
 
@@ -156,7 +157,7 @@ export function PurchaseFurniturePriceFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="button" disabled={!complete} onClick={submit}>
+            <Button {...SAVE_BUTTON} type="button" disabled={!complete} onClick={submit}>
               {isEdit ? "Save Changes" : "Add"}
             </Button>
           </DialogFooter>

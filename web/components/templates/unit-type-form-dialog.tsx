@@ -20,6 +20,7 @@ import { useCabinetTypes } from "@/lib/store/cabinet-type-store";
 import { unitTypeStore, type NewUnitTypeInput } from "@/lib/store/unit-type-store";
 import type { UnitType } from "@shared/models/unit-type";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 function emptyValues(): NewUnitTypeInput {
   return {
@@ -176,7 +177,7 @@ export function UnitTypeFormDialog({
           <Button type="button" variant="outline" onClick={() => change(false)}>
             Cancel
           </Button>
-          <Button type="button" disabled={!complete} onClick={submit}>
+          <Button {...SAVE_BUTTON} type="button" disabled={!complete} onClick={submit}>
             {isEdit ? "Save Changes" : "Add"}
           </Button>
         </DialogFooter>

@@ -33,6 +33,7 @@ import { cutListHeaders, poDetailSections, psLabel } from "@/lib/purchase-orders
 import { typedNote } from "@/lib/capital-first";
 import { unsaved } from "@/lib/unsaved/unsaved-store";
 import { useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 function UsedColourSelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
   const list = [...new Set([...options, value].filter(Boolean))];
@@ -822,7 +823,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void unsaved.leave(() => router.push(base))}>
             <X className="h-4 w-4" /> {dirty ? "Cancel" : "Close"}
           </Button>
-          <Button type="button" size="sm" disabled={busy || (!dirty && !isProd)} onClick={async () => { if (await save()) router.push(base); }}>
+          <Button {...SAVE_BUTTON} type="button" size="sm" disabled={busy || (!dirty && !isProd)} onClick={async () => { if (await save()) router.push(base); }}>
             <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save"}
           </Button>
         </div>
@@ -935,7 +936,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
             <p className="text-xs font-body text-grey-500">The date these pieces passed. Once every piece has a step, this is its End date and the next step starts then.</p>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setAskBatch(null)}>Skip</Button>
-              <Button type="button" disabled={!askDate} onClick={saveBatchDate}>Save date</Button>
+              <Button {...SAVE_BUTTON} type="button" disabled={!askDate} onClick={saveBatchDate}>Save date</Button>
             </div>
           </div>
         </DialogContent>
@@ -1363,7 +1364,7 @@ export function ProformaPackingPage({ id, mode = "packing", woId }: { id: string
                       <div className="flex items-center justify-center gap-1">
                         {editKey === key ? (
                           <>
-                            <button type="button" aria-label={`Save row ${cells[0]}`} title="Save" onClick={() => void saveRow(key, cells)} className="rounded p-1 text-success hover:bg-light-600"><Check className="h-4 w-4" /></button>
+                            <button {...SAVE_BUTTON} type="button" aria-label={`Save row ${cells[0]}`} title="Save" onClick={() => void saveRow(key, cells)} className="rounded p-1 text-success hover:bg-light-600"><Check className="h-4 w-4" /></button>
                             <button type="button" aria-label={`Cancel editing row ${cells[0]}`} title="Cancel" onClick={() => { setEditKey(null); setRowDraft({}); }} className="rounded p-1 text-grey-500 hover:bg-light-600"><X className="h-4 w-4" /></button>
                           </>
                         ) : (

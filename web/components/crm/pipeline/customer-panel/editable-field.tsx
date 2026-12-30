@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Check, X } from "lucide-react";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export function EditableField({
   label,
@@ -43,7 +44,7 @@ export function EditableField({
             autoFocus
             className={`min-w-0 flex-1 rounded-md border border-primary bg-card px-2 py-1 text-sm ${numeric ? "font-number" : "font-body"} text-grey-900 outline-none`}
           />
-          <button
+          <button {...SAVE_BUTTON}
             type="button"
             onClick={save}
             aria-label="Save"

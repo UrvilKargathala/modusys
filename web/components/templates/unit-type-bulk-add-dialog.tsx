@@ -13,6 +13,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { cn } from "@/lib/utils";
 import type { UnitType } from "@shared/models/unit-type";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const NONE = "__none__";
 
@@ -185,7 +186,7 @@ export function UnitTypeBulkAddDialog({ open, onOpenChange }: { open: boolean; o
           </span>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-            <Button type="button" disabled={!canSave} onClick={save}>Save</Button>
+            <Button {...SAVE_BUTTON} type="button" disabled={!canSave} onClick={save}>Save</Button>
           </div>
         </DialogFooter>
       </DialogContent>

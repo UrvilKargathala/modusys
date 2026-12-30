@@ -23,6 +23,7 @@ import { materialSpecStore, useMaterialItems } from "@/lib/store/material-spec-s
 import { toastStore } from "@/lib/store/toast-store";
 import type { PanelCalcSpec } from "@shared/models/panel-calc";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const formulaPattern = /^[\d\s+\-*/().WLHwlh]+$/;
 const panelSchema = z.object({
@@ -277,7 +278,7 @@ export function PanelSpecFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting || !isValid}>
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting || !isValid}>
               {isEdit ? "Save Changes" : "Add"}
             </Button>
           </DialogFooter>

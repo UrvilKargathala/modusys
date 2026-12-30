@@ -14,6 +14,7 @@ import { employeeSchema, type EmployeeInput, type EmployeeValues } from "@shared
 import { WEEKDAYS, eachDate, monthRange } from "@shared/payroll";
 import { istDateString } from "@shared/attendance-config";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 export type EmployeeFormRow = {
   id: string;
@@ -224,7 +225,7 @@ export function EmployeeFormDialog({ employee }: { employee?: EmployeeFormRow })
             </section>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : employee ? "Save changes" : "Add employee"}</Button>
+              <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : employee ? "Save changes" : "Add employee"}</Button>
             </div>
           </form>
         </DialogContent>

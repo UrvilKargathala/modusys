@@ -7,6 +7,7 @@ import { procBalance, type ProcItem, type ProcReceipt } from "@shared/purchase-o
 import { useAllVendors } from "@/lib/store/vendors-store";
 import { cn } from "@/lib/utils";
 import { typedNote } from "@/lib/capital-first";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const SECTIONS = [["board", "Boards"], ["band", "Edge Band"], ["hardware", "Hardware"]] as const;
 const blank = (): ProcReceipt => ({ id: `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, billNo: "", billDate: "", qty: 0, amount: 0, vendor: "", remark: "" });
@@ -105,7 +106,7 @@ export function ProcurementLedger({ items, onSave }: { items: ProcItem[]; onSave
         </table>
       </div>
       <div className="flex justify-end">
-        <Button type="button" size="sm" disabled={!dirty || busy} onClick={save}>
+        <Button {...SAVE_BUTTON} type="button" size="sm" disabled={!dirty || busy} onClick={save}>
           <Save className="h-4 w-4" /> Save
         </Button>
       </div>

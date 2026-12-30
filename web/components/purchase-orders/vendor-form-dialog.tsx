@@ -17,6 +17,7 @@ import { useMaterialItems, materialSpecStore } from "@/lib/store/material-spec-s
 import { materialCategories, type MaterialCategoryKey } from "@shared/models/material";
 import type { VendorInput } from "@/lib/store/vendors-store";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const gstPattern = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
@@ -191,7 +192,7 @@ export function VendorFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting}>
               {vendor ? "Save Changes" : dealer ? "Add Dealer" : "Add Vendor"}
             </Button>
           </div>

@@ -28,6 +28,7 @@ import { months } from "@shared/constants/months";
 import { mockUsers } from "@shared/seed/users";
 import type { Architect } from "@shared/models/architect";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const phonePattern = /^(\+91[\s-]?)?[6-9]\d{9}$/;
 
@@ -376,7 +377,7 @@ export function ArchitectFormDialog({
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting || !isValid}>
+          <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting || !isValid}>
             {isEdit ? "Save Changes" : "Add"}
           </Button>
         </div>

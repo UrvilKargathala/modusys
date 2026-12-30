@@ -21,6 +21,7 @@ import type { EntryRow } from "@backend/server/accounts-data";
 import { useMasters } from "./masters-context";
 import { typedNote } from "@/lib/capital-first";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const SELECT = "h-9 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const partyLabel = (name: string, type: string) => (type ? `${name} · ${PARTY_LABEL[type]}` : name);
@@ -242,7 +243,7 @@ export function EntryFormDialog({ entry }: { entry?: EntryRow }) {
 
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-                <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : entry ? "Save changes" : "Save entry"}</Button>
+                <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving…" : entry ? "Save changes" : "Save entry"}</Button>
               </div>
             </form>
           )}

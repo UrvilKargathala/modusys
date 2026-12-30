@@ -19,6 +19,7 @@ import { usersStore } from "@/lib/store/users-store";
 import { toastStore } from "@/lib/store/toast-store";
 import type { OrgUser } from "@shared/models/user";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const editUserSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -98,7 +99,7 @@ export function EditUserDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting || !isValid}>
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting || !isValid}>
               Save Changes
             </Button>
           </DialogFooter>

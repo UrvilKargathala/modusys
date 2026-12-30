@@ -26,6 +26,7 @@ import { PanelCalculatorForm } from "@/components/templates/panel-calculator-for
 import { SendToPoDialog } from "@/components/purchase-orders/send-to-po-dialog";
 import { unsaved } from "@/lib/unsaved/unsaved-store";
 import { useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const TABS = [
   { key: "client", label: "Customer Details", icon: User },
@@ -128,7 +129,7 @@ export default function ProcurementEditorPage({ params }: { params: Promise<{ id
             <Button type="button" variant="outline" onClick={() => void unsaved.leave(() => router.push("/procurement"))}>
               {dirty ? "Cancel" : "Close"}
             </Button>
-            <Button type="button" onClick={save} disabled={saving || !dirty}>
+            <Button {...SAVE_BUTTON} type="button" onClick={save} disabled={saving || !dirty}>
               <Save className="h-4 w-4" />
               {saving ? "Saving…" : "Save Changes"}
             </Button>

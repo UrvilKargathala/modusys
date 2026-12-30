@@ -17,6 +17,7 @@ import { toastStore } from "@/lib/store/toast-store";
 import { istDateString } from "@shared/attendance-config";
 import { serviceInput, serviceStatuses, type ServiceInput } from "@shared/services";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const BOX = "w-full rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary";
 
@@ -146,7 +147,7 @@ export function ServiceFormDialog({ service, onClose }: { service?: Service; onC
           )}
 
           <DialogFooter>
-            <Button type="submit" disabled={isSubmitting} className="w-full">
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting} className="w-full">
               {isSubmitting ? (picked.length > 0 ? "Uploading files…" : "Saving…") : service ? "Save" : "Add Service"}
             </Button>
           </DialogFooter>

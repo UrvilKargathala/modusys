@@ -30,6 +30,7 @@ import { fullName as architectFullName } from "@shared/models/architect";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { CURRENT_USER_ID } from "@/lib/auth/session";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const currentYear = new Date().getFullYear();
 const birthYears = Array.from({ length: 70 }, (_, i) => String(currentYear - 18 - i));
@@ -335,7 +336,7 @@ export function CustomerFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting || !isValid}>
+            <Button {...SAVE_BUTTON} type="submit" disabled={isSubmitting || !isValid}>
               {isEdit ? "Save Changes" : "Add"}
             </Button>
           </SheetFooter>

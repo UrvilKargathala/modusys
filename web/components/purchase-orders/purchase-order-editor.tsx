@@ -53,6 +53,7 @@ import { PO_GROUPS, asPoStatus, buildPoNumber, poStatusLabel, poStatusList, poSt
 import { typedNote } from "@/lib/capital-first";
 import { unsaved } from "@/lib/unsaved/unsaved-store";
 import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const NEW_VENDOR = "__new-vendor__";
 const field = "h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary";
@@ -842,7 +843,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             <X className="h-4 w-4" />
             Cancel
           </Button>
-          <Button type="button" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
+          <Button {...SAVE_BUTTON} type="button" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
             <Save className="h-4 w-4" />
             {saving ? "Saving…" : "Save"}
           </Button>

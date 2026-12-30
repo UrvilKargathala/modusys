@@ -16,6 +16,7 @@ import { MaterialReferenceSelect } from "@/components/templates/material-referen
 import { pricingListStore } from "@/lib/store/pricing-list-store";
 import { rateAfterDiscount, type HardwarePriceItem } from "@shared/models/pricing";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 type FormValues = {
   articleNo: string;
@@ -188,7 +189,7 @@ export function HardwarePriceFormDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               Cancel
             </Button>
-            <Button type="button" disabled={!complete} onClick={submit}>
+            <Button {...SAVE_BUTTON} type="button" disabled={!complete} onClick={submit}>
               {isEdit ? "Save Changes" : "Add"}
             </Button>
           </DialogFooter>

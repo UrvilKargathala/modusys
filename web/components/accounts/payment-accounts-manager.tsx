@@ -15,6 +15,7 @@ import type { AccountRow } from "@backend/server/accounts-data";
 import { useMasters } from "./masters-context";
 import { send } from "./heads-manager";
 import { useCloseGuard } from "@/lib/unsaved/use-unsaved";
+import { SAVE_BUTTON } from "@/lib/layout/save-shortcut";
 
 const TH = "whitespace-nowrap px-3 py-2";
 
@@ -78,7 +79,7 @@ function AccountDialog({ account }: { account?: AccountRow }) {
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => change(false)}>Cancel</Button>
-              <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Saving…" : account ? "Save changes" : "Add account"}</Button>
+              <Button {...SAVE_BUTTON} type="submit" disabled={busy || !name.trim()}>{busy ? "Saving…" : account ? "Save changes" : "Add account"}</Button>
             </div>
           </form>
         </DialogContent>
