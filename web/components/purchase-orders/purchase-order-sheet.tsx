@@ -584,7 +584,7 @@ function CabinetSummaryTable({ po, vendor, vendors, workOrder = false }: { po: P
           const hw = po.lines.filter((l) => l.group === "hardware");
           return po.material.proforma && hw.length > 0 ? <HardwareTable key={g.key} title={`${g.code}. ${g.label}`} lines={hw} po={po} vendors={vendors} merged={false} workOrder={workOrder} /> : null;
         }
-        if (g.key === "carcass") return <CabinetsTable key={g.key} po={po} title={`${g.code}. ${g.label}`} vendor={vendor} vendors={vendors} edge={edge} />;
+        if (g.key === "carcass") return <CabinetsTable key={g.key} po={po} title={`${g.code}. ${po.material.proforma ? g.label : "Cabinet"}`} vendor={vendor} vendors={vendors} edge={edge} />;
         const lines = po.lines.filter((l) => l.group === g.key);
         if (lines.length === 0) return null;
         return <PanelTable key={g.key} group={g.key} title={`${g.code}. ${g.label}`} lines={lines} po={po} plain edge={edge} />;
