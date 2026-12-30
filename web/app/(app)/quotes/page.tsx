@@ -25,7 +25,7 @@ import { formatInr } from "@/lib/format";
 import { toastStore } from "@/lib/store/toast-store";
 import { editedRowClass, scrollToEditedRow, takeEditJump, useRecentEdits } from "@/lib/store/recent-edits";
 import { EditedTag } from "@/components/shared/edited-tag";
-import { remarkWithStatusNote, statusConfig, statusRemarkOf, type StatusKey } from "@shared/status";
+import { remarkWithStatusNote, statusConfig, statusRemarkOf, type StatusKey, type StatusNote } from "@shared/status";
 import { printQuotesReport } from "@/lib/quotes/quotes-report";
 import { useArchitects } from "@/lib/store/architects-store";
 import { fullName } from "@shared/models/architect";
@@ -106,6 +106,7 @@ export default function QuotesPage() {
   const tandemDrawerTypes = useMaterialItems("tandem-drawer-type");
   const furnitureComponents = useMaterialItems("furniture-component");
   const [search, setSearch] = useState("");
+  const [savingStatus, setSavingStatus] = useState<Record<string, StatusKey>>({});
   const [statusFilter, setStatusFilter] = useState<StatusKey | "all">("all");
   const [deleteTarget, setDeleteTarget] = useState<Quote | null>(null);
   const [historyFor, setHistoryFor] = useState<Quote | null>(null);
@@ -180,7 +181,7 @@ export default function QuotesPage() {
       q.installationFreightIncluded
     ).finalOffer;
 
-  const duplicateQuote = (q: Quote) => {
+  const duplicateQuote = async (q: Quote) => {
     const now = new Date().toISOString();
     const copy: Quote = {
       ...q,
@@ -192,8 +193,20 @@ export default function QuotesPage() {
       createdAt: now,
       updatedAt: now,
     };
-    const saved = quotesStore.saveQuote(quotesStore.assignSubQuoteNumber(copy));
-    toastStore.show(`Duplicated as ${quoteNo(saved)}`, "success");
+    const result = await quotesStore.saveNewQuote(copy);
+    if (!result.ok) {
+      toastStore.show(`${quoteNo(q)} was not duplicated. ${result.error}`, "error", { durationMs: 8000 });
+      return;
+    }
+    toastStore.show(`Duplicated as ${quoteNo(result.quote)}`, "success");
+  };
+
+  const changeStatus = async (q: Quote, next: StatusKey, note?: StatusNote) => {
+    setSavingStatus((s) => ({ ...s, [q.id]: next }));
+    const result = await quotesStore.saveQuote({ ...q, status: next, ...(note ? { remark: remarkWithStatusNote(q.remark, next, note) } : {}) });
+    setSavingStatus((s) => Object.fromEntries(Object.entries(s).filter(([id]) => id !== q.id)));
+    if (result.ok) toastStore.show(`${quoteNo(q)} marked ${statusConfig[next].label}`, "success");
+    else toastStore.show(`${quoteNo(q)} was not marked ${statusConfig[next].label}. ${result.error}`, "error", { durationMs: 8000 });
   };
 
   const exportZip = (q: Quote) => {
@@ -243,12 +256,20 @@ export default function QuotesPage() {
       const list: Quote[] = Array.isArray(parsed) ? parsed : parsed?.quotes;
       if (!Array.isArray(list)) throw new Error("Expected a JSON array of quotes or { quotes: [...] }");
       let added = 0;
+      let failed = 0;
+      let reason = "";
       for (const q of list) {
         if (!q || typeof q !== "object" || !q.id || !q.quoteNumber) continue;
-        quotesStore.saveQuote(q);
-        added++;
+        const result = await quotesStore.saveQuote(q);
+        if (result.ok) added++;
+        else {
+          failed++;
+          reason = result.error;
+        }
       }
-      toastStore.show(`Imported ${added} quote${added === 1 ? "" : "s"}`);
+      const summary = `Imported ${added} quote${added === 1 ? "" : "s"}`;
+      if (failed > 0) toastStore.show(`${summary}, ${failed} not saved. ${reason}`, "error", { durationMs: 8000 });
+      else toastStore.show(summary);
     } catch (e) {
       toastStore.show(e instanceof Error ? e.message : "Import failed", "error");
     }
@@ -391,14 +412,13 @@ export default function QuotesPage() {
       ),
       status: (
                         <td key="status" className="whitespace-nowrap px-2 py-0.5">
-                          <StatusPicker
-                            value={status}
-                            onChange={(next, note) => {
-                              quotesStore.saveQuote({ ...quote, status: next, ...(note ? { remark: remarkWithStatusNote(quote.remark, next, note) } : {}) });
-                              toastStore.show(`${quoteNo(quote)} marked ${statusConfig[next].label}`, "success");
-                            }}
-                            className="h-7 w-auto px-2 py-0 text-xs"
-                          />
+                          <div inert={!!savingStatus[quote.id]} className={savingStatus[quote.id] ? "opacity-60" : undefined}>
+                            <StatusPicker
+                              value={savingStatus[quote.id] ?? status}
+                              onChange={(next, note) => void changeStatus(quote, next, note)}
+                              className="h-7 w-auto px-2 py-0 text-xs"
+                            />
+                          </div>
                         </td>
       ),
       actions: (
@@ -458,7 +478,7 @@ export default function QuotesPage() {
                             <Tooltip>
                               <TooltipTrigger
                                 aria-label="Duplicate"
-                                onClick={() => duplicateQuote(quote)}
+                                onClick={() => void duplicateQuote(quote)}
                                 className="rounded-md p-1.5 text-grey-400 transition-colors hover:bg-light-600 hover:text-primary"
                               >
                                 <Copy className="h-4 w-4" />

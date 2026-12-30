@@ -28,7 +28,7 @@ import { QuoteSummarySection } from "@/components/quotes/create/quote-summary-se
 import { RemarkAndFinishesSection } from "@/components/quotes/create/remark-and-finishes-section";
 import { blankQuote, blankQuoteUnit, type Quote, type QuoteUnit } from "@shared/models/quote";
 import { applyShutterFinishToUnits } from "@/lib/quotes/quote-pricing";
-import { quotesStore, useQuotes } from "@/lib/store/quotes-store";
+import { quotesStore, useQuotes, type SaveQuoteResult } from "@/lib/store/quotes-store";
 import { quoteTemplateStore } from "@/lib/store/quote-template-store";
 import { FollowPriceListContext } from "@/components/templates/furniture-line-item-row";
 import { toastStore } from "@/lib/store/toast-store";
@@ -66,6 +66,14 @@ function CreateQuotePage() {
   const [importOpen, setImportOpen] = useState(false);
   const [remarksFor, setRemarksFor] = useState<{ leave: boolean } | null>(null);
   const [tab, setTab] = useState<TabKey>(editId ? "items" : "client");
+  const [saving, setSaving] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const loaded = useRef(false);
   const unitsHistory = useRef<QuoteUnit[][]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -127,6 +135,19 @@ function CreateQuotePage() {
       return next;
     });
 
+  const finishSave = async (save: Promise<SaveQuoteResult>, message: (saved: Quote) => string, leave: boolean) => {
+    setSaving(true);
+    const result = await save;
+    setSaving(false);
+    if (!result.ok) {
+      toastStore.show(`Not saved. ${result.error}`, "error", { durationMs: 8000 });
+      return false;
+    }
+    toastStore.show(message(result.quote));
+    if (leave && mounted.current) router.push("/quotes");
+    return true;
+  };
+
   const handleSave = () => {
     if (!quote) return;
     const missing: string[] = [];
@@ -151,9 +172,7 @@ function CreateQuotePage() {
       askRemarks(true);
       return;
     }
-    const saved = quotesStore.saveQuote(quotesStore.assignSubQuoteNumber(quote));
-    toastStore.show(`${quoteNo(saved)} saved`);
-    router.push("/quotes");
+    void finishSave(quotesStore.saveNewQuote(quote), (saved) => `${quoteNo(saved)} saved`, true);
   };
 
   const handleSaveRemark = () => {
@@ -162,8 +181,7 @@ function CreateQuotePage() {
       askRemarks(false);
       return;
     }
-    quotesStore.saveQuote(quote);
-    toastStore.show("Remark saved");
+    void finishSave(quotesStore.saveQuote(quote), () => "Remark saved", false);
   };
 
   const savedQuote = editId ? quotes.find((q) => q.id === editId) : undefined;
@@ -176,7 +194,11 @@ function CreateQuotePage() {
   );
   useUnsaved(changed, "this quote");
   const askRemarks = (leave: boolean) => {
-    if (!quote || !savedQuote) return;
+    if (!quote) return;
+    if (!savedQuote) {
+      toastStore.show("Not saved. This quote was deleted. Restore it from Deleted Quotes first.", "error", { durationMs: 8000 });
+      return;
+    }
     if (quoteChanges(savedQuote, quote, () => "", () => 0).length === 0) {
       toastStore.show("No changes to save");
       if (leave) router.push("/quotes");
@@ -184,12 +206,10 @@ function CreateQuotePage() {
     }
     setRemarksFor({ leave });
   };
-  const saveWithRemarks = (history: { remarks: string; changes: string[] }) => {
+  const saveWithRemarks = async (history: { remarks: string; changes: string[] }) => {
     if (!quote || !remarksFor) return;
-    const saved = quotesStore.saveQuote(quote, history);
-    setRemarksFor(null);
-    toastStore.show(`${quoteNo(saved)} saved`);
-    if (remarksFor.leave) router.push("/quotes");
+    const saved = await finishSave(quotesStore.saveQuote(quote, history), (q) => `${quoteNo(q)} saved`, remarksFor.leave);
+    if (saved) setRemarksFor(null);
   };
 
   const title = readonly ? "View Quote" : editId ? "Edit Quote" : "Create New Quote";
@@ -215,7 +235,7 @@ function CreateQuotePage() {
 
   return (
     <FollowPriceListContext.Provider value={!editId}>
-    <div ref={rootRef} className="-mx-2 -mt-4 flex flex-col gap-2 lg:-mx-4 lg:-mt-6">
+    <div ref={rootRef} inert={saving} className="-mx-2 -mt-4 flex flex-col gap-2 lg:-mx-4 lg:-mt-6">
       <div ref={headerRef} className="sticky -top-4 z-20 -mx-2 flex flex-col gap-3 border-b border-grey-100 bg-light px-2 pb-3 pt-2 lg:-top-4 lg:-mx-2 lg:pt-4">
         <Breadcrumb>
           <BreadcrumbList>
@@ -263,7 +283,7 @@ function CreateQuotePage() {
                   </Button>
                 )}
                 <Button type="button" onClick={handleSave}>
-                  {editId ? "Save Changes" : "Save Quote"}
+                  {saving ? "Saving…" : editId ? "Save Changes" : "Save Quote"}
                 </Button>
               </>
             )}
@@ -371,7 +391,7 @@ function CreateQuotePage() {
         <ImportDrawingDialog open={importOpen} onOpenChange={setImportOpen} unitsInDraft={quote.units.length} onFill={fillFromDrawing} />
       )}
       {remarksFor && savedQuote && (
-        <QuoteSaveRemarksDialog before={savedQuote} after={quote} onCancel={() => setRemarksFor(null)} onSave={saveWithRemarks} />
+        <QuoteSaveRemarksDialog saving={saving} before={savedQuote} after={quote} onCancel={() => setRemarksFor(null)} onSave={saveWithRemarks} />
       )}
     </div>
     </FollowPriceListContext.Provider>

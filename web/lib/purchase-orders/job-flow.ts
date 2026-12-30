@@ -35,6 +35,10 @@ export async function advanceJobFromOrder(po: PurchaseOrder, created: boolean) {
   const target = jobMoveFor({ ownFactory, isPi, created, dispatched, current: quote.status });
   if (!target) return;
   const why = target === "in-production" ? `Purchase Order ${po.poNumber || "(no number yet)"} made` : target === "manufacturing" ? `Proforma Invoice ${po.poNumber} made` : `every ${ownFactory ? "Proforma Invoice" : "Purchase Order"} of the job dispatched (last: ${po.poNumber})`;
-  quotesStore.saveQuote({ ...quote, status: target, remark: remarkWithStatusNote(quote.remark, target, { date: new Date().toISOString().slice(0, 10), remark: why }) });
+  const result = await quotesStore.saveQuote({ ...quote, status: target, remark: remarkWithStatusNote(quote.remark, target, { date: new Date().toISOString().slice(0, 10), remark: why }) });
+  if (!result.ok) {
+    toastStore.show(`${quoteNoOf(quote)} could not be moved to ${statusConfig[target].label}. ${result.error}`, "error", { durationMs: 8000 });
+    return;
+  }
   toastStore.show(`${quoteNoOf(quote)} is now ${statusConfig[target].label}`, "success");
 }
