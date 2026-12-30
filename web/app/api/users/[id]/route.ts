@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { serializeUser } from "@backend/server/serialize";
 import { requireUser } from "@backend/server/require-user";
 import { logSecurityAudit } from "@backend/server/audit-log";
+import { isAnotherEmployeesEmail } from "@backend/server/employee-email";
 import { logAudit } from "@backend/server/audit";
 
 export const runtime = "nodejs";
@@ -52,6 +53,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (typeof data.email === "string") {
     const taken = await prisma.user.findFirst({ where: { email: data.email, NOT: { id } }, select: { id: true } });
     if (taken) return NextResponse.json({ error: "That email is already used by another user." }, { status: 409 });
+    if (auth.user.role !== "super-admin" && (await isAnotherEmployeesEmail(data.email, auth.user))) {
+      return NextResponse.json({ error: "That email belongs to another employee. Ask a Super Admin to change your email." }, { status: 409 });
+    }
   }
   const user = await prisma.user.update({ where: { id }, data });
 

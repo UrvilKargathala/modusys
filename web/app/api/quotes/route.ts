@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@backend/server/prisma";
 import { quoteNoReader } from "@backend/server/quote-no";
-import { requireUser } from "@backend/server/require-user";
+import { requireRole, requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireUser();
+  const auth = await requireRole(["super-admin", "admin"]);
   if (auth.response) return auth.response;
   const b = await req.json();
 

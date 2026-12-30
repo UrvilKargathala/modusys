@@ -9,9 +9,12 @@ import { markEdited } from "@/lib/store/recent-edits";
 
 type ReservedQuote = { id: string; quoteNumber: string; customerId: string | null; createdAt: string; date: string };
 
+export type SaveQuoteResult = { ok: true; quote: Quote } | { ok: false; error: string };
+
 const EMPTY_QUOTES: Quote[] = [];
 let quotes: Quote[] = EMPTY_QUOTES;
 let reserved: ReservedQuote[] = [];
+const saving = new Map<string, Quote>();
 let hydrated = false;
 let loading: Promise<unknown> = Promise.resolve();
 const listeners = new Set<() => void>();
@@ -36,13 +39,19 @@ function ensureHydrated() {
   ]);
 }
 
-function numbered(): { id: string; quoteNumber: string }[] {
-  return [...quotes, ...reserved];
+function numbered(): (Quote | ReservedQuote)[] {
+  return [...[...quotes, ...reserved].filter((q) => !saving.has(q.id)), ...saving.values()];
 }
 
 async function errorOf(res: Response, fallback: string): Promise<string> {
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
   return body?.error ?? fallback;
+}
+
+async function saveErrorOf(res: Response): Promise<string> {
+  if (res.status === 401) return "You are signed out. Sign in again in another tab, then save.";
+  if (res.status === 403) return "Your role can't save quotes.";
+  return errorOf(res, "The server could not save the quote. Try again.");
 }
 
 function pad(n: number, width: number) {
@@ -107,44 +116,49 @@ export const quotesStore = {
     ensureHydrated();
     return generateQuoteNumber(numbered());
   },
-  assignSubQuoteNumber(quote: Quote): Quote {
+  async saveNewQuote(quote: Quote): Promise<SaveQuoteResult> {
     ensureHydrated();
-    if (!quote.customerId) return quote;
-    const siblings: (Quote | ReservedQuote)[] = [...quotes, ...reserved]
-      .filter((q) => q.customerId === quote.customerId && q.id !== quote.id)
-      .sort((a, b) => (a.createdAt || a.date).localeCompare(b.createdAt || b.date));
-    const result = subQuoteNumbers(siblings.map((q) => q.quoteNumber));
-    if (!result) return quote;
+    const siblings = quote.customerId
+      ? numbered()
+          .filter((q) => q.customerId === quote.customerId && q.id !== quote.id)
+          .sort((a, b) => (a.createdAt || a.date).localeCompare(b.createdAt || b.date))
+      : [];
+    const sub = subQuoteNumbers(siblings.map((q) => q.quoteNumber));
+    if (!sub) return quotesStore.saveQuote(quote);
+    const result = await quotesStore.saveQuote({ ...quote, quoteNumber: sub.number });
     const oldest = quotes.find((q) => q.id === siblings[0].id);
-    if (result.renameOldestTo && oldest) quotesStore.saveQuote({ ...oldest, quoteNumber: result.renameOldestTo });
-    return { ...quote, quoteNumber: result.number };
+    if (result.ok && sub.renameOldestTo && oldest && !parseQuoteNumber(oldest.quoteNumber)?.letter) {
+      const renamed = await quotesStore.saveQuote({ ...oldest, quoteNumber: sub.renameOldestTo });
+      if (!renamed.ok) toastStore.show(`${oldest.quoteNumber} could not be renamed to ${sub.renameOldestTo}. ${renamed.error}`, "error", { durationMs: 8000 });
+    }
+    return result;
   },
-  saveQuote(quote: Quote, history?: { remarks: string; changes: string[] }) {
+  async saveQuote(quote: Quote, history?: { remarks: string; changes: string[] }): Promise<SaveQuoteResult> {
     ensureHydrated();
-    const existingIndex = quotes.findIndex((q) => q.id === quote.id);
     const quoteNumber = uniqueQuoteNumber(quote.quoteNumber, numbered(), quote.id);
-    const updated = { ...quote, quoteNumber, updatedAt: new Date().toISOString() };
-    const prevStatus = existingIndex >= 0 ? quotes[existingIndex].status : null;
-    const wasInProduction = prevStatus === "in-production";
-    quotes = existingIndex >= 0 ? quotes.map((q, i) => (i === existingIndex ? updated : q)) : [updated, ...quotes];
-    emit();
-    markEdited(updated.id);
-    if (existingIndex >= 0 && !wasInProduction && updated.status === "in-production") void createProcurementCopy(updated);
-    if (existingIndex >= 0 && prevStatus !== "in-procurement" && updated.status === "in-procurement") void createProcurementCopy(updated);
-    fetch("/api/quotes", {
+    const updated: Quote = { ...quote, quoteNumber, updatedAt: new Date().toISOString() };
+    const prevStatus = quotes.find((q) => q.id === quote.id)?.status ?? null;
+    saving.set(updated.id, updated);
+    const res = await fetch("/api/quotes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(history ? { ...updated, history } : updated),
-    })
-      .then(async (res) => {
-        if (res.status !== 409) return;
-        toastStore.show(await errorOf(res, "This quote was deleted. Restore it first."), "error");
+    }).catch(() => null);
+    if (saving.get(updated.id) === updated) saving.delete(updated.id);
+    if (!res) return { ok: false, error: "Could not reach the server. Check your connection and try again." };
+    if (!res.ok) {
+      if (res.status === 409) {
         quotes = quotes.filter((q) => q.id !== updated.id);
         emit();
-      })
-      .catch(() => {
-      });
-    return updated;
+      }
+      return { ok: false, error: await saveErrorOf(res) };
+    }
+    quotes = quotes.some((q) => q.id === updated.id) ? quotes.map((q) => (q.id === updated.id ? updated : q)) : [updated, ...quotes];
+    emit();
+    markEdited(updated.id);
+    const needsRequirementOrder = updated.status === "in-production" || updated.status === "in-procurement";
+    if (prevStatus !== null && prevStatus !== updated.status && needsRequirementOrder) void createProcurementCopy(updated);
+    return { ok: true, quote: updated };
   },
   async deleteQuote(id: string): Promise<{ ok: boolean; error?: string }> {
     ensureHydrated();

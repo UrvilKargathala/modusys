@@ -20,11 +20,13 @@ import { typedNote } from "@/lib/capital-first";
 export function QuoteSaveRemarksDialog({
   before,
   after,
+  saving,
   onCancel,
   onSave,
 }: {
   before: Quote;
   after: Quote;
+  saving: boolean;
   onCancel: () => void;
   onSave: (history: { remarks: string; changes: string[] }) => void;
 }) {
@@ -52,7 +54,7 @@ export function QuoteSaveRemarksDialog({
 
   const ok = remarks.trim().length > 0;
   return (
-    <Dialog open onOpenChange={(o) => !o && onCancel()}>
+    <Dialog open onOpenChange={(o) => !o && !saving && onCancel()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Save changes to {quoteNo(after)}</DialogTitle>
@@ -75,15 +77,16 @@ export function QuoteSaveRemarksDialog({
             autoFocus
             rows={3}
             value={remarks}
+            disabled={saving}
             onChange={(e) => setRemarks(typedNote(e))}
             placeholder="e.g. Customer asked for Blum hinges and a wider sink unit"
             className="rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary"
           />
         </div>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button type="button" disabled={!ok} onClick={() => onSave({ remarks: remarks.trim(), changes })}>
-            Save
+          <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>Cancel</Button>
+          <Button type="button" disabled={!ok || saving} onClick={() => onSave({ remarks: remarks.trim(), changes })}>
+            {saving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>
