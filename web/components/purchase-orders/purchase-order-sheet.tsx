@@ -2,8 +2,8 @@ import { hardwareKey } from "@/components/purchase-orders/po-hardware-tab";
 import type { Customer } from "@shared/models/customer";
 import { Fragment } from "react";
 import type { QuoteTemplateSettings } from "@shared/models/quote-template";
-import { LEDGER_HEADERS, ledgerItems, cutListHeaders, HW_HEADERS, cabinetTitle, PANEL_HEADERS, cutListRows, byCabinet, carcassHeadingCells, groupsFor, poDetailSections, psLabel, edgeBandByLine, EDGE_SIDES, type EdgeBand, type PoExportPart } from "@/lib/purchase-orders/purchase-order-export";
-import { COMPANY_GST, PO_GROUPS, brandVendorName, highlightFor, highlightInternal, lineAmount, poTotals, sortOtherPanel, mostUsed, type PoGroup, type PurchaseOrder, type PurchaseOrderLine, type Vendor } from "@shared/purchase-order";
+import { LEDGER_HEADERS, ledgerItems, cutListHeaders, HW_HEADERS, cabinetTitle, listedCabinets, PANEL_HEADERS, cutListRows, byCabinet, carcassHeadingCells, groupsFor, poDetailSections, psLabel, edgeBandByLine, EDGE_SIDES, type EdgeBand, type PoExportPart } from "@/lib/purchase-orders/purchase-order-export";
+import { COMPANY_GST, PO_GROUPS, brandVendorName, highlightFor, highlightInternal, lineAmount, poTotals, sortOtherPanel, mostUsed, type PoCabinet, type PoGroup, type PurchaseOrder, type PurchaseOrderLine, type Vendor } from "@shared/purchase-order";
 
 type Branding = { companyName: string; address: string; email: string; phone: string; logoDataUrl?: string | null };
 
@@ -478,8 +478,8 @@ function LedgerTable({ po, vendors }: { po: PurchaseOrder; vendors?: Vendor[] })
 
 const DIRECT_CABINET_HEADERS = ["Sr", "Cabinet Type", "Cabinet Name", "Width", "Depth", "Height", "Qty", "Design", "Remarks", "Material", "External Colour", "Internal Colour"];
 const DIRECT_CABINET_HEADERS_PRICED = ["Sr", "Cabinet Type", "Cabinet Name", "Width", "Depth", "Height", "Qty", "Design", "Remarks", "Material", "External Colour", "Internal Colour", "Sq.Ft", "Rate", "Amount"];
-function DirectCabinetsTable({ po, title, vendor, vendors, edge }: { po: PurchaseOrder; title: string; vendor?: Vendor; vendors?: Vendor[]; edge?: Map<string, EdgeBand> }) {
-  const nos = Object.keys(po.material.cabinets ?? {}).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
+function CabinetsTable({ po, title, vendor, vendors, edge }: { po: PurchaseOrder; title: string; vendor?: Vendor; vendors?: Vendor[]; edge?: Map<string, EdgeBand> }) {
+  const nos = listedCabinets(po);
   if (nos.length === 0) return null;
   return (
     <section className="break-inside-auto">
@@ -488,7 +488,7 @@ function DirectCabinetsTable({ po, title, vendor, vendors, edge }: { po: Purchas
         <thead><Header group="carcass" headers={edge ? [...withGrain(noPrice(DIRECT_CABINET_HEADERS_PRICED)), ...EDGE_HEADERS] : po.material.proforma ? DIRECT_CABINET_HEADERS_PRICED : DIRECT_CABINET_HEADERS} fixed po={!po.material.proforma} /></thead>
         <tbody>
           {nos.map((no, i) => {
-            const c = po.material.cabinets![String(no)];
+            const c: Partial<PoCabinet> = po.material.cabinets?.[String(no)] ?? { label: `Cabinet ${no}` };
             const rows = po.lines.filter((l) => l.srNo === no && l.group === "carcass");
             const common = (k: "internalColour" | "externalColour" | "material") => mostUsed(rows.map((l) => l[k])) || c[k] || "";
             const showComponents = !!po.material.proforma && rows.length > 0;
@@ -498,10 +498,10 @@ function DirectCabinetsTable({ po, title, vendor, vendors, edge }: { po: Purchas
                 <td className={`${cell} po-num`}>{no}</td>
                 <td className={cell}><Nums>{c.label || c.designType || ""}</Nums></td>
                 <td className={cell}><Nums>{c.cabinetName ?? ""}</Nums></td>
-                <td className={`${cell} text-right po-num`}>{num(c.width)}</td>
-                <td className={`${cell} text-right po-num`}>{num(c.depth)}</td>
-                <td className={`${cell} text-right po-num`}>{num(c.height)}</td>
-                <td className={`${cell} text-right po-num`}>{num(c.qty)}</td>
+                <td className={`${cell} text-right po-num`}>{num(c.width ?? 0)}</td>
+                <td className={`${cell} text-right po-num`}>{num(c.depth ?? 0)}</td>
+                <td className={`${cell} text-right po-num`}>{num(c.height ?? 0)}</td>
+                <td className={`${cell} text-right po-num`}>{num(c.qty ?? 0)}</td>
                 <td className={`${cell} ${c.design ? RED_FILL : ""}`}><Nums>{c.design ?? ""}</Nums></td>
                 <td className={`${cell} ${c.remark ? "bg-error-200 text-error" : ""}`}><Nums>{c.remark ?? ""}</Nums></td>
                 <td className={cell}><Nums>{common("material")}</Nums></td>
@@ -575,11 +575,7 @@ function DirectCabinetsTable({ po, title, vendor, vendors, edge }: { po: Purchas
   );
 }
 
-function CabinetSummaryTable({ po, noComponentCabinets, vendor, vendors, workOrder = false }: { po: PurchaseOrder; noComponentCabinets: Set<number>; vendor?: Vendor; vendors?: Vendor[]; workOrder?: boolean }) {
-  const moved = (l: PurchaseOrderLine) => l.group === "carcass" && !noComponentCabinets.has(l.srNo);
-  const direct = !!po.material.direct;
-  const poOther: PurchaseOrder = direct ? po : { ...po, lines: po.lines.map((l) => (moved(l) ? { ...l, group: "other-panel" as const } : l)) };
-  const poCarcass: PurchaseOrder = direct ? po : { ...po, lines: po.lines.filter((l) => !moved(l)) };
+function CabinetSummaryTable({ po, vendor, vendors, workOrder = false }: { po: PurchaseOrder; vendor?: Vendor; vendors?: Vendor[]; workOrder?: boolean }) {
   const edge = workOrder ? edgeBandByLine(po) : undefined;
   return (
     <>
@@ -588,11 +584,10 @@ function CabinetSummaryTable({ po, noComponentCabinets, vendor, vendors, workOrd
           const hw = po.lines.filter((l) => l.group === "hardware");
           return po.material.proforma && hw.length > 0 ? <HardwareTable key={g.key} title={`${g.code}. ${g.label}`} lines={hw} po={po} vendors={vendors} merged={false} workOrder={workOrder} /> : null;
         }
-        if (g.key === "carcass" && direct) return <DirectCabinetsTable key={g.key} po={po} title={`${g.code}. ${g.label}`} vendor={vendor} vendors={vendors} edge={edge} />;
-        const src = g.key === "other-panel" ? poOther : g.key === "carcass" ? poCarcass : po;
-        const lines = src.lines.filter((l) => l.group === g.key);
+        if (g.key === "carcass") return <CabinetsTable key={g.key} po={po} title={`${g.code}. ${g.label}`} vendor={vendor} vendors={vendors} edge={edge} />;
+        const lines = po.lines.filter((l) => l.group === g.key);
         if (lines.length === 0) return null;
-        return <PanelTable key={g.key} group={g.key} title={`${g.code}. ${g.label}`} lines={lines} po={src} plain hideRows={noComponentCabinets} edge={edge} />;
+        return <PanelTable key={g.key} group={g.key} title={`${g.code}. ${g.label}`} lines={lines} po={po} plain edge={edge} />;
       })}
     </>
   );
@@ -753,7 +748,7 @@ export function PurchaseOrderSheet({ po: poIn, vendor, vendors, customer, quoteN
         </div>
       )}
 
-      {part === "cabinets" && <CabinetSummaryTable po={po} noComponentCabinets={noComponentCabinets} vendor={vendor} vendors={vendors} workOrder={workOrder} />}
+      {part === "cabinets" && <CabinetSummaryTable po={po} vendor={vendor} vendors={vendors} workOrder={workOrder} />}
       {cutList}
       {part === "ledger" && <LedgerTable po={po} vendors={vendors} />}
 

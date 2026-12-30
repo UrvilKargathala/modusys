@@ -116,6 +116,13 @@ export function byCabinet(po: PurchaseOrder, group: string) {
   return out.sort((x, y) => x.srNo - y.srNo);
 }
 
+export function listedCabinets(po: PurchaseOrder): number[] {
+  const nos = po.material.direct
+    ? Object.keys(po.material.cabinets ?? {}).map(Number)
+    : po.lines.filter((l) => l.group === "carcass").map((l) => l.srNo);
+  return [...new Set(nos)].filter((n) => n > 0).sort((x, y) => x - y);
+}
+
 export function cabinetTitle(po: PurchaseOrder, c: { srNo: number; name: string }) {
   const name = po.material.cabinets?.[String(c.srNo)]?.cabinetName?.trim();
   return `${c.srNo}. ${c.name}${name ? ` (${name})` : ""}`;
