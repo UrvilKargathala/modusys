@@ -6,6 +6,7 @@ import { Fragment, createContext, useContext, useState, type ReactNode } from "r
 import { selectOnClick } from "@/components/shared/select-on-click";
 import { PiSendContext } from "@/components/purchase-orders/pi-send-context";
 import { PoLibraryContext } from "@/components/purchase-orders/po-library-context";
+import { RowSortList, SortableRowBody } from "@/components/purchase-orders/po-sortable-rows";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, ChevronRight, ChevronsUpDown, Copy, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -177,6 +178,7 @@ export function PoLinesTable({
   newRowDefaults,
   sort,
   onSortChange,
+  onReorder,
   onChange,
 }: {
   group: PoGroup;
@@ -192,6 +194,7 @@ export function PoLinesTable({
   defaultCollapsed?: boolean;
   sort?: { key: "description" | "depth"; dir: "asc" | "desc" };
   onSortChange?: (sort: { key: "description" | "depth"; dir: "asc" | "desc" } | undefined) => void;
+  onReorder?: (ids: string[]) => void;
   only?: (l: PurchaseOrderLine) => boolean;
   newRowDefaults?: Partial<PurchaseOrderLine>;
   onChange: (lines: PurchaseOrderLine[]) => void;
@@ -255,6 +258,154 @@ export function PoLinesTable({
     onChange([...lines, { ...newBlankLine(group, no, srNo === undefined ? "" : (lines.find((l) => l.srNo === srNo)?.designType ?? ""), lines.length), ...newRowDefaults }]);
   };
 
+  const rowNo = (l: PurchaseOrderLine) => `${l.srNo}.${mine.filter((x) => x.srNo === l.srNo).indexOf(l) + 1}`;
+  const withSorting = (table: ReactNode) => (onReorder ? <RowSortList ids={mine.map((l) => l.id)} onReorder={onReorder}>{table}</RowSortList> : table);
+  const renderRow = (l: PurchaseOrderLine, handle?: ReactNode) => {
+    const onPi = piSend?.sent.get(keyOf(l));
+    return (
+      <>
+      <tr className={`border-t border-grey-100 ${l.rate ? "" : "bg-error-200"} ${onPi ? "opacity-70" : ""}`} title={onPi ? `On ${onPi}` : l.rate ? undefined : "No rate for this row: none in the price list for this vendor. Type one in."}>
+        {onReorder && <td className="w-8 px-1">{handle}</td>}
+        {piSend && (
+          <td className="w-8 px-1">
+            <input
+              type="checkbox"
+              aria-label={onPi ? `On ${onPi}` : `Tick line ${l.srNo}`}
+              disabled={!!onPi}
+              checked={!!onPi || piSend.picked.has(keyOf(l))}
+              onChange={(e) => piSend.pick([keyOf(l)], e.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-primary disabled:cursor-default"
+            />
+          </td>
+        )}
+        {cols.map((c) => (
+          <td key={c.key} data-col={c.key} className="px-1 py-1" inert={!!onPi || undefined}>
+            {c.key === "vendor" && !hardware ? (
+              <SelectField
+                aria-label={`Row ${l.srNo} vendor`}
+                className={`${cell} truncate`}
+                value={l.vendorId ?? ""}
+                onChange={(e) => gate("vendor", l.vendorId, e.target.value, () => patch(l.id, { vendorId: e.target.value }))}
+              >
+                <option value="">{vendors.find((v) => v.id === vendorFor(l.srNo))?.name ?? "Select vendor"}</option>
+                {vendors.filter((v) => v.id !== vendorFor(l.srNo)).map((v) => (
+                  <option key={v.id} value={v.id}>{v.name}</option>
+                ))}
+              </SelectField>
+            ) : hardware && c.key === "unit" ? (
+              <span className="block px-2 text-sm text-grey-700" title="Comes from the Hardware Price List">{l.unit || "—"}</span>
+            ) : c.key === "vendor" ? (
+              <span className="block truncate px-2 text-sm text-grey-700" title="Set in the Vendor tab">{brandVendor(l.brand) || "—"}</span>
+            ) : c.key === "netRate" ? (
+              <span className="block px-2 text-right font-number text-sm text-grey-900">{formatInr(l.rate * (1 - (l.discountPct ?? 0) / 100))}</span>
+            ) : c.key === "srNo" ? (
+              <span className="block px-2 font-number text-sm text-grey-900">{rowNo(l)}</span>
+            ) : c.key === "amount" ? (
+              <span className="block px-2 text-right font-number text-sm text-grey-900">{formatInr(lineAmount(l))}</span>
+            ) : c.key === "sqft" ? (
+              <span className="block px-2 text-right font-number text-sm text-grey-700">{l.sqft.toFixed(2)}</span>
+            ) : c.key === "internalColour" || c.key === "externalColour" ? (
+              <PoFinishSelect
+                kind={c.key === "internalColour" ? "internal" : "external"}
+                value={l[c.key]}
+                onChange={(label) => gate(c.key === "internalColour" ? "internal colour" : "external colour", c.key === "internalColour" ? l.internalColour : l.externalColour, label, () => {
+                  patch(l.id, { [c.key]: label });
+                  toastStore.show(label ? `${c.key === "internalColour" ? "Internal" : "External"} colour changed to ${label}` : `${c.key === "internalColour" ? "Internal" : "External"} colour cleared`, "success");
+                })}
+              />
+            ) : hardware && (c.key === "brand" || c.key === "category" || c.key === "description" || c.key === "articleNo") ? (
+              <PoHardwareSelect field={c.key} line={l} onChange={(fields) => askRow(c.key === "articleNo" ? "article no" : c.key, !!String(l[c.key as keyof PurchaseOrderLine] ?? "") && Object.entries(fields).some(([k, v]) => String(l[k as keyof PurchaseOrderLine] ?? "") !== String(v ?? "")), () => patch(l.id, fields))} />
+            ) : c.key === "description" ? (
+              <PoRawMaterialSelect compact category="furniture-component" value={l.description} onChange={(name) => gate("description", l.description, name, () => patch(l.id, { description: name }))} />
+            ) : c.key === "material" && !hardware ? (
+              <PoRawMaterialSelect compact value={l.material} onChange={(name) => gate("material", l.material, name, () => patch(l.id, { material: name }))} />
+            ) : TEXT_KEYS.has(c.key) ? (
+              <input
+                {...selectOnClick}
+                className={c.key === "designType" ? `${cell} text-error` : cell}
+                value={String(l[c.key as keyof PurchaseOrderLine] ?? "")}
+                onChange={(e) => patch(l.id, { [c.key]: c.key === "remarks" ? typedNote(e) : e.target.value })}
+              />
+            ) : c.key === "rate" ? (
+              <RateCell value={l.rate} onCommit={(n) => patch(l.id, { rate: n })} />
+            ) : c.key === "width" || c.key === "height" || (hardware && c.key === "qty") ? (
+              <DimCell
+                value={l[c.key]}
+                vars={vars ?? varsFor?.(l.srNo)}
+                note={hardware ? undefined : notes[noteKey(l, c.key)]}
+                onNote={(n) => !hardware && setNote(noteKey(l, c.key), n)}
+                onCommit={(n) => patch(l.id, { [c.key]: n })} />
+            ) : (
+              <input
+                type="number"
+                {...selectOnClick}
+                className={numCell}
+                min={0}
+                step="any"
+                placeholder={c.key === "rate" || c.key === "discountPct" ? "0" : undefined}
+                value={Number(l[c.key as keyof PurchaseOrderLine] ?? 0) === 0 && (c.key === "rate" || c.key === "discountPct") ? "" : String(l[c.key as keyof PurchaseOrderLine] ?? "")}
+                onChange={(e) => patch(l.id, { [c.key]: e.target.value === "" ? 0 : Number(e.target.value) })}
+              />
+            )}
+          </td>
+        ))}
+        <td className={`sticky right-0 whitespace-nowrap px-1 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.2)] ${l.rate ? "bg-card" : "bg-error-200"}`} inert={!!onPi || undefined}>
+          <button
+            type="button"
+            aria-label="Copy row"
+            title="Copy row"
+            onClick={() => copyRow(l)}
+            className="rounded-md p-1 text-grey-400 hover:bg-light-600 hover:text-primary"
+          >
+            <Copy className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Remove row"
+            onClick={() => setToRemove(l)}
+            className="rounded-md p-1 text-grey-400 hover:bg-light-600 hover:text-error"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </td>
+      </tr>
+      {onPi && (
+        <tr>
+          <td colSpan={cols.length + 2 + (onReorder ? 1 : 0)} className="px-3 pb-1 text-xs font-body text-success">
+            On {onPi} · locked (take it off {piSend?.takeOff ? "that Work Order" : "that PI"} to change it)
+            {piSend?.takeOff && (
+              <button type="button" onClick={() => piSend.takeOff!(keyOf(l))} className="ml-2 font-medium text-primary hover:underline">
+                Take off Work Order
+              </button>
+            )}
+          </td>
+        </tr>
+      )}
+      {!hardware && !l.rate && (
+        <tr className="bg-error-transparent">
+          <td colSpan={cols.length + 1 + (piSend ? 1 : 0) + (onReorder ? 1 : 0)} className="px-3 py-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-body text-error">
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4" />
+                No price found for this combination.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setPricePrefill({ ...purchasePriceFieldsFor(l, materialSpecStore.getSnapshot()), vendorId: l.vendorId || vendorFor(l.srNo) })}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add this combination to Purchase Furniture Price List
+              </Button>
+            </div>
+          </td>
+        </tr>
+      )}
+      </>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-2">
       {noBand ? null : renderBand ? (
@@ -294,10 +445,12 @@ export function PoLinesTable({
       {collapsed ? null : mine.length === 0 ? (
         <p className="rounded-lg border border-dashed border-grey-100 py-4 text-center text-sm font-body text-grey-400">No rows</p>
       ) : (
+        withSorting(
         <div className="overflow-x-auto rounded-lg border border-grey-100 bg-white">
           <table className="w-full min-w-max table-fixed text-left">
             <thead className={group === "hardware" ? "hw-head bg-[#FFD599]/50" : "bg-[var(--table-head)]"}>
               <tr>
+                {onReorder && <th className="w-8 px-1"><span className="sr-only">Drag to reorder</span></th>}
                 {piSend && (() => {
                   const live = mine.filter((l) => !piSend.sent.has(keyOf(l))).map(keyOf);
                   return (
@@ -336,154 +489,21 @@ export function PoLinesTable({
                 <th className={`sticky right-0 w-16 ${group === "hardware" ? "bg-[#FFD599]/50" : "bg-[var(--table-head)]"}`} />
               </tr>
             </thead>
-            <tbody>
-              {mine.map((l) => {
+            {onReorder ? (
+              mine.map((l) => {
                 const onPi = piSend?.sent.get(keyOf(l));
                 return (
-                <Fragment key={l.id}>
-                <tr className={`border-t border-grey-100 ${l.rate ? "" : "bg-error-200"} ${onPi ? "opacity-70" : ""}`} title={onPi ? `On ${onPi}` : l.rate ? undefined : "No rate for this row: none in the price list for this vendor. Type one in."}>
-                  {piSend && (
-                    <td className="w-8 px-1">
-                      <input
-                        type="checkbox"
-                        aria-label={onPi ? `On ${onPi}` : `Tick line ${l.srNo}`}
-                        disabled={!!onPi}
-                        checked={!!onPi || piSend.picked.has(keyOf(l))}
-                        onChange={(e) => piSend.pick([keyOf(l)], e.target.checked)}
-                        className="h-4 w-4 cursor-pointer accent-primary disabled:cursor-default"
-                      />
-                    </td>
-                  )}
-                  {cols.map((c) => (
-                    <td key={c.key} data-col={c.key} className="px-1 py-1" inert={!!onPi || undefined}>
-                      {c.key === "vendor" && !hardware ? (
-                        <SelectField
-                          aria-label={`Row ${l.srNo} vendor`}
-                          className={`${cell} truncate`}
-                          value={l.vendorId ?? ""}
-                          onChange={(e) => gate("vendor", l.vendorId, e.target.value, () => patch(l.id, { vendorId: e.target.value }))}
-                        >
-                          <option value="">{vendors.find((v) => v.id === vendorFor(l.srNo))?.name ?? "Select vendor"}</option>
-                          {vendors.filter((v) => v.id !== vendorFor(l.srNo)).map((v) => (
-                            <option key={v.id} value={v.id}>{v.name}</option>
-                          ))}
-                        </SelectField>
-                      ) : hardware && c.key === "unit" ? (
-                        <span className="block px-2 text-sm text-grey-700" title="Comes from the Hardware Price List">{l.unit || "—"}</span>
-                      ) : c.key === "vendor" ? (
-                        <span className="block truncate px-2 text-sm text-grey-700" title="Set in the Vendor tab">{brandVendor(l.brand) || "—"}</span>
-                      ) : c.key === "netRate" ? (
-                        <span className="block px-2 text-right font-number text-sm text-grey-900">{formatInr(l.rate * (1 - (l.discountPct ?? 0) / 100))}</span>
-                      ) : c.key === "srNo" ? (
-                        <span className="block px-2 font-number text-sm text-grey-900">{`${l.srNo}.${mine.filter((x) => x.srNo === l.srNo).indexOf(l) + 1}`}</span>
-                      ) : c.key === "amount" ? (
-                        <span className="block px-2 text-right font-number text-sm text-grey-900">{formatInr(lineAmount(l))}</span>
-                      ) : c.key === "sqft" ? (
-                        <span className="block px-2 text-right font-number text-sm text-grey-700">{l.sqft.toFixed(2)}</span>
-                      ) : c.key === "internalColour" || c.key === "externalColour" ? (
-                        <PoFinishSelect
-                          kind={c.key === "internalColour" ? "internal" : "external"}
-                          value={l[c.key]}
-                          onChange={(label) => gate(c.key === "internalColour" ? "internal colour" : "external colour", c.key === "internalColour" ? l.internalColour : l.externalColour, label, () => {
-                            patch(l.id, { [c.key]: label });
-                            toastStore.show(label ? `${c.key === "internalColour" ? "Internal" : "External"} colour changed to ${label}` : `${c.key === "internalColour" ? "Internal" : "External"} colour cleared`, "success");
-                          })}
-                        />
-                      ) : hardware && (c.key === "brand" || c.key === "category" || c.key === "description" || c.key === "articleNo") ? (
-                        <PoHardwareSelect field={c.key} line={l} onChange={(fields) => askRow(c.key === "articleNo" ? "article no" : c.key, !!String(l[c.key as keyof PurchaseOrderLine] ?? "") && Object.entries(fields).some(([k, v]) => String(l[k as keyof PurchaseOrderLine] ?? "") !== String(v ?? "")), () => patch(l.id, fields))} />
-                      ) : c.key === "description" ? (
-                        <PoRawMaterialSelect compact category="furniture-component" value={l.description} onChange={(name) => gate("description", l.description, name, () => patch(l.id, { description: name }))} />
-                      ) : c.key === "material" && !hardware ? (
-                        <PoRawMaterialSelect compact value={l.material} onChange={(name) => gate("material", l.material, name, () => patch(l.id, { material: name }))} />
-                      ) : TEXT_KEYS.has(c.key) ? (
-                        <input
-                          {...selectOnClick}
-                          className={c.key === "designType" ? `${cell} text-error` : cell}
-                          value={String(l[c.key as keyof PurchaseOrderLine] ?? "")}
-                          onChange={(e) => patch(l.id, { [c.key]: c.key === "remarks" ? typedNote(e) : e.target.value })}
-                        />
-                      ) : c.key === "rate" ? (
-                        <RateCell value={l.rate} onCommit={(n) => patch(l.id, { rate: n })} />
-                      ) : c.key === "width" || c.key === "height" || (hardware && c.key === "qty") ? (
-                        <DimCell
-                          value={l[c.key]}
-                          vars={vars ?? varsFor?.(l.srNo)}
-                          note={hardware ? undefined : notes[noteKey(l, c.key)]}
-                          onNote={(n) => !hardware && setNote(noteKey(l, c.key), n)}
-                          onCommit={(n) => patch(l.id, { [c.key]: n })} />
-                      ) : (
-                        <input
-                          type="number"
-                          {...selectOnClick}
-                          className={numCell}
-                          min={0}
-                          step="any"
-                          placeholder={c.key === "rate" || c.key === "discountPct" ? "0" : undefined}
-                          value={Number(l[c.key as keyof PurchaseOrderLine] ?? 0) === 0 && (c.key === "rate" || c.key === "discountPct") ? "" : String(l[c.key as keyof PurchaseOrderLine] ?? "")}
-                          onChange={(e) => patch(l.id, { [c.key]: e.target.value === "" ? 0 : Number(e.target.value) })}
-                        />
-                      )}
-                    </td>
-                  ))}
-                  <td className={`sticky right-0 whitespace-nowrap px-1 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.2)] ${l.rate ? "bg-card" : "bg-error-200"}`} inert={!!onPi || undefined}>
-                    <button
-                      type="button"
-                      aria-label="Copy row"
-                      title="Copy row"
-                      onClick={() => copyRow(l)}
-                      className="rounded-md p-1 text-grey-400 hover:bg-light-600 hover:text-primary"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Remove row"
-                      onClick={() => setToRemove(l)}
-                      className="rounded-md p-1 text-grey-400 hover:bg-light-600 hover:text-error"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
-                {onPi && (
-                  <tr>
-                    <td colSpan={cols.length + 2} className="px-3 pb-1 text-xs font-body text-success">
-                      On {onPi} · locked (take it off {piSend?.takeOff ? "that Work Order" : "that PI"} to change it)
-                      {piSend?.takeOff && (
-                        <button type="button" onClick={() => piSend.takeOff!(keyOf(l))} className="ml-2 font-medium text-primary hover:underline">
-                          Take off Work Order
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                )}
-                {!hardware && !l.rate && (
-                  <tr className="bg-error-transparent">
-                    <td colSpan={cols.length + 1 + (piSend ? 1 : 0)} className="px-3 py-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-body text-error">
-                        <span className="flex items-center gap-1.5">
-                          <AlertTriangle className="h-4 w-4" />
-                          No price found for this combination.
-                        </span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setPricePrefill({ ...purchasePriceFieldsFor(l, materialSpecStore.getSnapshot()), vendorId: l.vendorId || vendorFor(l.srNo) })}
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Add this combination to Purchase Furniture Price List
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
+                  <SortableRowBody key={l.id} id={l.id} label={`row ${rowNo(l)}`} locked={onPi && piSend?.takeOff ? `On ${onPi}, so it can't be moved` : undefined}>
+                    {(handle) => renderRow(l, handle)}
+                  </SortableRowBody>
                 );
-              })}
-            </tbody>
+              })
+            ) : (
+              <tbody>{mine.map((l) => <Fragment key={l.id}>{renderRow(l)}</Fragment>)}</tbody>
+            )}
           </table>
         </div>
+        )
       )}
       {!only && !collapsed && mine.length > 0 && (mine.length > 8 || !!renderBand) && (
         <div className="flex justify-end">

@@ -216,7 +216,7 @@ export function downloadPoExcel(po: PurchaseOrder, part: PoExportPart, ctx: PoEx
 
 export const CUT_LIST_HEADERS = ["Sr", "Cabinet Type", "Cabinet Name", "Description", "Width", "Height", "Thk", "Qty", "Sq.Ft", "Material", "Internal Brand & Colour", "External Brand & Colour", "Remarks"];
 export const cutListHeaders = (po: PurchaseOrder, asProforma = !!po.material.proforma) => (asProforma ? [...CUT_LIST_HEADERS.slice(0, 3), "Design", ...CUT_LIST_HEADERS.slice(3)] : CUT_LIST_HEADERS);
-function cutListEntries(po: PurchaseOrder, asProforma = !!po.material.proforma): { l: PurchaseOrder["lines"][number]; cells: (string | number)[] }[] {
+export function cutListEntries(po: PurchaseOrder, asProforma = !!po.material.proforma): { l: PurchaseOrder["lines"][number]; cells: (string | number)[] }[] {
   const rows: { l: PurchaseOrder["lines"][number]; cells: (string | number)[] }[] = [];
   for (const g of PO_GROUPS.filter((x) => x.key !== "hardware"))
     for (const c of byCabinet(po, g.key))

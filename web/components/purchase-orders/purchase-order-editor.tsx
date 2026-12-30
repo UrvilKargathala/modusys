@@ -31,6 +31,7 @@ import { PoCabinetBlock } from "@/components/purchase-orders/po-cabinet-block";
 import { exportLinesExcel, importLinesExcel, type LinesKind } from "@/lib/purchase-orders/po-lines-excel";
 import { ColourPopover } from "@/components/shared/colour-popover";
 import { PoWhereSelect } from "@/components/purchase-orders/po-where-select";
+import { reorderLines } from "@/lib/purchase-orders/reorder-lines";
 import { CabinetSortList, SortableCabinet } from "@/components/purchase-orders/po-sortable-cabinet";
 import { DEFAULT_HIGHLIGHT, PoAllowedColoursContext, PoFinishSelect, finishLabel } from "@/components/purchase-orders/po-finish-select";
 import { PoTransportEditor } from "@/components/purchase-orders/po-delivery-dialog";
@@ -1209,6 +1210,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
             }}
             sort={draft.material.otherPanelSort}
             onSortChange={(otherPanelSort) => setMaterial({ otherPanelSort })}
+            onReorder={directTab === "hardware" ? undefined : (ids) => set(reorderLines(draft, directTab, ids))}
             onChange={(lines) => set({ lines })}
           />
         ) : shownView === "hardware" ? (
@@ -1384,6 +1386,7 @@ export function PurchaseOrderEditor({ id }: { id: string }) {
                 }}
                 sort={draft.material.otherPanelSort}
                 onSortChange={(otherPanelSort) => setMaterial({ otherPanelSort })}
+                onReorder={(ids) => set(reorderLines(draft, g.key, ids))}
                 onChange={(lines) => set({ lines })}
               />
             ) : (
