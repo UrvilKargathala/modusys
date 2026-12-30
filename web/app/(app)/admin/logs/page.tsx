@@ -94,7 +94,7 @@ const ACTION_LABELS: Record<string, string> = {
   PRICE_LIST_ENTRY_DELETED: "Removed a price list entry",
   QUOTE_TEMPLATE_SETTING_UPDATED: "Updated a quote template setting",
   DRIVE_SETTING_UPDATED: "Changed the Google Drive setting",
-  DRIVE_FOLDERS_ADDED: "Added customer folders to Google Drive",
+  DRIVE_FOLDERS_ADDED: "Added missing folders to Google Drive",
   ACCOUNT_ENTRY_CREATED: "Added an account entry",
   ACCOUNT_ENTRY_UPDATED: "Edited an account entry",
   ACCOUNT_ENTRY_CANCELLED: "Cancelled an account entry",

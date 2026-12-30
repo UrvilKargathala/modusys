@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { pipelineStages, retiredStages } from "./constants/pipelineStages";
-import { driveFileName, driveFolderPath, drivePhotoLabel, driveProjectFolderName, driveStatusFolder, groupByStatusFolder } from "./drive-folders";
+import { TASK_DOC_TYPES } from "./task-docs";
+import {
+  DRIVE_CUSTOMER_FOLDERS,
+  DRIVE_SHARED_FOLDERS,
+  driveFileName,
+  driveFolderPath,
+  drivePhotoLabel,
+  driveProjectFolderName,
+  driveStatusFolder,
+  groupByStatusFolder,
+  sameFolderName,
+  wantsSubfolders,
+} from "./drive-folders";
 
 for (const s of [...pipelineStages, ...retiredStages]) assert.ok(driveStatusFolder(s.key), s.key);
 assert.deepEqual(
@@ -34,6 +46,25 @@ assert.deepEqual(
   [drivePhotoLabel("measurement", "kitchen"), drivePhotoLabel("architect", null), drivePhotoLabel("selection", null), drivePhotoLabel("design", "other")],
   ["Kitchen Site", "Architect", "Material Selection", "Other Design"],
 );
+
+for (const { key } of TASK_DOC_TYPES.filter((d) => d.key !== "architect")) {
+  const [top, second] = driveFolderPath(key, "kitchen")!;
+  assert.ok(DRIVE_CUSTOMER_FOLDERS[top][second], `${key} must use a folder every customer gets`);
+}
+assert.deepEqual(DRIVE_CUSTOMER_FOLDERS, {
+  [received]: { Measurements: {} },
+  [generated]: { Drawings: {}, Selections: {}, "PDF Documents": {}, PI: {}, "Production Documents": {} },
+});
+assert.deepEqual(DRIVE_SHARED_FOLDERS, {
+  "02. Price List & Catalogue": { Materials: {}, Hardware: {}, Catalogues: {} },
+  "03. Social Media": {
+    "01. Product Type": { Kitchen: {}, Wardrobe: {}, "TV Unit": {} },
+    "02. The Furn Brochure & Catalogue": { Brochures: {}, "Product Catalogues": {}, "Marketing Designs": {} },
+  },
+});
+assert.deepEqual(["upcoming-inquiry", "site-completed", "custom-x", "cancel-order"].map(wantsSubfolders), [true, true, true, false]);
+assert.equal(sameFolderName("01. received data ", received), true);
+assert.equal(sameFolderName("PI", "PDF Documents"), false);
 
 const addedAt = new Date("2026-12-25T19:00:00Z");
 const photo = { name: "IMG_1.JPG", type: "image" as const, addedAt };

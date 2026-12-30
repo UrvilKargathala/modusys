@@ -4,6 +4,24 @@ import type { PipelineStageKey } from "./constants/pipelineStages";
 
 export const DRIVE_PROJECTS_FOLDER = "01. Projects";
 export const DRIVE_FIRST_STATUS = "01. Inquiry";
+const DRIVE_CANCELLED_STATUS = "06. Cancelled";
+
+export type FolderTree = { [name: string]: FolderTree };
+
+export const DRIVE_CUSTOMER_FOLDERS: FolderTree = {
+  "01. Received Data": { Measurements: {} },
+  "02. Generated Data": { Drawings: {}, Selections: {}, "PDF Documents": {}, PI: {}, "Production Documents": {} },
+};
+
+export const DRIVE_SHARED_FOLDERS: FolderTree = {
+  "02. Price List & Catalogue": { Materials: {}, Hardware: {}, Catalogues: {} },
+  "03. Social Media": {
+    "01. Product Type": { Kitchen: {}, Wardrobe: {}, "TV Unit": {} },
+    "02. The Furn Brochure & Catalogue": { Brochures: {}, "Product Catalogues": {}, "Marketing Designs": {} },
+  },
+};
+
+export const sameFolderName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export const DRIVE_STATUS_BY_STAGE: Record<PipelineStageKey, string> = {
   "website-inquiry": "01. Inquiry",
@@ -20,11 +38,13 @@ export const DRIVE_STATUS_BY_STAGE: Record<PipelineStageKey, string> = {
   installation: "04. Installation",
   services: "04. Installation",
   "site-completed": "05. Completed",
-  "cancel-order": "06. Cancelled",
+  "cancel-order": DRIVE_CANCELLED_STATUS,
 };
 
 export const driveStatusFolder = (stage: string): string | null =>
   Object.hasOwn(DRIVE_STATUS_BY_STAGE, stage) ? DRIVE_STATUS_BY_STAGE[stage as PipelineStageKey] : null;
+
+export const wantsSubfolders = (stage: string) => driveStatusFolder(stage) !== DRIVE_CANCELLED_STATUS;
 
 const clean = (s: string) => s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
 

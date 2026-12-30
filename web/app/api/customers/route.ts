@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { serializeCustomer } from "@backend/server/serialize";
 import { requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
+import { queueDriveSetup, startDriveJobs } from "@backend/server/drive-jobs";
 import { isRetiredStage } from "@shared/constants/pipelineStages";
 
 export const runtime = "nodejs";
@@ -39,30 +40,34 @@ export async function POST(req: Request) {
   const max = await prisma.customer.aggregate({ _max: { srNo: true } });
   const srNo = (max._max.srNo ?? 0) + 1;
 
-  const customer = await prisma.customer.create({
-    data: {
-      name,
-      prefix: b.prefix ?? "",
-      firstName,
-      lastName,
-      srNo,
-      customerCode,
-      mobile: b.mobile ?? "",
-      email: b.email ?? "",
-      gst: b.gst ?? "",
-      address: b.address ?? "",
-      city: b.city ?? "",
-      state: b.state ?? "",
-      postcode: b.postcode ?? "",
-      birthdayMonth: b.birthdayMonth ?? "",
-      birthdayDay: b.birthdayDay ?? "",
-      birthdayYear: b.birthdayYear ?? "",
-      architectId: b.architectId || null,
-      stage: b.stage ?? "upcoming-inquiry",
-      assignee: b.assignee ?? "",
-      createdById: b.createdById ?? null,
-    },
+  const data = {
+    name,
+    prefix: b.prefix ?? "",
+    firstName,
+    lastName,
+    srNo,
+    customerCode,
+    mobile: b.mobile ?? "",
+    email: b.email ?? "",
+    gst: b.gst ?? "",
+    address: b.address ?? "",
+    city: b.city ?? "",
+    state: b.state ?? "",
+    postcode: b.postcode ?? "",
+    birthdayMonth: b.birthdayMonth ?? "",
+    birthdayDay: b.birthdayDay ?? "",
+    birthdayYear: b.birthdayYear ?? "",
+    architectId: b.architectId || null,
+    stage: b.stage ?? "upcoming-inquiry",
+    assignee: b.assignee ?? "",
+    createdById: b.createdById ?? null,
+  };
+  const customer = await prisma.$transaction(async (tx) => {
+    const created = await tx.customer.create({ data });
+    await queueDriveSetup(tx, created, auth.user.id);
+    return created;
   });
+  startDriveJobs();
   void logAudit({
     action: "CUSTOMER_CREATED",
     actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },

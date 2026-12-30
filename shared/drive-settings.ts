@@ -9,6 +9,7 @@ export type DriveSettingsView = {
   ready: boolean;
   jobs: DriveJobCounts;
   toAdd: DriveFolderGroup[];
+  sharedToAdd: boolean;
 };
 
 export const DRIVE_CHOSEN_MAX = 200;

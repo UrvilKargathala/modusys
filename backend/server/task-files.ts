@@ -93,7 +93,7 @@ export async function createTasksWithFiles(
         data: { stage: moveTo.key, lastActivity: new Date() },
       });
       if (count === 0) return { tasks, moved: false };
-      await queueDriveMove(tx, first.linkedCustomerId);
+      await queueDriveMove(tx, { id: first.linkedCustomerId, stage: moveTo.key }, data.createdById);
       await tx.message.create({
         data: { customerId: first.linkedCustomerId, kind: "system", text: `Stage changed to ${moveTo.label}`, createdAt: next },
       });
