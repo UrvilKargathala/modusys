@@ -53,11 +53,13 @@ export function useSaveDriveSettings() {
   });
 }
 
-async function addFolders(): Promise<{ added: number; view: DriveSettingsView }> {
+type AddedFolders = { added: { customers: number; shared: boolean }; view: DriveSettingsView };
+
+async function addFolders(): Promise<AddedFolders> {
   const res = await fetch(`${URL}/folders`, { method: "POST" });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(body?.error ?? "Could not add the folders. Check your connection.");
-  return body as { added: number; view: DriveSettingsView };
+  return body as AddedFolders;
 }
 
 export function useAddDriveFolders() {

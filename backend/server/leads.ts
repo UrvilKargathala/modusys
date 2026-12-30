@@ -12,6 +12,7 @@ import {
   type LeadStatus,
 } from "@shared/constants/leads";
 import { FIRST_TICKET_STAGE } from "@shared/constants/pipelineStages";
+import { queueDriveSetup } from "./drive-jobs";
 import { leadFileToMedia } from "./lead-files";
 import type { ReportEvent } from "@shared/leads-reports";
 
@@ -251,6 +252,7 @@ export async function moveLeadToTicket(id: string, user: { id: string; role: str
     const files = await tx.leadFile.findMany({ where: { leadId: id } });
     if (files.length) await tx.mediaAttachment.createMany({ data: files.map((f) => leadFileToMedia(f, c.id)) });
     await tx.leadEvent.create({ data: { leadId: id, kind: "moved-to-ticket", userId: user.id, text: `Moved to Tickets by ${user.name}` } });
+    await queueDriveSetup(tx, { id: c.id, stage: FIRST_TICKET_STAGE }, user.id);
     return c.id;
   });
   return { customerId, already: false } as const;

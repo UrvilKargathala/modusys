@@ -7,5 +7,5 @@ try {
 
 export const API_URL: string = override ?? (__DEV__ ? 'http://localhost:3001' : 'https://modusys.co.in');
 
-export const APP_VERSION = '1.0.3 (build 4)';
-export const APP_VERSION_NAME = '1.0.3';
+export const APP_VERSION = '1.1.0 (build 5)';
+export const APP_VERSION_NAME = '1.1.0';

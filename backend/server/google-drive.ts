@@ -108,6 +108,8 @@ export async function findFolder(parent: string, name: string): Promise<DriveFil
   return first ?? null;
 }
 
+export const listFolders = (parent: string) => search(`${quote(parent)} in parents and mimeType = '${FOLDER}'`);
+
 export async function findFolderByProperty(key: string, value: string): Promise<DriveFile | null> {
   const [first] = await search(`mimeType = '${FOLDER}' and appProperties has { key=${quote(key)} and value=${quote(value)} }`);
   return first ?? null;

@@ -59,7 +59,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const after = await tx.customer.update({ where: { id }, data });
     const moved = before?.stage !== after.stage;
     const renamed = before?.name !== after.name || before?.customerCode !== after.customerCode;
-    if (moved) await queueDriveMove(tx, id);
+    if (moved) await queueDriveMove(tx, after, auth.user.id);
     if (renamed) await queueDriveRename(tx, id);
     return { c: after, folderChanged: moved || renamed };
   });

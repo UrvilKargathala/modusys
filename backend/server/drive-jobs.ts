@@ -12,22 +12,28 @@ import {
   findFolderByProperty,
   getFile,
   listFolder,
+  listFolders,
   moveFile,
   renameFile,
   uploadFromStorage,
 } from "./google-drive";
-import { customersWithoutFolder, newestProject, projectForFiles } from "./customer-projects";
-import { DRIVE_SETTINGS_ID, getDriveSettings } from "./drive-settings";
+import { customersMissingFolders, newestProject, projectForFiles } from "./customer-projects";
+import { DRIVE_SETTINGS_ID, getDriveSettings, sharedFoldersMissing } from "./drive-settings";
 import { driveOnFor, type DriveSettings } from "@shared/drive-settings";
 import { driveRetryMinutes } from "@shared/drive-copy";
 import {
+  DRIVE_CUSTOMER_FOLDERS,
   DRIVE_FIRST_STATUS,
   DRIVE_PROJECTS_FOLDER,
+  DRIVE_SHARED_FOLDERS,
   driveFileName,
   driveFolderPath,
   drivePhotoLabel,
   driveProjectFolderName,
   driveStatusFolder,
+  sameFolderName,
+  wantsSubfolders,
+  type FolderTree,
 } from "@shared/drive-folders";
 import { taskFileMime, type FileKind } from "@shared/file-types";
 
@@ -35,12 +41,13 @@ const PROJECT_MARK = "modusysProject";
 const JOB_MARK = "modusysJob";
 const CLAIM_LOCK = 7_261_226;
 const BEAT_MS = 60_000;
+const SHARED_FOLDERS_JOB = "";
 
 const FOLDER_DELETED = "The customer's Drive folder was deleted. Restore it from the bin in Drive, then try again.";
 
 class FinalProblem extends Error {}
 
-type JobKind = "copy" | "move" | "rename" | "folder";
+type JobKind = "copy" | "move" | "rename" | "folder" | "subfolders" | "shared";
 type Claimed = { id: string; projectId: string; kind: JobKind; tries: number };
 type Folders = Map<string, string>;
 
@@ -63,10 +70,18 @@ async function queueFolderJobs(tx: Prisma.TransactionClient, kind: Exclude<JobKi
   }
 }
 
-export async function queueDriveMove(tx: Prisma.TransactionClient, customerId: string) {
-  if (!driveReady() || !driveOnFor(await getDriveSettings(tx), customerId)) return;
-  const newest = await newestProject(tx, customerId);
+export async function queueDriveSetup(tx: Prisma.TransactionClient, customer: { id: string; stage: string }, userId: string) {
+  if (!wantsSubfolders(customer.stage) || !driveReady() || !driveOnFor(await getDriveSettings(tx), customer.id)) return;
+  const projectId = await projectForFiles(tx, customer.id, userId);
+  const known = await tx.driveJob.count({ where: { projectId, kind: "subfolders", status: { not: "failed" } } });
+  if (known === 0) await queueFolderJobs(tx, "subfolders", [projectId]);
+}
+
+export async function queueDriveMove(tx: Prisma.TransactionClient, customer: { id: string; stage: string }, userId: string) {
+  if (!driveReady() || !driveOnFor(await getDriveSettings(tx), customer.id)) return;
+  const newest = await newestProject(tx, customer.id);
   if (newest) await queueFolderJobs(tx, "move", [newest.id]);
+  await queueDriveSetup(tx, customer, userId);
 }
 
 export async function queueDriveRename(tx: Prisma.TransactionClient, customerId: string) {
@@ -75,14 +90,17 @@ export async function queueDriveRename(tx: Prisma.TransactionClient, customerId:
   await queueFolderJobs(tx, "rename", projects.map((p) => p.id));
 }
 
-export async function queueCustomerFolders(userId: string): Promise<number> {
+export async function queueMissingFolders(userId: string): Promise<{ customers: number; shared: boolean }> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CLAIM_LOCK}::bigint)`;
-    const missing = await customersWithoutFolder(tx, await getDriveSettings(tx));
-    const projectIds: string[] = [];
-    for (const c of missing) projectIds.push(await projectForFiles(tx, c.id, userId));
-    await queueFolderJobs(tx, "folder", projectIds);
-    return projectIds.length;
+    const settings = await getDriveSettings(tx);
+    const missing = await customersMissingFolders(tx, settings);
+    for (const c of missing) {
+      await queueFolderJobs(tx, wantsSubfolders(c.stage) ? "subfolders" : "folder", [await projectForFiles(tx, c.id, userId)]);
+    }
+    const shared = await sharedFoldersMissing(tx, settings);
+    if (shared) await queueFolderJobs(tx, "shared", [SHARED_FOLDERS_JOB]);
+    return { customers: missing.length, shared };
   }, { timeout: 30_000 });
 }
 
@@ -138,7 +156,7 @@ function claimNext(): Promise<Claimed | null> {
             SELECT 1 FROM "DriveJob" o
             WHERE o."projectId" = j."projectId" AND o."id" <> j."id" AND o."status" = 'running'
               AND o."updatedAt" >= now() AT TIME ZONE 'UTC' - interval '5 minutes')
-        ORDER BY (j."kind" = 'folder'), j."createdAt", j."id" LIMIT 1)
+        ORDER BY (j."kind" IN ('folder', 'subfolders', 'shared')), j."createdAt", j."id" LIMIT 1)
       RETURNING "id", "projectId", "kind", "tries"`;
     return rows[0] ?? null;
   });
@@ -242,20 +260,49 @@ async function placeFolder(job: Claimed) {
   if (!folder.parents?.includes(home)) await moveFile(folder.id, folder.parents ?? [], home);
 }
 
-async function addFolder(job: Claimed, folders: Folders) {
+async function ensureTree(folders: Folders, parent: string, tree: FolderTree, isNew = false) {
+  const names = Object.keys(tree);
+  if (names.length === 0) return;
+  const there = isNew ? [] : await listFolders(parent);
+  for (const name of names) {
+    const found = there.find((f) => sameFolderName(f.name, name));
+    const id = found?.id ?? (await createFolder(parent, name)).id;
+    folders.set(`${parent}/${name}`, id);
+    await ensureTree(folders, id, tree[name], !found);
+  }
+}
+
+async function addFolder(job: Claimed, folders: Folders): Promise<boolean> {
   const project = await prisma.customerProject.findUnique({ where: { id: job.projectId }, select: { customerId: true } });
-  if (!project || !(await prisma.customer.count({ where: { id: project.customerId, deletedAt: null } }))) return;
+  const customer = project && (await prisma.customer.findFirst({ where: { id: project.customerId, deletedAt: null }, select: { stage: true } }));
+  if (!customer) return false;
   await assertRightDrive();
-  await projectFolderId(folders, job.projectId);
+  const folder = await projectFolderId(folders, job.projectId);
+  if (job.kind === "folder") return true;
+  if (!wantsSubfolders(customer.stage)) return false;
+  await ensureTree(folders, folder, DRIVE_CUSTOMER_FOLDERS);
+  return true;
+}
+
+async function addSharedFolders(folders: Folders): Promise<boolean> {
+  await assertRightDrive();
+  await ensureTree(folders, driveId(), DRIVE_SHARED_FOLDERS);
+  return true;
+}
+
+async function folderJob(job: Claimed, folders: Folders): Promise<boolean> {
+  if (job.kind === "shared") return addSharedFolders(folders);
+  if (job.kind === "folder" || job.kind === "subfolders") return addFolder(job, folders);
+  await placeFolder(job);
+  return true;
 }
 
 async function work(job: Claimed, folders: Folders): Promise<boolean> {
   const timer = setInterval(() => void beat(job).catch(() => {}), BEAT_MS);
   try {
     if (job.kind !== "copy") {
-      if (job.kind === "folder") await addFolder(job, folders);
-      else await placeFolder(job);
-      await prisma.driveJob.updateMany({ where: mine(job), data: { status: "done", lastError: "" } });
+      if (await folderJob(job, folders)) await prisma.driveJob.updateMany({ where: mine(job), data: { status: "done", lastError: "" } });
+      else await prisma.driveJob.deleteMany({ where: mine(job) });
       return true;
     }
     const driveFileId = await copyToDrive(job, folders);
