@@ -30,6 +30,7 @@ import { printQuotesReport } from "@/lib/quotes/quotes-report";
 import { useArchitects } from "@/lib/store/architects-store";
 import { fullName } from "@shared/models/architect";
 import { StatusPicker } from "@/components/quotes/create/status-picker";
+import { UnsavedQuotesNotice } from "@/components/quotes/unsaved-quotes-notice";
 import { QuoteHistoryDialog } from "@/components/quotes/quote-history-dialog";
 import { CreatePoDialog } from "@/components/purchase-orders/create-po-dialog";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
@@ -626,6 +627,8 @@ export default function QuotesPage() {
           </GlassButton>
         </div>
       </div>
+
+      <UnsavedQuotesNotice onContinue={(draft, isSaved) => router.push(`/quotes/new?${isSaved ? "id" : "draft"}=${encodeURIComponent(draft.quote.id)}`)} />
 
       {quotes.length === 0 ? (
         <EmptyState icon={FileStack} message='No quotes yet. Click "Create New Quote" to price your first quote.' />

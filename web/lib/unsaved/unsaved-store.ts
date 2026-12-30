@@ -1,10 +1,10 @@
 import { ask, askStore } from "@/lib/store/ask-store";
 
-const marks = new Map<string, string>();
+const marks = new Map<string, { what: string; onLeave?: () => void }>();
 const listeners = new Set<() => void>();
 let asking = false;
 
-const lastMark = () => [...marks.values()].at(-1) ?? "this page";
+const lastMark = () => [...marks.values()].at(-1)?.what ?? "this page";
 
 askStore.subscribe(() => {
   if (askStore.getSnapshot()) {
@@ -29,8 +29,8 @@ export const unsaved = {
     };
   },
   has: () => marks.size > 0,
-  mark(id: string, what: string) {
-    marks.set(id, what);
+  mark(id: string, what: string, onLeave?: () => void) {
+    marks.set(id, { what, onLeave });
     listeners.forEach((l) => l());
   },
   clear(id: string) {
@@ -39,6 +39,10 @@ export const unsaved = {
   confirmLeave: () => confirmLoss(`If you leave now, your changes to ${lastMark()} will be lost.`, "Leave without saving"),
   confirmClose: (what: string) => confirmLoss(`If you close this now, your changes to ${what} will be lost.`, "Close without saving"),
   async leave(go: () => unknown) {
-    if (marks.size === 0 || (await unsaved.confirmLeave())) await go();
+    if (marks.size > 0) {
+      if (!(await unsaved.confirmLeave())) return;
+      marks.forEach((m) => m.onLeave?.());
+    }
+    await go();
   },
 };

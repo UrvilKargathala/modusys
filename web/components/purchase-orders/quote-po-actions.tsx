@@ -18,6 +18,10 @@ export function QuotePoActions({ quoteId }: { quoteId: string }) {
 
   if (role !== "super-admin" && role !== "admin") return null;
 
+  const createPo = async () => {
+    if (!unsaved.has() || (await unsaved.confirmLeave())) setOpen(true);
+  };
+
   return (
     <>
       {count > 0 && (
@@ -28,7 +32,7 @@ export function QuotePoActions({ quoteId }: { quoteId: string }) {
           Purchase Orders (<span className="font-number">{count}</span>)
         </Link>
       )}
-      <Button type="button" variant="outline" disabled={!quote} onClick={() => void unsaved.leave(() => setOpen(true))}>
+      <Button type="button" variant="outline" disabled={!quote} onClick={() => void createPo()}>
         <ShoppingCart className="h-4 w-4" />
         Create Purchase Order
       </Button>

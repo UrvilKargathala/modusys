@@ -36,6 +36,11 @@ import { QuoteInfoStrip, QuoteTotalsBar } from "@/components/quotes/create/quote
 import { cn } from "@/lib/utils";
 import { unsaved } from "@/lib/unsaved/unsaved-store";
 import { useEdited, useUnsaved } from "@/lib/unsaved/use-unsaved";
+import { useCurrentUser } from "@/lib/auth/session";
+import { countChanges, draftNeedsSaving, draftTime, quoteDrafts, savedSinceDraft, type QuoteDraft } from "@/lib/quotes/quote-drafts";
+import { useQuoteDraft } from "@/lib/quotes/use-quote-draft";
+import { UnsavedQuotesNotice } from "@/components/quotes/unsaved-quotes-notice";
+import { ask } from "@/lib/store/ask-store";
 
 function initialQuote() {
   const defaultMarkup = quoteTemplateStore.getSnapshot().branding.defaultMarkupMultiplier;
@@ -58,14 +63,17 @@ function CreateQuotePage() {
   const params = useSearchParams();
   const editId = params.get("id");
   const readonly = params.get("mode") === "view";
+  const draftId = params.get("draft");
+  const userId = useCurrentUser().id;
 
   const quotes = useQuotes();
   const quoteNo = useQuoteNo();
-  const [quote, setQuote] = useState<Quote | null>(() => (editId ? null : initialQuote()));
+  const [restored, setRestored] = useState<QuoteDraft | null>(() => (!editId && draftId ? quoteDrafts.get(userId, draftId) : null));
+  const [quote, setQuote] = useState<Quote | null>(() => (editId ? null : restored?.quote ?? initialQuote()));
   const [clearOpen, setClearOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [remarksFor, setRemarksFor] = useState<{ leave: boolean } | null>(null);
-  const [tab, setTab] = useState<TabKey>(editId ? "items" : "client");
+  const [tab, setTab] = useState<TabKey>(editId || restored ? "items" : "client");
   const [saving, setSaving] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -74,7 +82,7 @@ function CreateQuotePage() {
       mounted.current = false;
     };
   }, []);
-  const loaded = useRef(false);
+  const loaded = useRef<"view" | "edit" | null>(null);
   const unitsHistory = useRef<QuoteUnit[][]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -109,13 +117,18 @@ function CreateQuotePage() {
   }, [readonly]);
 
   useEffect(() => {
-    if (!editId || loaded.current) return;
+    if (!editId || loaded.current === "edit" || (readonly && loaded.current)) return;
     const found = quotes.find((q) => q.id === editId);
-    if (found) {
+    if (!found) return;
+    const draft = readonly ? null : quoteDrafts.get(userId, editId);
+    if (draft && draftNeedsSaving(draft, found)) {
+      setQuote(draft.quote);
+      setRestored(draft);
+    } else if (!loaded.current) {
       setQuote({ ...found });
-      loaded.current = true;
     }
-  }, [editId, quotes]);
+    loaded.current = readonly ? "view" : "edit";
+  }, [editId, quotes, readonly, userId]);
 
   const shutterKeys = ["shutterFinishId", "shutterFinishThicknessId", "shutterFinishRawMaterialId", "shutterFinishInternalColourId", "shutterFinishExternalColourId"] as const;
 
@@ -143,6 +156,8 @@ function CreateQuotePage() {
       toastStore.show(`Not saved. ${result.error}`, "error", { durationMs: 8000 });
       return false;
     }
+    discardDraft();
+    setRestored(null);
     toastStore.show(message(result.quote));
     if (leave && mounted.current) router.push("/quotes");
     return true;
@@ -188,11 +203,35 @@ function CreateQuotePage() {
   const stored = quotes.find((q) => q.id === quote?.id);
   const typed = useMemo(() => quote && { ...quote, units: quote.units.map((u) => ({ ...u, collapsed: false })) }, [quote]);
   const edited = useEdited(!readonly && !!quote && quote.id, typed);
+  const restoredHere = restored && !readonly && restored.quote.id === quote?.id ? restored : null;
   const changed = useMemo(
-    () => edited && !!quote && (!stored || quoteChanges(stored, quote, () => "", () => 0).length > 0),
-    [edited, quote, stored]
+    () => (edited || !!restoredHere) && !!quote && (!stored || countChanges(stored, quote) > 0),
+    [edited, restoredHere, quote, stored]
   );
-  useUnsaved(changed, "this quote");
+  const { keepNow, discard: discardDraft } = useQuoteDraft(userId, quote, restoredHere ? restoredHere.base : stored ?? null, changed);
+  useUnsaved(changed, "this quote", discardDraft);
+  const continueDraft = (draft: QuoteDraft) => {
+    keepNow();
+    unitsHistory.current = [];
+    setQuote(draft.quote);
+    setRestored(draft);
+    setTab("items");
+  };
+  const backToSaved = async () => {
+    if (!stored) return;
+    const ok = await ask.confirm({
+      title: "Go back to the saved quote?",
+      description: "The changes that were not saved will be removed. This cannot be undone.",
+      confirmLabel: "Use saved quote",
+      cancelLabel: "Keep my changes",
+      tone: "danger",
+    });
+    if (!ok) return;
+    discardDraft();
+    unitsHistory.current = [];
+    setRestored(null);
+    setQuote({ ...stored });
+  };
   const askRemarks = (leave: boolean) => {
     if (!quote) return;
     if (!savedQuote) {
@@ -291,6 +330,21 @@ function CreateQuotePage() {
         </div>
       </div>
 
+      {!editId && !readonly && <UnsavedQuotesNotice newOnly hideId={quote.id} onContinue={continueDraft} />}
+      {restoredHere && changed && (
+        <div role="status" className="flex flex-col gap-2 rounded-lg border border-warning bg-warning-transparent px-3 py-2 font-body text-sm text-grey-700 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <span className="font-medium text-grey-900">Your unsaved work from {draftTime(restoredHere)} is back.</span> It is only on this computer until you save it.
+            {stored && savedSinceDraft(restoredHere, stored) && " This quote was also saved by someone after you typed this, and saving now replaces that version. Check it first."}
+          </p>
+          {stored && (
+            <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => void backToSaved()}>
+              Use saved quote
+            </Button>
+          )}
+        </div>
+      )}
+
       <QuoteInfoStrip quote={quote} />
 
       <div className="rounded-xl border border-grey-100 bg-card">
@@ -385,7 +439,11 @@ function CreateQuotePage() {
         title="Clear this draft?"
         description="This discards every Client Detail, Material Specification, and Unit entered so far. This cannot be undone."
         confirmLabel="Clear Draft"
-        onConfirm={() => setQuote(initialQuote())}
+        onConfirm={() => {
+          discardDraft();
+          setRestored(null);
+          setQuote(initialQuote());
+        }}
       />
       {!editId && !readonly && (
         <ImportDrawingDialog open={importOpen} onOpenChange={setImportOpen} unitsInDraft={quote.units.length} onFill={fillFromDrawing} />

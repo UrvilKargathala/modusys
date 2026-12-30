@@ -6,13 +6,13 @@ import { unsaved } from "@/lib/unsaved/unsaved-store";
 
 const FIRST_TOUCH = ["pointerdown", "keydown", "input", "change", "drop"];
 
-export function useUnsaved(changed: boolean, what: string) {
+export function useUnsaved(changed: boolean, what: string, onLeave?: () => void) {
   const id = useId();
   useEffect(() => {
     if (!changed) return;
-    unsaved.mark(id, what);
+    unsaved.mark(id, what, onLeave);
     return () => unsaved.clear(id);
-  }, [changed, id, what]);
+  }, [changed, id, what, onLeave]);
 }
 
 export function useEdited(openKey: boolean | string, values: unknown): boolean {
