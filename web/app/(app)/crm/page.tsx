@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Settings, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -12,12 +12,14 @@ import { TasksTab } from "@/components/crm/tasks/tasks-tab";
 import { LeadsTab } from "@/components/crm/leads/leads-tab";
 import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
 import { ServicesTab } from "@/components/crm/services/services-tab";
+import { TeamChatBar } from "@/components/crm/team-chat/team-chat-bar";
 import { TeamChatTab } from "@/components/crm/team-chat/team-chat-tab";
 import { useTeamUnread } from "@/lib/chat/team-chat";
 import { useLeads } from "@/lib/store/leads-store";
 import { useArchitects } from "@/lib/store/architects-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import { useTasks, visibleTasks } from "@/lib/store/tasks-store";
+import { cn } from "@/lib/utils";
 
 const tabLabels: Record<string, string> = {
   tickets: "Tickets",
@@ -29,10 +31,10 @@ const tabLabels: Record<string, string> = {
 };
 
 function CrmPageContent() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "tickets";
+  const inChat = tab === "team-chat";
   const [addOpen, setAddOpen] = useState(false);
   const newLeadCount = useLeads().filter((l) => l.status === "new").length;
   const teamUnread = useTeamUnread();
@@ -51,7 +53,7 @@ function CrmPageContent() {
   const setTab = (value: string) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", value);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}?${params}`);
   };
 
   useEffect(() => {
@@ -70,7 +72,7 @@ function CrmPageContent() {
   }, [tab]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={cn("flex flex-col gap-6", !inChat && "min-h-[calc(100dvh-10rem)] lg:min-h-[calc(100dvh-3rem)]")}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-heading font-semibold text-grey-900">
@@ -116,7 +118,7 @@ function CrmPageContent() {
             <TabsTrigger value="services" className="w-[100px] h-[25px]">Services</TabsTrigger>
             <TabsTrigger value="team-chat" className="w-[100px] h-[25px]">
               Team Chat
-              {teamUnread > 0 && tab !== "team-chat" && (
+              {teamUnread > 0 && !inChat && (
                 <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-number font-medium text-white">
                   {teamUnread > 9 ? "9+" : teamUnread}
                 </span>
@@ -149,6 +151,8 @@ function CrmPageContent() {
           <TeamChatTab />
         </TabsContent>
       </Tabs>
+
+      {!inChat && <TeamChatBar />}
 
       <TaskFormDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>

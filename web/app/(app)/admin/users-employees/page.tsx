@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function UsersEmployeesPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
-  if (user.role !== "super-admin") redirect("/dashboard");
+  if (user.role !== "super-admin") redirect("/crm");
 
   return (
     <div className="flex flex-col gap-6">

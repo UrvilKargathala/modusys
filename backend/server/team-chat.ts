@@ -395,13 +395,13 @@ export async function teamUnread(userId: string) {
   const read = await prisma.teamChatRead.findUnique({ where: { userId } });
   const others = { createdAt: { gt: read?.lastReadAt ?? new Date(0) } };
   const messages = prisma.teamMessage.count({ where: { ...others, senderId: { not: userId } } });
-  if (!read) return messages;
+  if (!read) return { unread: await messages, lastReadAt: null };
   const counts = await Promise.all([
     messages,
     prisma.task.count({ where: { ...others, createdById: { not: userId }, linkedCustomerId: { not: null } } }),
     prisma.service.count({ where: { ...others, createdById: { not: userId }, deletedAt: null } }),
   ]);
-  return counts.reduce((a, b) => a + b, 0);
+  return { unread: counts.reduce((a, b) => a + b, 0), lastReadAt: read.lastReadAt };
 }
 
 export const markTeamRead = (userId: string) => {

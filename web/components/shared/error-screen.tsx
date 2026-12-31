@@ -28,8 +28,8 @@ export function ErrorScreen({ error, onRetry }: { error: Error & { digest?: stri
         </div>
         <div className="flex gap-2">
           <Button onClick={onRetry}>Try again</Button>
-          <Button variant="outline" onClick={() => (window.location.href = "/dashboard")}>
-            Go to dashboard
+          <Button variant="outline" onClick={() => (window.location.href = "/crm")}>
+            Go to CRM
           </Button>
         </div>
       </div>

@@ -1,6 +1,5 @@
 "use client";
 
-import { SIGNED_IN_AT_KEY } from "@/components/layout/notification-popups";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCurrentUser, useSessionResolved } from "@/lib/auth/session";
@@ -27,7 +26,7 @@ export default function SignInPage() {
   const currentUser = useCurrentUser();
   const sessionResolved = useSessionResolved();
   useEffect(() => {
-    if (sessionResolved && currentUser.id) router.replace("/dashboard");
+    if (sessionResolved && currentUser.id) router.replace("/crm");
   }, [sessionResolved, currentUser.id, router]);
   const {
     register,
@@ -52,10 +51,7 @@ export default function SignInPage() {
     }
     const { user } = await res.json();
     setSessionUser(user);
-    try {
-      localStorage.setItem(SIGNED_IN_AT_KEY, String(Date.now()));
-    } catch {}
-    router.replace("/dashboard");
+    router.replace("/crm");
   };
 
   return (
@@ -68,7 +64,7 @@ export default function SignInPage() {
         </Avatar>
         <div className="flex flex-col gap-1 text-center">
           <h1 className="font-heading text-xl font-semibold text-grey-900">Welcome back</h1>
-          <p className="text-sm font-body text-grey-400">Sign in to access your dashboard</p>
+          <p className="text-sm font-body text-grey-400">Sign in to continue</p>
         </div>
       </div>
 

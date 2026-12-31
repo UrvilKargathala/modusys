@@ -54,8 +54,8 @@ export function canSeeNav(item: NavItem, role: string, ownFactory = true): boole
 }
 
 export const navigationItems: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: SUPER },
   { label: "CRM", href: "/crm", icon: Users },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: SUPER },
   { label: "All Quotes", href: "/quotes", icon: FileText, roles: ADMIN_UP, group: "Quotes" },
   { label: "Draft Quotes", href: "/quotes/draft", icon: FilePen, roles: ADMIN_UP, group: "Quotes" },
   { label: "Confirmed Quotes", href: "/quotes/confirmed", icon: CircleCheck, roles: ADMIN_UP, group: "Quotes" },

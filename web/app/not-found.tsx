@@ -47,10 +47,10 @@ export default function NotFound() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => (window.location.href = "/dashboard")}>Go to dashboard</Button>
+          <Button onClick={() => (window.location.href = "/crm")}>Go to CRM</Button>
           <Button
             variant="outline"
-            onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/dashboard"))}
+            onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/crm"))}
           >
             Go back
           </Button>

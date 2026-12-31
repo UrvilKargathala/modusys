@@ -100,19 +100,24 @@ export const useCustomerWork = (customerId: string) =>
     refetchInterval: 8000,
   });
 
-export const useTeamUnread = () =>
+export type TeamReadState = { unread: number; lastReadAt: string | null };
+
+export const useTeamReadState = () =>
   useQuery({
     queryKey: UNREAD,
-    queryFn: () => fetch("/api/team-chat/read", { cache: "no-store" }).then((res) => readJson<{ unread: number }>(res, "Could not load")),
+    queryFn: () => fetch("/api/team-chat/read", { cache: "no-store" }).then((res) => readJson<TeamReadState>(res, "Could not load")),
     retry: false,
     refetchInterval: 20_000,
-  }).data?.unread ?? 0;
+  }).data;
+
+export const useTeamUnread = () => useTeamReadState()?.unread ?? 0;
 
 export function useMarkTeamRead() {
   const client = useQueryClient();
   return async () => {
     const res = await fetch("/api/team-chat/read", { method: "POST" }).catch(() => null);
-    if (res?.ok) client.setQueryData(UNREAD, { unread: 0 });
+    const read: { lastReadAt: string } | null = res?.ok ? await res.json().catch(() => null) : null;
+    if (read) client.setQueryData<TeamReadState>(UNREAD, { unread: 0, lastReadAt: read.lastReadAt });
   };
 }
 

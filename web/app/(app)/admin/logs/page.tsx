@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/time-ago";
 import { ErrorLogs } from "@/components/admin/error-logs";
 import { useCurrentUser } from "@/lib/auth/session";
-import { redirect, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { redirect, usePathname, useSearchParams } from "next/navigation";
 import {
   useReactTable,
   getCoreRowModel,
@@ -163,8 +163,7 @@ export default function AdminLogsPage() {
 
 function AdminLogsContent() {
   const currentUser = useCurrentUser();
-  if (currentUser.role !== "super-admin") redirect("/dashboard");
-  const router = useRouter();
+  if (currentUser.role !== "super-admin") redirect("/crm");
   const pathname = usePathname();
   const tab: Tab = useSearchParams().get("tab") === "errors" ? "errors" : "activity";
 
@@ -179,7 +178,7 @@ function AdminLogsContent() {
   const [customTo, setCustomTo] = useState("");
   const [users, setUsers] = useState<Array<{ id: string; name: string; email: string }>>([]);
   const [actorFilter, setActorFilter] = useState("");
-  const switchTab = (t: Tab) => router.replace(t === "errors" ? `${pathname}?tab=errors` : pathname, { scroll: false });
+  const switchTab = (t: Tab) => window.history.replaceState(null, "", t === "errors" ? `${pathname}?tab=errors` : pathname);
 
   useEffect(() => {
     fetch("/api/users").then((r) => r.json()).then((u) => setUsers(u)).catch(() => {});

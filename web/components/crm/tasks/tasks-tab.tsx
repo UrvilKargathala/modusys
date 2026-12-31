@@ -1,144 +1,164 @@
 "use client";
 
-import { SelectField } from "@/components/shared/select-field";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CalendarClock, CircleCheckBig, ListTodo } from "lucide-react";
-import { TabKpis } from "@/components/crm/tab-kpis";
-import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { useBoardSensors } from "@/components/shared/use-board-sensors";
-import { TaskKanbanColumn, type TaskColumnKey } from "@/components/crm/tasks/task-kanban-column";
-import { TaskCard } from "@/components/crm/tasks/task-card";
-import { useTasks, visibleTasks, tasksStore, type Task, type TaskScope } from "@/lib/store/tasks-store";
+import { AlertTriangle, CircleCheckBig, ListTodo, Search } from "lucide-react";
+import { useTaskActions } from "@/components/crm/tasks/task-actions";
+import { CompletedList, PlainTaskList, TaskSection } from "@/components/crm/tasks/task-group";
+import type { TaskRowInfo } from "@/components/crm/tasks/task-row";
+import { TASK_VIEWS, TaskViewTabs } from "@/components/crm/tasks/task-view-tabs";
+import { EmptyState } from "@/components/shared/empty-state";
+import { SelectField } from "@/components/shared/select-field";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/lib/auth/session";
+import { useCustomers } from "@/lib/store/customers-store";
+import { tasksStore, useTaskLoadState, useTasks, visibleTasks, type Task, type TaskScope } from "@/lib/store/tasks-store";
 import { useOrgUsers } from "@/lib/store/users-store";
-import { cn } from "@/lib/utils";
-import { DUE_SOON_DAYS, taskDue } from "@shared/crm-kpis";
+import { groupByPerson, groupToDo, inView, matchesSearch, newestDone, type TaskView } from "@/lib/tasks/task-groups";
+import { canManageTasks, canToggleTask } from "@shared/task-rules";
 
-type Focus = "pending" | "overdue" | "soon" | "completed";
+const NOTHING: Record<TaskView, string> = {
+  todo: "All caught up. Nothing is pending here.",
+  late: "Nothing is late.",
+  today: "Nothing is due today.",
+  done: "No completed tasks yet.",
+};
+
+const FILTER = "h-9 w-full rounded-lg border border-grey-100 bg-card px-3 text-sm font-body text-grey-900 outline-none focus:border-primary sm:w-44";
 
 export function TasksTab() {
-  const currentUser = useCurrentUser();
-  const canSeeAll = currentUser.role === "super-admin";
-  const scopeOptions: { label: string; value: TaskScope }[] = [
-    ...(canSeeAll ? [{ label: "All Tasks", value: "all" as TaskScope }] : []),
-    { label: "My Tasks", value: "mine" as TaskScope },
-    { label: "Assigned by Me", value: "assigned-by-me" as TaskScope },
-  ];
-
+  const me = useCurrentUser();
+  const canManage = canManageTasks(me);
   const allTasks = useTasks();
+  const load = useTaskLoadState();
   const users = useOrgUsers();
-  const [scope, setScope] = useState<TaskScope>(canSeeAll ? "all" : "mine");
-  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
-  const [focus, setFocus] = useState<Focus | null>(null);
-  const [activeTask, setActiveTask] = useState<Task | null>(null);
+  const customers = useCustomers();
+  const actions = useTaskActions();
+  const [scope, setScope] = useState<TaskScope>(canManage ? "all" : "mine");
+  const [person, setPerson] = useState("all");
+  const [groupBy, setGroupBy] = useState<"urgency" | "person">("urgency");
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState<TaskView>("todo");
 
-  const sensors = useBoardSensors();
+  const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.name])), [users]);
+  const customerNames = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
+  const nameOf = (id: string) => userNames.get(id) ?? "Unknown";
+  const customerOf = (task: Task) => (task.customerId ? customerNames.get(task.customerId) : undefined);
 
-  const scoped = useMemo(
-    () => visibleTasks(allTasks, currentUser.id, currentUser.role === "no-role" ? "staff" : currentUser.role, scope),
-    [allTasks, currentUser, scope]
+  const picksPerson = canManage && scope === "all";
+  const oneList = !canManage && scope === "mine";
+  const personOf = (task: Task) => nameOf(oneList ? task.createdById : task.assigneeId);
+  const inScope = visibleTasks(allTasks, me.id, me.role === "no-role" ? "staff" : me.role, scope).filter(
+    (t) => !picksPerson || person === "all" || t.assigneeId === person
   );
 
-  const filteredTasks = useMemo(() => {
-    const sorted = [...scoped].sort((a, b) => {
-      const aDue = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
-      const bDue = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
-      return aDue - bDue;
-    });
-    if (canSeeAll && scope === "all" && assigneeFilter !== "all") {
-      return sorted.filter((t) => t.assigneeId === assigneeFilter);
-    }
-    return sorted;
-  }, [scoped, canSeeAll, scope, assigneeFilter]);
-
   const now = new Date();
-  const groups: Record<Focus, Task[]> = {
-    pending: filteredTasks.filter((t) => !t.completed),
-    overdue: filteredTasks.filter((t) => taskDue(t, now) === "overdue"),
-    soon: filteredTasks.filter((t) => taskDue(t, now) === "soon"),
-    completed: filteredTasks.filter((t) => t.completed),
-  };
-  const pending = focus === "completed" ? [] : groups[focus ?? "pending"];
-  const completed = focus && focus !== "completed" ? [] : groups.completed;
-  const card = (key: Focus) => ({ value: groups[key].length, active: focus === key, onClick: () => setFocus(focus === key ? null : key) });
+  const search = query.trim();
+  const found = inScope.filter((t) => matchesSearch(search, t.title, t.description, customerOf(t), personOf(t)));
+  const inTab = (tab: TaskView) => found.filter((t) => inView(t, tab, now));
+  const counts = { todo: inTab("todo").length, late: inTab("late").length, today: inTab("today").length, done: inTab("done").length };
+  const shown = inTab(view);
+  const byPerson = groupBy === "person" && !oneList;
+  const viewLabel = (tab: TaskView) => TASK_VIEWS.find((v) => v.value === tab)?.label ?? "";
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveTask(filteredTasks.find((t) => t.id === String(event.active.id)) ?? null);
+  const info: TaskRowInfo = {
+    now,
+    personHeading: oneList ? "Given by" : "Person",
+    personOf,
+    nameOf,
+    customerOf,
+    canToggle: (task) => canToggleTask(me, task),
+    canManage,
+    onEdit: actions.edit,
+    onDelete: actions.askDelete,
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    setActiveTask(null);
-    const { active, over } = event;
-    if (!over) return;
-    const task = filteredTasks.find((t) => t.id === String(active.id));
-    if (!task) return;
-    const nextColumn = String(over.id) as TaskColumnKey;
-    const shouldBeCompleted = nextColumn === "completed";
-    if (task.completed !== shouldBeCompleted) tasksStore.toggleComplete(task.id);
+  const nothing = () => {
+    if (search) {
+      const other = (["todo", "done"] as const).find((tab) => tab !== view && counts[tab] > 0);
+      if (!other) return <EmptyState icon={Search} message={`No tasks match "${search}".`} cta={{ label: "Clear search", onClick: () => setQuery("") }} />;
+      return (
+        <EmptyState
+          icon={Search}
+          message={`Nothing in ${viewLabel(view)} matches "${search}".`}
+          cta={{ label: `Show ${counts[other]} in ${viewLabel(other)}`, onClick: () => setView(other) }}
+        />
+      );
+    }
+    if (inScope.length === 0) return <EmptyState icon={ListTodo} message="No tasks here yet. Use Create Task above to add one." />;
+    return <EmptyState icon={CircleCheckBig} message={NOTHING[view]} />;
+  };
+
+  const list = () => {
+    if (view === "done") return <CompletedList tasks={newestDone(shown)} info={info} />;
+    if (byPerson) {
+      return groupByPerson(shown, nameOf, now).map((group, i) => (
+        <TaskSection key={group.key} label={group.label} count={group.tasks.length} late={group.late} tasks={group.tasks} info={info} showHeadings={i === 0} />
+      ));
+    }
+    const groups = groupToDo(shown, now);
+    if (view !== "todo" || groups.length < 2) return <PlainTaskList label={viewLabel(view)} tasks={groups.flatMap((g) => g.tasks)} info={info} />;
+    return groups.map((group) => <TaskSection key={group.key} label={group.label} tasks={group.tasks} info={info} />);
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <TabKpis
-        label="Task numbers"
-        items={[
-          { label: "Pending", icon: ListTodo, accent: "warning", ...card("pending") },
-          { label: "Overdue", icon: AlertTriangle, accent: "error", ...card("overdue") },
-          { label: "Due soon", icon: CalendarClock, accent: "orange", hint: `Due today or in the next ${DUE_SOON_DAYS} days`, ...card("soon") },
-          { label: "Completed", icon: CircleCheckBig, accent: "success", ...card("completed") },
-        ]}
-      />
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex rounded-lg bg-light-600 p-0.5">
-          {scopeOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setScope(option.value)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-body font-medium transition-colors",
-                scope === option.value
-                  ? "bg-card text-primary shadow-sm"
-                  : "text-grey-400 hover:text-grey-700"
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative col-span-2 sm:min-w-52 sm:flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-grey-400" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search task, customer or person"
+            aria-label="Search tasks"
+            className="h-9 border-grey-100 bg-card pl-8"
+          />
         </div>
-
-        {canSeeAll && scope === "all" && (
-          <>
-            <div className="h-5 w-px bg-grey-100" />
-            <SelectField
-              value={assigneeFilter}
-              onChange={(e) => setAssigneeFilter(e.target.value)}
-              aria-label="Show tasks for"
-              className="h-9 rounded-lg border border-grey-100 bg-card px-3 text-sm font-body font-medium text-grey-700 outline-none focus:border-primary"
-            >
-              <option value="all">Show tasks for: Everyone</option>
-              <option value={currentUser.id}>Me ({currentUser.name})</option>
-              {users
-                .filter((u) => u.id !== currentUser.id)
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-            </SelectField>
-          </>
+        <SelectField aria-label="Which tasks" value={scope} onChange={(e) => setScope(e.target.value as TaskScope)} className={FILTER}>
+          {canManage && <option value="all">All Tasks</option>}
+          <option value="mine">My Tasks</option>
+          <option value="assigned-by-me">Assigned by Me</option>
+        </SelectField>
+        {picksPerson && (
+          <SelectField aria-label="Show tasks for" value={person} onChange={(e) => setPerson(e.target.value)} className={FILTER}>
+            <option value="all">Everyone</option>
+            <option value={me.id}>Me ({me.name})</option>
+            {users
+              .filter((u) => u.id !== me.id)
+              .map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+          </SelectField>
+        )}
+        {!oneList && view !== "done" && (
+          <SelectField aria-label="Order tasks by" value={groupBy} onChange={(e) => setGroupBy(e.target.value as "urgency" | "person")} className={picksPerson ? `${FILTER} max-sm:col-span-2` : FILTER}>
+            <option value="urgency">Most urgent first</option>
+            <option value="person">Group by person</option>
+          </SelectField>
         )}
       </div>
 
-      <DndContext id="tasks-kanban" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="flex gap-3 overflow-x-auto overscroll-x-contain scrollbar-thin pb-2">
-          <TaskKanbanColumn columnKey="pending" label="Pending" dotClassName="bg-warning" tasks={pending} />
-          <TaskKanbanColumn columnKey="completed" label="Completed" dotClassName="bg-success" tasks={completed} />
-        </div>
+      <TaskViewTabs value={view} counts={load === "ready" ? counts : null} onChange={setView} />
 
-        <DragOverlay>{activeTask && <TaskCard task={activeTask} overlay />}</DragOverlay>
-      </DndContext>
+      {load === "loading" ? (
+        <div role="status" aria-label="Loading tasks" className="flex flex-col gap-2">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      ) : load === "error" ? (
+        <EmptyState
+          icon={AlertTriangle}
+          message="Could not load the tasks. Check your connection and try again."
+          cta={{ label: "Try again", onClick: () => void tasksStore.retryLoad() }}
+        />
+      ) : shown.length === 0 ? (
+        nothing()
+      ) : (
+        <div className="flex flex-col gap-5">{list()}</div>
+      )}
+
+      {actions.dialogs}
     </div>
   );
 }

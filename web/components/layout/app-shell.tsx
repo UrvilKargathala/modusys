@@ -3,6 +3,7 @@ import { TopNavbar } from "@/components/layout/top-navbar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { TaskPanel } from "@/components/crm/tasks/task-panel";
 import { AssignmentGreeter } from "@/components/crm/tasks/assignment-greeter";
+import { TeamChatPopup } from "@/components/crm/team-chat/team-chat-popup";
 import { CustomerPanel } from "@/components/crm/pipeline/customer-panel/customer-panel";
 import { ArchitectPanel } from "@/components/architects/architect-panel";
 import { AuthGuard } from "@/components/layout/auth-guard";
@@ -10,7 +11,6 @@ import { ResizableTables } from "@/components/layout/resizable-tables";
 import { PaletteApplier } from "@/components/layout/palette-applier";
 import { NoNumberArrows } from "@/components/layout/no-number-arrows";
 import { PageEnter } from "@/components/layout/page-enter";
-import { NotificationPopups } from "@/components/layout/notification-popups";
 import { Snowfall } from "@/components/festive/snowfall";
 import { LeaveGuard } from "@/components/layout/leave-guard";
 import { SaveShortcut } from "@/components/layout/save-shortcut";
@@ -37,8 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TaskPanel />
         <CustomerPanel />
         <ArchitectPanel />
+        <TeamChatPopup />
         <AssignmentGreeter />
-        <NotificationPopups />
         <Snowfall burst />
       </div>
     </AuthGuard>

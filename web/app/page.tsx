@@ -35,7 +35,7 @@ const USES = [
 
 export default async function Home() {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  if (token && verifySessionToken(token)) redirect("/dashboard");
+  if (token && verifySessionToken(token)) redirect("/crm");
 
   return (
     <SiteShell>

@@ -115,6 +115,7 @@ export const TeamChatInput = forwardRef<TeamChatInputHandle, {
 
   const send = async () => {
     if (!canSend) return;
+    const typing = document.activeElement === textarea.current;
     setProgress(0);
     try {
       const uploads: { key: string; name: string }[] = [];
@@ -134,6 +135,7 @@ export const TeamChatInput = forwardRef<TeamChatInputHandle, {
       toastStore.show(e instanceof Error ? e.message : "Could not send. Try again.", "error");
     } finally {
       setProgress(null);
+      if (typing) requestAnimationFrame(() => textarea.current?.focus());
     }
   };
 

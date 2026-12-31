@@ -13,6 +13,7 @@ import { pwaInstallStore, usePwaInstall, isStandalone } from "@/lib/store/pwa-in
 import { useCurrentUser, signOut } from "@/lib/auth/session";
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { TeamChatButton } from "@/components/crm/team-chat/team-chat-button";
 import { NotificationPanel } from "@/components/layout/notification-panel";
 import { BrandLogo, BrandSymbol } from "@/components/shared/brand-logo";
 import { useNotificationRows } from "@/components/layout/use-notification-rows";
@@ -193,25 +194,28 @@ export function Sidebar() {
       </button>
 
       <div className={cn("flex items-center px-3 pt-3", collapsed ? "flex-col gap-2" : "justify-between pr-5")}>
-        <Link href="/dashboard" className="relative flex items-center gap-2 px-1" aria-label="Modusys">
+        <Link href="/crm" className="relative flex items-center gap-2 px-1" aria-label="Modusys">
           <SantaHat className="-left-1 -top-[9px] w-5" />
           {collapsed ? <BrandSymbol className="h-7 text-primary" /> : <BrandLogo className="h-6 text-grey-900" />}
         </Link>
         <div className={cn("flex items-center", collapsed && "flex-col")}>
+          <TeamChatButton inSidebar />
+          <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} inSidebar />
+        </div>
+      </div>
+      <div className="px-2 pb-1 pt-3">
+        <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
+          <GlobalSearch variant="row" collapsed={collapsed} />
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             title={theme === "dark" ? "Light theme" : "Dark theme"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-grey-600 transition-colors hover:bg-light-600 hover:text-grey-900"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
-          <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} inSidebar />
         </div>
-      </div>
-      <div className="px-2 pb-1 pt-3">
-        <GlobalSearch variant="row" collapsed={collapsed} />
         {attention.overdueTasks > 0 && (
           <Link
             href="/crm?tab=tasks"

@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Conversation } from "@/components/crm/team-chat/conversation";
 import { CustomerList } from "@/components/crm/team-chat/customer-list";
-import type { Drafts } from "@/components/crm/team-chat/team-chat-input";
+import { useCurrentUser } from "@/lib/auth/session";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { useVisibleArea } from "@/lib/hooks/use-visible-area";
+import { teamChatPopup, teamDrafts } from "@/lib/store/team-chat-popup-store";
 import { cn } from "@/lib/utils";
 
 const ALL_TEAM = "all";
 const DETAILS_FIT_FROM = 1080;
 
 export function TeamChatTab() {
+  const drafts = teamDrafts(useCurrentUser().id);
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [drafts] = useState<Drafts>(() => new Map());
   const cameFromList = useRef(false);
   const frame = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(false);
@@ -24,6 +25,8 @@ export function TeamChatTab() {
   const customerId = chat && chat !== ALL_TEAM ? chat : "";
   const startPending = searchParams.get("view") === "pending";
   const area = useVisibleArea(!!chat);
+
+  useEffect(() => teamChatPopup.chatPageShown(), []);
 
   useEffect(() => {
     if (!frame.current) return;

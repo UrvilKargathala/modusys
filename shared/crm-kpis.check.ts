@@ -17,11 +17,11 @@ assert.deepEqual(
   ["a"],
 );
 
-const due = (dueDate: string, completed = false) => taskDue({ dueDate, completed }, now);
 assert.deepEqual(
-  [due("2026-12-25"), due("2026-12-26"), due("2026-12-28"), due("2026-12-29"), due(""), due("2026-12-25", true)],
-  ["overdue", "soon", "soon", null, null, null],
+  ["2026-12-25", "2026-12-26", "2026-12-27", ""].map((d) => taskDue(d, now)),
+  ["overdue", "today", "upcoming", "none"],
 );
+assert.equal(taskDue("2026-12-27", new Date("2026-12-26T19:00:00Z")), "today");
 
 assert.equal(isThisMonth("2026-11-30T19:00:00Z", now), true);
 assert.equal(isThisMonth("2026-11-30T18:00:00Z", now), false);
