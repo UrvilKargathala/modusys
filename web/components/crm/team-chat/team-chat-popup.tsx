@@ -3,15 +3,31 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Maximize2, X } from "lucide-react";
-import { TeamChatInput, type Drafts, type ReplyTo, type TeamChatInputHandle } from "@/components/crm/team-chat/team-chat-input";
+import { TeamChatInput, type ReplyTo, type TeamChatInputHandle } from "@/components/crm/team-chat/team-chat-input";
 import { TeamFeed, type TeamFeedHandle } from "@/components/crm/team-chat/team-feed";
 import { useRefreshWork, type TeamFilters } from "@/lib/chat/team-chat";
+import { useCurrentUser } from "@/lib/auth/session";
 import { tasksStore } from "@/lib/store/tasks-store";
+import { TEAM_CHAT_PAGE, teamChatPopup, teamDrafts, useTeamChatPopupOpen } from "@/lib/store/team-chat-popup-store";
+import { unsaved } from "@/lib/unsaved/unsaved-store";
+
+export const TEAM_FILTERS: TeamFilters = { view: "all", customer: "", person: "", q: "" };
 
 const headerAction = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white";
 
-export function TeamChatPopup({ filters, drafts, onClose }: { filters: TeamFilters; drafts: Drafts; onClose: () => void }) {
+export function TeamChatPopup() {
+  const open = useTeamChatPopupOpen();
+
+  useEffect(() => teamChatPopup.reset, []);
+
+  return open ? <Chat /> : null;
+}
+
+function Chat() {
+  const router = useRouter();
+  const drafts = teamDrafts(useCurrentUser().id);
   const refresh = useRefreshWork();
   const [replyTo, setReplyTo] = useState<ReplyTo | null>(null);
   const input = useRef<TeamChatInputHandle>(null);
@@ -27,7 +43,7 @@ export function TeamChatPopup({ filters, drafts, onClose }: { filters: TeamFilte
       tabIndex={-1}
       aria-label="Team Chat"
       onKeyDown={(e) => {
-        if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) onClose();
+        if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) teamChatPopup.close();
       }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
@@ -41,16 +57,16 @@ export function TeamChatPopup({ filters, drafts, onClose }: { filters: TeamFilte
           <h2 className="truncate text-base font-heading font-semibold">Team Chat</h2>
           <p className="truncate text-xs font-body">Everyone can see this chat</p>
         </div>
-        <Link href="/crm?tab=team-chat&chat=all" aria-label="Open full chat" title="Open full chat" className={headerAction}>
+        <Link href={TEAM_CHAT_PAGE} aria-label="Open full chat" title="Open full chat" className={headerAction}>
           <Maximize2 className="h-4 w-4" />
         </Link>
-        <button type="button" onClick={onClose} aria-label="Close Team Chat" title="Close" className={headerAction}>
+        <button type="button" onClick={teamChatPopup.close} aria-label="Close Team Chat" title="Close" className={headerAction}>
           <X className="h-5 w-5" />
         </button>
       </header>
       <TeamFeed
         ref={feed}
-        filters={filters}
+        filters={TEAM_FILTERS}
         marksRead
         opened
         tools={null}
@@ -58,7 +74,7 @@ export function TeamChatPopup({ filters, drafts, onClose }: { filters: TeamFilte
           setReplyTo(to);
           input.current?.focus();
         }}
-        onOpenCustomer={(id) => window.history.pushState(null, "", `/crm?tab=team-chat&chat=${id}`)}
+        onOpenCustomer={(id) => void unsaved.leave(() => router.push(`/crm?tab=team-chat&chat=${id}`))}
       />
       <TeamChatInput
         ref={input}

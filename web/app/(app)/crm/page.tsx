@@ -13,7 +13,6 @@ import { LeadsTab } from "@/components/crm/leads/leads-tab";
 import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
 import { ServicesTab } from "@/components/crm/services/services-tab";
 import { TeamChatBar } from "@/components/crm/team-chat/team-chat-bar";
-import type { Drafts } from "@/components/crm/team-chat/team-chat-input";
 import { TeamChatTab } from "@/components/crm/team-chat/team-chat-tab";
 import { useTeamUnread } from "@/lib/chat/team-chat";
 import { useLeads } from "@/lib/store/leads-store";
@@ -36,7 +35,6 @@ function CrmPageContent() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "tickets";
   const inChat = tab === "team-chat";
-  const [drafts] = useState<Drafts>(() => new Map());
   const [addOpen, setAddOpen] = useState(false);
   const newLeadCount = useLeads().filter((l) => l.status === "new").length;
   const teamUnread = useTeamUnread();
@@ -150,11 +148,11 @@ function CrmPageContent() {
         </TabsContent>
 
         <TabsContent value="team-chat" className="pt-6">
-          <TeamChatTab drafts={drafts} />
+          <TeamChatTab />
         </TabsContent>
       </Tabs>
 
-      {!inChat && <TeamChatBar drafts={drafts} />}
+      {!inChat && <TeamChatBar />}
 
       <TaskFormDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>

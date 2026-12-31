@@ -15,6 +15,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { TeamChatButton } from "@/components/crm/team-chat/team-chat-button";
 import { NotificationPanel } from "@/components/layout/notification-panel";
 import { SantaHat } from "@/components/festive/santa-hat";
 import { SnowEdge } from "@/components/festive/snow-edge";
@@ -53,6 +54,7 @@ export function TopNavbar() {
       <div className="flex shrink-0 items-center gap-2">
         <GlobalSearch />
 
+        <TeamChatButton />
         <NotificationPanel rows={notificationRows} onMarkAllRead={markAllRead} />
 
         <div className="lg:hidden">
