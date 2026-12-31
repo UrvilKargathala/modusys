@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MessagesSquare } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import { latestRows } from "@/lib/chat/latest";
 import { useTeamFeed, useTeamUnread, type TeamFilters } from "@/lib/chat/team-chat";
 import { lastSeenLabel } from "@/lib/chat/when";
@@ -23,9 +23,9 @@ export function TeamChatBar() {
   return (
     <Link
       href="/crm?tab=team-chat&chat=all"
-      className="sticky bottom-0 z-20 mt-auto flex items-center gap-3 rounded-xl border border-grey-100 bg-popover px-3 py-2.5 shadow-lg outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary lg:px-4"
+      className="sticky bottom-0 z-20 mt-auto flex w-fit max-w-full items-center gap-3 self-end rounded-2xl border border-grey-100 bg-popover py-2 pl-2 pr-4 shadow-lg outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary sm:w-80 sm:pr-3"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
         <MessagesSquare className="h-4 w-4" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -36,15 +36,11 @@ export function TeamChatBar() {
               <span className="font-number">{unread > 99 ? "99+" : unread}</span> new
             </span>
           )}
+          {latest && <span className="ml-auto shrink-0 text-[11px] font-number font-normal text-grey-600 max-sm:hidden">{lastSeenLabel(latest.at)}</span>}
         </span>
-        <span className="truncate text-xs font-body text-grey-600">
+        <span className="truncate text-xs font-body text-grey-600 max-sm:hidden">
           {latest ? <><span className="font-medium text-grey-800">{sender}:</span> {latest.text}</> : quiet}
         </span>
-      </span>
-      {latest && <span className="shrink-0 text-xs font-number text-grey-500 max-sm:hidden">{lastSeenLabel(latest.at)}</span>}
-      <span className="flex shrink-0 items-center gap-1 text-sm font-body font-medium text-primary">
-        <span className="max-sm:sr-only">Open chat</span>
-        <ChevronRight className="h-4 w-4" />
       </span>
     </Link>
   );
