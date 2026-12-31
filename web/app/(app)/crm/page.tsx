@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Settings, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -13,6 +13,7 @@ import { LeadsTab } from "@/components/crm/leads/leads-tab";
 import { VendorsTab } from "@/components/crm/vendors/vendors-tab";
 import { ServicesTab } from "@/components/crm/services/services-tab";
 import { TeamChatBar } from "@/components/crm/team-chat/team-chat-bar";
+import type { Drafts } from "@/components/crm/team-chat/team-chat-input";
 import { TeamChatTab } from "@/components/crm/team-chat/team-chat-tab";
 import { useTeamUnread } from "@/lib/chat/team-chat";
 import { useLeads } from "@/lib/store/leads-store";
@@ -31,11 +32,11 @@ const tabLabels: Record<string, string> = {
 };
 
 function CrmPageContent() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab") ?? "tickets";
   const inChat = tab === "team-chat";
+  const [drafts] = useState<Drafts>(() => new Map());
   const [addOpen, setAddOpen] = useState(false);
   const newLeadCount = useLeads().filter((l) => l.status === "new").length;
   const teamUnread = useTeamUnread();
@@ -54,7 +55,7 @@ function CrmPageContent() {
   const setTab = (value: string) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", value);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}?${params}`);
   };
 
   useEffect(() => {
@@ -149,11 +150,11 @@ function CrmPageContent() {
         </TabsContent>
 
         <TabsContent value="team-chat" className="pt-6">
-          <TeamChatTab />
+          <TeamChatTab drafts={drafts} />
         </TabsContent>
       </Tabs>
 
-      {!inChat && <TeamChatBar />}
+      {!inChat && <TeamChatBar drafts={drafts} />}
 
       <TaskFormDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>

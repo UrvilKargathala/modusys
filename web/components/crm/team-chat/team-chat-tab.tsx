@@ -12,10 +12,9 @@ import { cn } from "@/lib/utils";
 const ALL_TEAM = "all";
 const DETAILS_FIT_FROM = 1080;
 
-export function TeamChatTab() {
+export function TeamChatTab({ drafts }: { drafts: Drafts }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [drafts] = useState<Drafts>(() => new Map());
   const cameFromList = useRef(false);
   const frame = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(false);
