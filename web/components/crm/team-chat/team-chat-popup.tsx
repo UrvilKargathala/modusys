@@ -36,7 +36,7 @@ export function TeamChatPopup({ filters, drafts, onClose }: { filters: TeamFilte
       }}
       className="fixed bottom-20 right-4 z-40 flex h-[min(40rem,calc(100dvh-10rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-grey-100 bg-popover shadow-2xl outline-none duration-200 animate-in fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none lg:bottom-6 lg:right-6 lg:h-[min(40rem,calc(100dvh-3rem))]"
     >
-      <header className="flex items-center gap-1 bg-primary py-3 pl-4 pr-2 text-white">
+      <header className="flex items-center gap-1 bg-own-bubble py-3 pl-4 pr-2 text-white">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-heading font-semibold">Team Chat</h2>
           <p className="truncate text-xs font-body">Everyone can see this chat</p>

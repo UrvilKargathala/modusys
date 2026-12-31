@@ -44,23 +44,23 @@ export function TeamChatBar({ drafts }: { drafts: Drafts }) {
           e.preventDefault();
           setOpen(true);
         }}
-        className={cn("sticky bottom-0 z-20 mt-auto flex w-fit max-w-full items-center gap-3 self-end rounded-2xl border border-grey-100 bg-popover py-2 pl-2 pr-4 shadow-lg outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary sm:w-80 sm:pr-3", open && "invisible")}
+        className={cn("sticky bottom-0 z-20 mt-auto flex w-fit max-w-full items-center gap-3 self-end rounded-2xl bg-own-bubble py-2.5 pl-2.5 pr-4 text-white shadow-xl shadow-own-bubble/40 outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-80", open && "invisible")}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
-          <MessagesSquare className="h-4 w-4" />
+        {unread > 0 && (
+          <span className="absolute -right-2 -top-2.5 rounded-full bg-error px-2 py-1 text-xs font-heading font-semibold leading-none text-white ring-2 ring-popover">
+            <span className="font-number">{unread > 99 ? "99+" : unread}</span> new
+          </span>
+        )}
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
+          <MessagesSquare className="h-5 w-5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center gap-2 text-sm font-heading font-semibold text-grey-900">
+          <span className="flex items-center gap-2 text-base font-heading font-semibold leading-tight">
             Team Chat
-            {unread > 0 && (
-              <span className="rounded-full bg-error px-1.5 py-0.5 text-[11px] font-normal leading-none text-white">
-                <span className="font-number">{unread > 99 ? "99+" : unread}</span> new
-              </span>
-            )}
-            {latest && <span className="ml-auto shrink-0 text-[11px] font-number font-normal text-grey-600 max-sm:hidden">{lastSeenLabel(latest.at)}</span>}
+            {latest && <span className="ml-auto shrink-0 text-[11px] font-number font-normal max-sm:hidden">{lastSeenLabel(latest.at)}</span>}
           </span>
-          <span className="truncate text-xs font-body text-grey-600 max-sm:hidden">
-            {latest ? <><span className="font-medium text-grey-800">{sender}:</span> {latest.text}</> : quiet}
+          <span className="truncate text-xs font-body max-sm:hidden">
+            {latest ? <><span className="font-semibold">{sender}:</span> {latest.text}</> : quiet}
           </span>
         </span>
       </Link>
