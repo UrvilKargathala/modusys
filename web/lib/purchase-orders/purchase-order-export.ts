@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { COMPANY_GST, PO_GROUPS, highlightFor, poStatusLabel, lineAmount, poTotals, type PurchaseOrder, type Vendor } from "@shared/purchase-order";
+import { COMPANY_GST, PO_GROUPS, highlightFor, mostUsed, poStatusLabel, lineAmount, poTotals, sortOtherPanel, type PoCabinet, type PurchaseOrder, type PurchaseOrderLine, type Vendor } from "@shared/purchase-order";
 import type { Customer } from "@shared/models/customer";
 
 export type PoBranding = { companyName: string; address: string; email: string; phone: string };
@@ -83,7 +83,7 @@ export const PO_EXPORT_PARTS: { key: PoExportPart; label: string }[] = [
   { key: "components", label: "Components only" },
   { key: "hardware", label: "Hardware only" },
 ];
-export const PO_EXCEL_PARTS: { key: PoExportPart; label: string }[] = [...PO_EXPORT_PARTS, { key: "cutlist", label: "Cut List" }, { key: "ledger", label: "Hardware Product Ledger" }];
+export const PO_EXCEL_PARTS: { key: PoExportPart; label: string }[] = [...PO_EXPORT_PARTS, { key: "cabinets", label: "Purchase Order" }, { key: "cutlist", label: "Cut List" }, { key: "ledger", label: "Hardware Product Ledger" }];
 export const PO_PDF_PARTS: { key: PoExportPart; label: string }[] = [
   { key: "full", label: "Unit Wise All Details" },
   { key: "components", label: "Purchase Order With Components" },
@@ -121,6 +121,29 @@ export function listedCabinets(po: PurchaseOrder): number[] {
     ? Object.keys(po.material.cabinets ?? {}).map(Number)
     : po.lines.filter((l) => l.group === "carcass").map((l) => l.srNo);
   return [...new Set(nos)].filter((n) => n > 0).sort((x, y) => x - y);
+}
+
+export function cabinetSummary(po: PurchaseOrder, no: number) {
+  const cab: Partial<PoCabinet> = po.material.cabinets?.[String(no)] ?? { label: `Cabinet ${no}` };
+  const rows = po.lines.filter((l) => l.srNo === no && l.group === "carcass");
+  const common = (k: "internalColour" | "externalColour" | "material") => mostUsed(rows.map((l) => l[k])) || cab[k] || "";
+  return {
+    cab,
+    rows,
+    type: cab.label || cab.designType || "",
+    sqft: rows.reduce((t, l) => t + l.sqft, 0),
+    material: common("material"),
+    externalColour: common("externalColour"),
+    internalColour: common("internalColour"),
+  };
+}
+
+export function panelSections(po: PurchaseOrder, group: string, lines: PurchaseOrderLine[]): { grouped: boolean; sections: ReturnType<typeof byCabinet> } {
+  if (po.material.direct && (group === "shutter" || group === "other-panel")) return { grouped: false, sections: [{ srNo: 0, name: "", rows: lines.map((l, i) => ({ l, sr: String(i + 1) })) }] };
+  const cabinets = byCabinet(po, group);
+  if (group !== "other-panel" || !po.material.otherPanelSort) return { grouped: true, sections: cabinets };
+  const sorted = sortOtherPanel(cabinets.flatMap((c) => c.rows.map((r) => ({ ...r.l, sr: r.sr }))), po.material.otherPanelSort);
+  return { grouped: false, sections: [{ srNo: 0, name: "", rows: sorted.map((x) => ({ l: x as PurchaseOrderLine, sr: x.sr })) }] };
 }
 
 export function cabinetTitle(po: PurchaseOrder, c: { srNo: number; name: string }) {
@@ -173,12 +196,15 @@ export function carcassHeadingCells(po: PurchaseOrder, c: ReturnType<typeof byCa
 }
 
 export const HW_HEADERS = ["Sr", "Brand", "Description", "Design", "Article No", "Category", "Unit", "Qty", "MRP", "Discount %", "Rate", "Amount", "Remarks"];
+export const PO_CABINET_HEADERS = ["Sr", "Cabinet Name", "Design", "Width", "Depth", "Height", "Qty", "Sq.Ft", "Material", "External Colour", "Internal Colour", "Remarks"];
+export const PO_PANEL_HEADERS = ["Sr", "Description", "Design", "Width", "Depth/Thk", "Height", "Qty", "Sq.Ft", "Material", "External Colour", "Internal Colour", "Remarks"];
 export const PANEL_HEADERS = ["Sr", "Description", "Design", "Width", "Thk", "Height", "Qty", "Sq.Ft", "Rate", "Amount", "Material", "Internal Brand & Colour", "External Brand & Colour", "Remarks"];
 
 export function downloadPoExcel(po: PurchaseOrder, part: PoExportPart, ctx: PoExportContext) {
   const sheetFills: { name: string; aoa: (string | number)[][]; fills: (string | undefined)[]; cols: number }[] = [];
   if (part === "cutlist") return downloadCutList(po);
   if (part === "ledger") return downloadLedger(po, ctx);
+  if (part === "cabinets") return void import("@/lib/purchase-orders/purchase-order-excel").then((m) => m.downloadPurchaseOrderExcel(po, ctx));
   const wb = XLSX.utils.book_new();
   const partial = part === "components" || part === "hardware";
   const keys = groupsFor(part).map((g) => g.key);
