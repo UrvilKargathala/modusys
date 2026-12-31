@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AlertTriangle, CircleCheckBig, ClipboardList, Hammer, Paperclip, Plus, Search, Wrench } from "lucide-react";
 import { TabKpis } from "@/components/crm/tab-kpis";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,6 @@ export function ServicesTab() {
   const { items, status: load } = useServices();
   const customers = useCustomers();
   const users = useOrgUsers();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const openId = searchParams.get("service");
@@ -73,7 +72,7 @@ export function ServicesTab() {
     const params = new URLSearchParams(searchParams);
     if (id) params.set("service", id);
     else params.delete("service");
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}?${params}`);
   };
 
   const opened = openId ? items.find((s) => s.id === openId) : undefined;
