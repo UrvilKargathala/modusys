@@ -53,7 +53,7 @@ export function useSaveDriveSettings() {
   });
 }
 
-type AddedFolders = { added: { customers: number; shared: boolean }; view: DriveSettingsView };
+type AddedFolders = { added: { customers: number; shared: boolean; stages: boolean }; view: DriveSettingsView };
 
 async function addFolders(): Promise<AddedFolders> {
   const res = await fetch(`${URL}/folders`, { method: "POST" });

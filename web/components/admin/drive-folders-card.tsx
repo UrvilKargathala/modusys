@@ -18,19 +18,22 @@ import { useAddDriveFolders } from "@/lib/hooks/use-drive-settings";
 import { toastStore } from "@/lib/store/toast-store";
 import type { DriveSettingsView } from "@shared/drive-settings";
 
+const joinWords = new Intl.ListFormat("en-GB");
 const customerWord = (n: number) => `${n} ${n === 1 ? "customer" : "customers"}`;
 
 export function DriveFoldersCard({ view, unsaved }: { view: DriveSettingsView; unsaved: boolean }) {
   const add = useAddDriveFolders();
   const [asking, setAsking] = useState(false);
   const total = view.toAdd.reduce((sum, g) => sum + g.customers.length, 0);
-  const places = [total > 0 && customerWord(total), view.sharedToAdd && "the shared folders"].filter(Boolean).join(" and ");
+  const places = joinWords.format(
+    [view.stagesToAdd && "the stage folders", total > 0 && customerWord(total), view.sharedToAdd && "the shared folders"].filter((p) => p !== false),
+  );
 
   const submit = () => {
     setAsking(false);
     add.mutate(undefined, {
       onSuccess: ({ added }) =>
-        toastStore.show(added.customers > 0 || added.shared ? "Adding the missing folders to Google Drive" : "No folders are missing", "success"),
+        toastStore.show(added.customers > 0 || added.shared || added.stages ? "Updating the folders in Google Drive" : "No folders are missing", "success"),
       onError: (e) => toastStore.show(e.message, "error"),
     });
   };
@@ -41,7 +44,8 @@ export function DriveFoldersCard({ view, unsaved }: { view: DriveSettingsView; u
         <h2 className="font-heading text-sm font-semibold text-grey-900">Folders in Google Drive</h2>
         <p className="text-xs font-body text-grey-500">
           New customers get their folders by themselves: Received Data with Measurements, and Generated Data with Drawings, Selections, PDF
-          Documents, PI and Production Documents. Cancelled customers get only their own folder.
+          Documents, PI and Production Documents. Cancelled customers get only their own folder. When a customer&apos;s stage changes in
+          the CRM, their folder moves to the same stage in Drive.
         </p>
       </div>
 
@@ -52,6 +56,12 @@ export function DriveFoldersCard({ view, unsaved }: { view: DriveSettingsView; u
       ) : (
         <>
           <ul aria-label="Folders to add" className="divide-y divide-grey-100 rounded-lg border border-grey-100 bg-card">
+            {view.stagesToAdd && (
+              <li className="px-3 py-2 pl-9 text-sm font-body text-grey-900">
+                One folder for each CRM stage, Inquiry to Cancelled
+                <span className="block text-xs text-grey-500">Each customer&apos;s folder then moves to their current stage.</span>
+              </li>
+            )}
             {view.toAdd.map((g) => (
               <li key={g.folder}>
                 <details className="group">
@@ -85,7 +95,7 @@ export function DriveFoldersCard({ view, unsaved }: { view: DriveSettingsView; u
           <AlertDialogHeader>
             <AlertDialogTitle>Add the missing folders to Google Drive?</AlertDialogTitle>
             <AlertDialogDescription>
-              This covers {places}. Everyone who can open the shared drive will see them. Folders that already exist are not changed. modusys never deletes Drive folders, so removing one later is done by hand.
+              This covers {places}. Everyone who can open the shared drive will see them. {view.stagesToAdd ? "Stage folders that already exist get a new number, and customer folders move to their current stage. Files inside and links to them stay the same." : "Folders that already exist are not changed."} modusys never deletes Drive folders, so removing one later is done by hand.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

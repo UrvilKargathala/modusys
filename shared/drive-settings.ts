@@ -10,6 +10,7 @@ export type DriveSettingsView = {
   jobs: DriveJobCounts;
   toAdd: DriveFolderGroup[];
   sharedToAdd: boolean;
+  stagesToAdd: boolean;
 };
 
 export const DRIVE_CHOSEN_MAX = 200;
