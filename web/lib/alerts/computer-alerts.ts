@@ -10,6 +10,7 @@ type Saved = { userId: string; token: string };
 const SAVED_KEY = "computer-alerts";
 const wantedKey = (userId: string) => `computer-alerts-on:${userId}`;
 const SIGN_OUT_WAIT_MS = 3000;
+const CONNECT_WAIT_MS = 30000;
 
 let state: ComputerAlertsState = "hidden";
 let config: Config | null = null;
@@ -58,6 +59,13 @@ async function loadConfig(): Promise<Config | null> {
   return config;
 }
 
+function withinLimit<T>(work: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("the push service did not answer")), CONNECT_WAIT_MS);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 async function browserToken(c: Config) {
   const [{ getApps, initializeApp }, { getMessaging, getToken }, registration] = await Promise.all([
     import("firebase/app"),
@@ -69,7 +77,7 @@ async function browserToken(c: Config) {
 }
 
 async function connect(userId: string, c: Config) {
-  const token = await browserToken(c);
+  const token = await withinLimit(browserToken(c));
   if (activeUser !== userId) return;
   const old = readSaved();
   await send("POST", token);
