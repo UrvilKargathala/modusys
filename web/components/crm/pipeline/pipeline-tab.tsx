@@ -21,6 +21,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { getPriority } from "@shared/constants/priority";
 import { isOpenStage, QUIET_DAYS } from "@shared/crm-kpis";
+import { useYearScope } from "@/lib/store/years-store";
 
 const CLOSED_STAGES = new Set<PipelineStageKey>(["site-completed", "cancel-order"]);
 const ZERO_COUNT_DEFAULT_COLLAPSED = new Set<PipelineStageKey>(["ready-to-dispatch"]);
@@ -29,7 +30,9 @@ const defaultFilters: PipelineFilters = { search: "", minOffer: "", maxOffer: ""
 
 export function PipelineTab() {
   const effectiveStages = useEffectivePipelineStages();
-  const storeCustomers = useCustomers();
+  const everyCustomer = useCustomers();
+  const scope = useYearScope();
+  const storeCustomers = useMemo(() => everyCustomer.filter((c) => scope.customerIn(c.id)), [everyCustomer, scope]);
   const [customers, setCustomers] = useState<Customer[]>(storeCustomers);
   useEffect(() => setCustomers(storeCustomers), [storeCustomers]);
   const [view, setView] = useLocalStorage<PipelineView>("modusys.pipeline.view", "kanban");

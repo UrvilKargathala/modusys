@@ -11,6 +11,7 @@ import { CabinetTypeSection } from "@/components/templates/cabinet-type-section"
 import { UnitTypeSection } from "@/components/templates/unit-type-section";
 import { TemplateHub } from "@/components/templates/template-hub";
 import { ColourPaletteSection } from "@/components/templates/colour-palette-section";
+import { YearsSection } from "@/components/templates/years-section";
 import { quoteTemplateStore, useOwnFactory } from "@/lib/store/quote-template-store";
 import { toastStore } from "@/lib/store/toast-store";
 
@@ -21,6 +22,7 @@ const topTabs = [
   { value: "cabinet-type", label: "Cabinet Type" },
   { value: "template", label: "Template" },
   { value: "palette", label: "Colour Palette" },
+  { value: "years", label: "Years" },
 ];
 
 function TemplatesPageContent() {
@@ -91,6 +93,8 @@ function TemplatesPageContent() {
               <TemplateHub />
             ) : t.value === "palette" ? (
               <ColourPaletteSection />
+            ) : t.value === "years" ? (
+              <YearsSection />
             ) : (
               <EmptyState icon={Construction} message={`${t.label} is coming in a later phase.`} />
             )}

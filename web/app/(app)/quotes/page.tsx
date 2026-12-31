@@ -44,8 +44,7 @@ import { QUOTE_SPEC_COLUMNS, quoteSpecValues } from "@/lib/quotes/quote-spec-col
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
-import { useSelectedYear } from "@/lib/store/year-store";
-import { quoteShowsInYear } from "@shared/year";
+import { useYearScope } from "@/lib/store/years-store";
 
 const Q_HEADS: Record<string, string> = {
   quoteNumber: "Quote No.", customer: "Customer", date: "Date", productType: "Product Type", finalAmount: "Final Amount",
@@ -92,8 +91,9 @@ export default function QuotesPage() {
   const pathname = usePathname();
   const view: keyof typeof VIEWS = pathname.endsWith("/draft") ? "draft" : pathname.endsWith("/confirmed") ? "confirmed" : pathname.endsWith("/cancelled") ? "cancelled" : "all";
   const allQuotes = useQuotes();
-  const { year, current } = useSelectedYear();
-  const quotes = useMemo(() => allQuotes.filter((q) => quoteShowsInYear(q, year, current)), [allQuotes, year, current]);
+  const scope = useYearScope();
+  const year = scope.year;
+  const quotes = useMemo(() => allQuotes.filter(scope.showsQuote), [allQuotes, scope]);
   const customers = useCustomers();
   const architects = useArchitects();
   const productTypes = useMaterialItems("product-type");

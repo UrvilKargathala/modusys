@@ -14,6 +14,10 @@ import {
 import { Search, Eye, Pencil, Trash2, Plus, Building2, AlertTriangle, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { useYearScope } from "@/lib/store/years-store";
+import { CarryForwardDialog } from "@/components/templates/carry-forward-dialog";
+import { Button } from "@/components/ui/button";
+import { CalendarRange } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ArchitectFormDialog } from "@/components/architects/architect-form-dialog";
 import { ArchitectsCsvPanel } from "@/components/architects/architects-csv-panel";
@@ -48,7 +52,10 @@ export function ArchitectsTable() {
   const canEdit = currentUser.role === "super-admin" || currentUser.role === "admin";
   const canDelete = currentUser.role === "super-admin";
 
-  const architects = useArchitects();
+  const allArchitects = useArchitects();
+  const scope = useYearScope();
+  const architects = useMemo(() => allArchitects.filter((a) => scope.architectIn(a.id)), [allArchitects, scope]);
+  const [carryOpen, setCarryOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [addOpen, setAddOpen] = useState(false);
@@ -57,12 +64,12 @@ export function ArchitectsTable() {
 
   const duplicateNames = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const a of architects) {
+    for (const a of allArchitects) {
       const key = fullName(a).toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return new Set([...counts.entries()].filter(([, count]) => count > 1).map(([name]) => name));
-  }, [architects]);
+  }, [allArchitects]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -181,6 +188,12 @@ export function ArchitectsTable() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ArchitectsCsvPanel />
+          {canEdit && allArchitects.length > architects.length && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setCarryOpen(true)}>
+              <CalendarRange className="h-4 w-4" />
+              Add from previous year
+            </Button>
+          )}
           <GlassButton material="tinted" size="sm" onClick={() => setAddOpen(true)} className="bg-primary font-body font-semibold text-white">
             <Plus className="h-4 w-4" />
             Add Architect
@@ -189,7 +202,7 @@ export function ArchitectsTable() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Building2} message="No architects yet. Add one to get started." cta={{ label: "Add Architect", onClick: () => setAddOpen(true) }} />
+        <EmptyState icon={Building2} message={allArchitects.length > architects.length && !search ? `No architects in ${scope.year} yet. Add one, or bring architects in from a previous year.` : "No architects yet. Add one to get started."} cta={{ label: "Add Architect", onClick: () => setAddOpen(true) }} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-grey-100">
           <table className="w-full text-left">
@@ -268,6 +281,8 @@ export function ArchitectsTable() {
           }}
         />
       )}
+
+      <CarryForwardDialog open={carryOpen} onOpenChange={setCarryOpen} year={scope.year} show="architects" />
 
       <DeleteArchitectDialog
         open={!!deleteTarget}

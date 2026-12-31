@@ -27,6 +27,10 @@ import { getCurrentUser, CURRENT_USER_ID } from "@/lib/auth/session";
 import { findStage, stageColorTokens } from "@shared/constants/pipelineStages";
 import type { Customer } from "@shared/models/customer";
 import { Plus, Users } from "lucide-react";
+import { useYearScope } from "@/lib/store/years-store";
+import { CarryForwardDialog } from "@/components/templates/carry-forward-dialog";
+import { Button } from "@/components/ui/button";
+import { CalendarRange } from "lucide-react";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
 import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
 import { EditedTag } from "@/components/shared/edited-tag";
@@ -54,7 +58,10 @@ export function CustomersTable() {
   const canEdit = currentUser.role === "super-admin" || currentUser.role === "admin";
   const canDelete = currentUser.role === "super-admin";
 
-  const customers = useCustomers();
+  const allCustomers = useCustomers();
+  const scope = useYearScope();
+  const customers = useMemo(() => allCustomers.filter((c) => scope.customerIn(c.id)), [allCustomers, scope]);
+  const [carryOpen, setCarryOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
   const [addOpen, setAddOpen] = useState(false);
@@ -177,6 +184,12 @@ export function CustomersTable() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <CustomersCsvPanel />
+          {canEdit && allCustomers.length > customers.length && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setCarryOpen(true)}>
+              <CalendarRange className="h-4 w-4" />
+              Add from previous year
+            </Button>
+          )}
           <GlassButton material="tinted" size="sm" onClick={() => setAddOpen(true)} className="bg-primary font-body font-semibold text-white">
             <Plus className="h-4 w-4" />
             Add Customer
@@ -185,7 +198,7 @@ export function CustomersTable() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Users} message="No customers yet. Add one to get started." cta={{ label: "Add Customer", onClick: () => setAddOpen(true) }} />
+        <EmptyState icon={Users} message={allCustomers.length > customers.length && !search ? `No customers in ${scope.year} yet. Add one, or bring customers in from a previous year.` : "No customers yet. Add one to get started."} cta={{ label: "Add Customer", onClick: () => setAddOpen(true) }} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-grey-100">
           <table className="w-full text-left">
@@ -302,6 +315,8 @@ export function CustomersTable() {
           }}
         />
       )}
+
+      <CarryForwardDialog open={carryOpen} onOpenChange={setCarryOpen} year={scope.year} show="customers" />
 
       <DeleteCustomerDialog
         open={!!deleteTarget}

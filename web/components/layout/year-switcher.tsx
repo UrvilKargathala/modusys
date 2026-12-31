@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel
 import { useQuotes } from "@/lib/store/quotes-store";
 import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { setSelectedYear, useSelectedYear } from "@/lib/store/year-store";
+import { useYears } from "@/lib/store/years-store";
 import { recordYear, yearList } from "@shared/year";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +14,10 @@ export function YearSwitcher({ variant = "pill", collapsed = false }: { variant?
   const { year, current, isCurrent } = useSelectedYear();
   const quotes = useQuotes();
   const orders = usePurchaseOrders();
+  const made = useYears().years;
   const years = useMemo(
-    () => yearList([year, ...quotes.map((q) => recordYear(q.date, q.createdAt)), ...orders.map((o) => recordYear(o.poDate, o.createdAt))], current),
-    [quotes, orders, year, current]
+    () => yearList([year, ...made.map((y) => y.year), ...quotes.map((q) => recordYear(q.date, q.createdAt)), ...orders.map((o) => recordYear(o.poDate, o.createdAt))], current),
+    [quotes, orders, made, year, current]
   );
   const label = `Year ${year}${isCurrent ? "" : ", an earlier year"}. Change year`;
 

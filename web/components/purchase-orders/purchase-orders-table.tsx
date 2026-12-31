@@ -37,8 +37,7 @@ import { DEFAULT_PO_STATUSES, statusColourStyle } from "@shared/models/material"
 import { asPoStatus, isDeliveryDone, isFixedPoStatus, PO_STATUS_LABEL, poStatusLabel, poStatusList, poTotals, type PoStatus, type PurchaseOrder } from "@shared/purchase-order";
 import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
 import { EditedTag } from "@/components/shared/edited-tag";
-import { useSelectedYear } from "@/lib/store/year-store";
-import { orderShowsInYear } from "@shared/year";
+import { useYearScope } from "@/lib/store/years-store";
 
 const PO_TO_QUOTE_TONE: Record<string, StatusKey> = { pending: "in-production", confirmed: "in-procurement", "in-production": "in-production", delivered: "completed" };
 const statusClass = (st: string) => (st === "pending" ? "bg-error-transparent text-error-700" : PO_TO_QUOTE_TONE[st] ? `${statusConfig[PO_TO_QUOTE_TONE[st]].bg} ${statusConfig[PO_TO_QUOTE_TONE[st]].color}` : "bg-grey-transparent text-grey-700");
@@ -50,8 +49,8 @@ export function PurchaseOrdersTable({ onNew, quoteId, onClearQuote, direct = fal
   const router = useRouter();
   const baseOf = (o: PurchaseOrder) => (proforma ? "/proforma-invoices" : o.material.direct ? "/direct-purchase-orders" : "/purchase-orders");
   const allOrders = usePurchaseOrders();
-  const { year, current } = useSelectedYear();
-  const orders = useMemo(() => allOrders.filter((o) => orderShowsInYear(o, year, current) && (proforma ? !!o.material.proforma : !o.material.proforma && (mode === "all" || !!o.material.direct === (mode === "direct")))), [allOrders, mode, proforma, year, current]);
+  const scope = useYearScope();
+  const orders = useMemo(() => allOrders.filter((o) => scope.showsOrder(o) && (proforma ? !!o.material.proforma : !o.material.proforma && (mode === "all" || !!o.material.direct === (mode === "direct")))), [allOrders, mode, proforma, scope]);
   const template = usePurchaseTemplateSettings();
   const materials = useMaterialItems(proforma ? "proforma-order-status" : "purchase-order-status");
   const statusCategory = proforma ? "proforma-order-status" : "purchase-order-status";
