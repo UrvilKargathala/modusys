@@ -14,6 +14,7 @@ import { useCustomers } from "@/lib/store/customers-store";
 import { useTasks } from "@/lib/store/tasks-store";
 import { useOrgUsers } from "@/lib/store/users-store";
 import { customerPanelStore } from "@/lib/store/customer-panel-store";
+import { notificationPage } from "@shared/notification-link";
 import { getVirtualNotifications } from "@shared/notifications-feed";
 import { unsaved } from "@/lib/unsaved/unsaved-store";
 
@@ -57,12 +58,8 @@ export function useNotificationRows() {
         onMarkRead: () => notificationsStore.markRead(n.id),
         onClick: () => {
           notificationsStore.markRead(n.id);
-          if (n.type === "leave-requested") go("/admin/leaves");
-          else if (n.type === "leave-approved" || n.type === "leave-rejected") go("/leaves");
-          else if (n.type === "attendance-correction") go(n.relatedTaskId || "/attendance/calendar");
-          else if (n.type === "vendor-enquiry") go(n.relatedTaskId || "/crm?tab=vendors");
-          else if (n.type === "service-assigned") go(n.relatedTaskId || "/crm?tab=services");
-          else if (n.type === "app-error") go(n.relatedTaskId || "/admin/logs?tab=errors");
+          const page = notificationPage(n.type, n.relatedTaskId);
+          if (page) go(page);
           else taskPanelStore.open(n.relatedTaskId);
         },
       };

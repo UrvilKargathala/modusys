@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { computerAlerts } from "@/lib/alerts/computer-alerts";
 import type { OrgUser } from "@shared/models/user";
 
 export let CURRENT_USER_ID = "";
@@ -58,6 +59,7 @@ export function setSessionUser(user: OrgUser | null) {
 }
 
 export async function signOut() {
+  await computerAlerts.signOut().catch(() => {});
   await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {});
   navigator.serviceWorker?.controller?.postMessage("clear-private");
   setUser(null);
@@ -66,6 +68,7 @@ export async function signOut() {
 export async function signOutEverywhere(): Promise<boolean> {
   const res = await fetch("/api/auth/sign-out-everywhere", { method: "POST" }).catch(() => null);
   if (!res?.ok) return false;
+  void computerAlerts.signOut().catch(() => {});
   navigator.serviceWorker?.controller?.postMessage("clear-private");
   setUser(null);
   return true;

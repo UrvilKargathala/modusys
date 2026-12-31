@@ -81,3 +81,58 @@ function navigate(request) {
     return offline();
   });
 }
+
+const IS_SAFARI = /Safari\//.test(self.navigator.userAgent) && !/Chrome|Chromium|Edg/.test(self.navigator.userAgent);
+const OPEN_REPLY_MS = 700;
+
+self.addEventListener("push", (event) => {
+  let alert = {};
+  try {
+    alert = event.data.json().data || {};
+  } catch {
+    alert = {};
+  }
+  event.waitUntil(showAlert(alert));
+});
+
+async function showAlert(alert) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (!IS_SAFARI && windows.some((w) => w.focused)) return;
+  await self.registration.showNotification(alert.title || "Modusys", {
+    body: alert.body || "You have a new update",
+    icon: "/icons/icon-192.png?v=2",
+    data: { url: alert.url || "/crm" },
+    ...(alert.tag && { tag: alert.tag, renotify: true }),
+  });
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openAlert((event.notification.data && event.notification.data.url) || "/crm"));
+});
+
+async function openAlert(link) {
+  const target = new URL(link, self.location.origin);
+  const url = target.origin === self.location.origin ? target.pathname + target.search : "/crm";
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  windows.sort((a, b) => Number(b.visibilityState === "visible") - Number(a.visibilityState === "visible"));
+  for (const w of windows) {
+    if (await opensLink(w, url)) {
+      await w.focus().catch(() => {});
+      return;
+    }
+  }
+  await self.clients.openWindow(url);
+}
+
+function opensLink(client, url) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), OPEN_REPLY_MS);
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    client.postMessage({ type: "open-alert", url }, [channel.port2]);
+  });
+}

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Drafts } from "@/components/crm/team-chat/team-chat-input";
 
-export const TEAM_CHAT_PAGE = "/crm?tab=team-chat&chat=all";
+export { TEAM_CHAT_PAGE } from "@shared/notification-link";
 
 const POPUP_FITS = "(min-width: 768px)";
 
@@ -20,7 +20,7 @@ const set = (next: boolean) => {
 
 export const teamChatPopup = {
   canOpen: () => !onChatPage && window.matchMedia(POPUP_FITS).matches,
-  open(from: HTMLElement) {
+  open(from: HTMLElement | null) {
     opener = from;
     set(true);
   },
