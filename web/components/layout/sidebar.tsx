@@ -13,6 +13,7 @@ import { pwaInstallStore, usePwaInstall, isStandalone } from "@/lib/store/pwa-in
 import { useCurrentUser, signOut } from "@/lib/auth/session";
 import { useOwnFactory } from "@/lib/store/quote-template-store";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { YearSwitcher } from "@/components/layout/year-switcher";
 import { TeamChatButton } from "@/components/crm/team-chat/team-chat-button";
 import { NotificationPanel } from "@/components/layout/notification-panel";
 import { BrandLogo, BrandSymbol } from "@/components/shared/brand-logo";
@@ -215,6 +216,9 @@ export function Sidebar() {
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
+        </div>
+        <div className="mt-1">
+          <YearSwitcher variant="row" collapsed={collapsed} />
         </div>
         {attention.overdueTasks > 0 && (
           <Link

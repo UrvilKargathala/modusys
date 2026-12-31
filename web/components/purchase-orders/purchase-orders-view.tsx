@@ -16,6 +16,8 @@ import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useVendors } from "@/lib/store/vendors-store";
 import { formatInr } from "@/lib/format";
 import { poTotals } from "@shared/purchase-order";
+import { useSelectedYear } from "@/lib/store/year-store";
+import { orderShowsInYear } from "@shared/year";
 
 function View() {
   const router = useRouter();
@@ -25,7 +27,8 @@ function View() {
   const [create, setCreate] = useState<null | "choose" | "po" | "direct">(null);
   const [poQuote, setPoQuote] = useState<Quote | null>(null);
 
-  const allOrders = usePurchaseOrders().filter((o) => !o.material.proforma);
+  const { year, current } = useSelectedYear();
+  const allOrders = usePurchaseOrders().filter((o) => !o.material.proforma && orderShowsInYear(o, year, current));
   const vendors = useVendors();
   const orders = allOrders;
   const kpis = useMemo(() => {
