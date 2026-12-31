@@ -4,7 +4,19 @@ import type { PipelineStageKey } from "./constants/pipelineStages";
 
 export const DRIVE_PROJECTS_FOLDER = "01. Projects";
 export const DRIVE_FIRST_STATUS = "01. Inquiry";
-const DRIVE_CANCELLED_STATUS = "06. Cancelled";
+const DRIVE_CANCELLED_STATUS = "09. Cancelled";
+
+export const DRIVE_STATUS_FOLDERS = [
+  DRIVE_FIRST_STATUS,
+  "02. Quotation",
+  "03. Ongoing",
+  "04. Production",
+  "05. Manufacturing",
+  "06. Ready To Dispatch",
+  "07. Installation",
+  "08. Completed",
+  DRIVE_CANCELLED_STATUS,
+];
 
 export type FolderTree = { [name: string]: FolderTree };
 
@@ -23,21 +35,34 @@ export const DRIVE_SHARED_FOLDERS: FolderTree = {
 
 export const sameFolderName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+const withoutNumber = (name: string) => name.replace(/^\s*\d+\.\s*/, "");
+
+export type StatusFolderPlan = { name: string; id: string | null; rename: boolean };
+
+export function planStatusFolders(there: { id: string; name: string }[]): StatusFolderPlan[] {
+  return DRIVE_STATUS_FOLDERS.map((name) => {
+    const found =
+      there.find((f) => f.name === name) ??
+      there.find((f) => sameFolderName(withoutNumber(f.name), withoutNumber(name)));
+    return { name, id: found?.id ?? null, rename: !!found && found.name !== name };
+  });
+}
+
 export const DRIVE_STATUS_BY_STAGE: Record<PipelineStageKey, string> = {
   "website-inquiry": "01. Inquiry",
   "upcoming-inquiry": "01. Inquiry",
   "inquiry-in-process": "01. Inquiry",
   design: "01. Inquiry",
-  quotation: "01. Inquiry",
-  "onsite-measurements": "02. Ongoing",
-  "onsite-marking": "02. Ongoing",
-  production: "03. Production",
-  manufacturing: "03. Production",
-  "material-requirement-slip": "03. Production",
-  "ready-to-dispatch": "04. Installation",
-  installation: "04. Installation",
-  services: "04. Installation",
-  "site-completed": "05. Completed",
+  quotation: "02. Quotation",
+  "onsite-measurements": "03. Ongoing",
+  "onsite-marking": "03. Ongoing",
+  production: "04. Production",
+  manufacturing: "05. Manufacturing",
+  "material-requirement-slip": "04. Production",
+  "ready-to-dispatch": "06. Ready To Dispatch",
+  installation: "07. Installation",
+  services: "07. Installation",
+  "site-completed": "08. Completed",
   "cancel-order": DRIVE_CANCELLED_STATUS,
 };
 

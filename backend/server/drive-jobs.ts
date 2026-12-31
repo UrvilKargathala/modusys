@@ -18,7 +18,7 @@ import {
   uploadFromStorage,
 } from "./google-drive";
 import { customersMissingFolders, newestProject, projectForFiles } from "./customer-projects";
-import { DRIVE_SETTINGS_ID, getDriveSettings, sharedFoldersMissing } from "./drive-settings";
+import { DRIVE_SETTINGS_ID, getDriveSettings, sharedFoldersMissing, stageFoldersMissing } from "./drive-settings";
 import { driveOnFor, type DriveSettings } from "@shared/drive-settings";
 import { driveRetryMinutes } from "@shared/drive-copy";
 import {
@@ -31,6 +31,7 @@ import {
   drivePhotoLabel,
   driveProjectFolderName,
   driveStatusFolder,
+  planStatusFolders,
   sameFolderName,
   wantsSubfolders,
   type FolderTree,
@@ -41,13 +42,13 @@ const PROJECT_MARK = "modusysProject";
 const JOB_MARK = "modusysJob";
 const CLAIM_LOCK = 7_261_226;
 const BEAT_MS = 60_000;
-const SHARED_FOLDERS_JOB = "";
+const NO_PROJECT = "";
 
 const FOLDER_DELETED = "The customer's Drive folder was deleted. Restore it from the bin in Drive, then try again.";
 
 class FinalProblem extends Error {}
 
-type JobKind = "copy" | "move" | "rename" | "folder" | "subfolders" | "shared";
+type JobKind = "copy" | "move" | "rename" | "folder" | "subfolders" | "shared" | "stages";
 type Claimed = { id: string; projectId: string; kind: JobKind; tries: number };
 type Folders = Map<string, string>;
 
@@ -90,17 +91,29 @@ export async function queueDriveRename(tx: Prisma.TransactionClient, customerId:
   await queueFolderJobs(tx, "rename", projects.map((p) => p.id));
 }
 
-export async function queueMissingFolders(userId: string): Promise<{ customers: number; shared: boolean }> {
+async function queueStageFolders(tx: Prisma.TransactionClient, settings: DriveSettings) {
+  await queueFolderJobs(tx, "stages", [NO_PROJECT]);
+  const projects = await tx.customerProject.findMany({
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, customerId: true, driveFolderId: true },
+  });
+  const newest = new Map(projects.map((p) => [p.customerId, p]));
+  await queueFolderJobs(tx, "move", [...newest.values()].filter((p) => p.driveFolderId && driveOnFor(settings, p.customerId)).map((p) => p.id));
+}
+
+export async function queueMissingFolders(userId: string): Promise<{ customers: number; shared: boolean; stages: boolean }> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CLAIM_LOCK}::bigint)`;
     const settings = await getDriveSettings(tx);
+    const stages = await stageFoldersMissing(tx, settings);
+    if (stages) await queueStageFolders(tx, settings);
     const missing = await customersMissingFolders(tx, settings);
     for (const c of missing) {
       await queueFolderJobs(tx, wantsSubfolders(c.stage) ? "subfolders" : "folder", [await projectForFiles(tx, c.id, userId)]);
     }
     const shared = await sharedFoldersMissing(tx, settings);
-    if (shared) await queueFolderJobs(tx, "shared", [SHARED_FOLDERS_JOB]);
-    return { customers: missing.length, shared };
+    if (shared) await queueFolderJobs(tx, "shared", [NO_PROJECT]);
+    return { customers: missing.length, shared, stages };
   }, { timeout: 30_000 });
 }
 
@@ -181,12 +194,21 @@ async function folderInside(folders: Folders, parent: string, name: string): Pro
   return id;
 }
 
-async function statusFolderId(stage: string): Promise<string> {
-  const name = driveStatusFolder(stage) ?? DRIVE_FIRST_STATUS;
+const stageKey = (name: string) => `stage/${name}`;
+
+async function ensureStageFolders(folders: Folders) {
   const projects = await findFolder(driveId(), DRIVE_PROJECTS_FOLDER);
-  const status = projects && (await findFolder(projects.id, name));
-  if (!status) throw new Error(`folder "${DRIVE_PROJECTS_FOLDER} / ${name}" is missing`);
-  return status.id;
+  if (!projects) throw new Error(`folder "${DRIVE_PROJECTS_FOLDER}" is missing`);
+  for (const { name, id, rename } of planStatusFolders(await listFolders(projects.id))) {
+    if (id && rename) await renameFile(id, name);
+    folders.set(stageKey(name), id ?? (await createFolder(projects.id, name)).id);
+  }
+}
+
+async function statusFolderId(folders: Folders, stage: string): Promise<string> {
+  const key = stageKey(driveStatusFolder(stage) ?? DRIVE_FIRST_STATUS);
+  if (!folders.has(key)) await ensureStageFolders(folders);
+  return folders.get(key)!;
 }
 
 async function projectFolderId(folders: Folders, projectId: string): Promise<string> {
@@ -206,7 +228,7 @@ async function projectFolderId(folders: Folders, projectId: string): Promise<str
       select: { name: true, srNo: true, customerCode: true, stage: true },
     });
     if (!customer) throw new FinalProblem("This customer no longer exists in modusys.");
-    const home = await statusFolderId(customer.stage);
+    const home = await statusFolderId(folders, customer.stage);
     const folder =
       (await listFolder(home)).find((f) => f.appProperties?.[PROJECT_MARK] === projectId) ??
       (await findFolderByProperty(PROJECT_MARK, projectId)) ??
@@ -239,7 +261,7 @@ async function copyToDrive(job: Claimed, folders: Folders): Promise<string | nul
   return (await uploadFromStorage(folder, name, file.key, file.sizeBytes, mime, { [JOB_MARK]: job.id })).id;
 }
 
-async function placeFolder(job: Claimed) {
+async function placeFolder(job: Claimed, folders: Folders) {
   const project = await prisma.customerProject.findUnique({ where: { id: job.projectId } });
   if (!project?.driveFolderId) return;
   const customer = await prisma.customer.findUnique({
@@ -256,7 +278,7 @@ async function placeFolder(job: Claimed) {
     return;
   }
   if (!driveStatusFolder(customer.stage) || (await newestProject(prisma, customer.id))?.id !== project.id) return;
-  const home = await statusFolderId(customer.stage);
+  const home = await statusFolderId(folders, customer.stage);
   if (!folder.parents?.includes(home)) await moveFile(folder.id, folder.parents ?? [], home);
 }
 
@@ -290,10 +312,17 @@ async function addSharedFolders(folders: Folders): Promise<boolean> {
   return true;
 }
 
+async function addStageFolders(folders: Folders): Promise<boolean> {
+  await assertRightDrive();
+  await ensureStageFolders(folders);
+  return true;
+}
+
 async function folderJob(job: Claimed, folders: Folders): Promise<boolean> {
   if (job.kind === "shared") return addSharedFolders(folders);
+  if (job.kind === "stages") return addStageFolders(folders);
   if (job.kind === "folder" || job.kind === "subfolders") return addFolder(job, folders);
-  await placeFolder(job);
+  await placeFolder(job, folders);
   return true;
 }
 

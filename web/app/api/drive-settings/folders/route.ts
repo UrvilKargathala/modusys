@@ -14,11 +14,11 @@ export async function POST(req: Request) {
   if (!driveReady()) return NextResponse.json({ error: "Google Drive is not connected on this server yet" }, { status: 409 });
   const added = await queueMissingFolders(auth.user.id);
   startDriveJobs();
-  if (added.customers > 0 || added.shared) {
+  if (added.customers > 0 || added.shared || added.stages) {
     void logAudit({
       action: "DRIVE_FOLDERS_ADDED",
       actor: { id: auth.user.id, email: auth.user.email, name: auth.user.name },
-      details: { customers: added.customers, sharedFolders: added.shared },
+      details: { customers: added.customers, sharedFolders: added.shared, stageFolders: added.stages },
       req,
     });
   }
