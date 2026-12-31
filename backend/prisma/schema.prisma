@@ -1051,3 +1051,36 @@ model LeadIntakeLog {
 
   @@index([createdAt])
 }
+
+model BusinessYear {
+  year        Int      @id
+  createdById String?
+  createdAt   DateTime @default(now())
+}
+
+model CustomerYear {
+  customerId String
+  year       Int
+  addedById  String?
+  createdAt  DateTime @default(now())
+
+  @@id([customerId, year])
+  @@index([year])
+}
+
+model ArchitectYear {
+  architectId String
+  year        Int
+  addedById   String?
+  createdAt   DateTime @default(now())
+
+  @@id([architectId, year])
+  @@index([year])
+}
+
+model TemplateSnapshot {
+  year      Int      @id
+  data      Json
+  takenById String?
+  takenAt   DateTime @default(now())
+}

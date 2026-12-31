@@ -9,6 +9,7 @@ import { usePurchaseOrders } from "@/lib/store/purchase-orders-store";
 import { useDealers } from "@/lib/store/vendors-store";
 import { formatInr } from "@/lib/format";
 import { poTotals } from "@shared/purchase-order";
+import { useYearScope } from "@/lib/store/years-store";
 import { PurchaseOrdersTable } from "@/components/purchase-orders/purchase-orders-table";
 import { ProformaPackingList } from "@/components/purchase-orders/proforma-packing-list";
 import { ProformaStatusProvider } from "@/components/purchase-orders/proforma-status-change";
@@ -19,7 +20,8 @@ function View() {
   const pathname = usePathname();
   const tab = pathname.endsWith("/packing") ? "packing" : pathname.endsWith("/production") ? "production" : pathname.endsWith("/manufacturing") ? "manufacturing" : "invoices";
   const [newOpen, setNewOpen] = useState(false);
-  const invoices = usePurchaseOrders().filter((o) => !!o.material.proforma);
+  const scope = useYearScope();
+  const invoices = usePurchaseOrders().filter((o) => !!o.material.proforma && scope.showsOrder(o));
   const dealers = useDealers();
   const kpis = useMemo(() => {
     const month = new Date().toISOString().slice(0, 7);

@@ -156,6 +156,7 @@ export const quotesStore = {
     quotes = quotes.some((q) => q.id === updated.id) ? quotes.map((q) => (q.id === updated.id ? updated : q)) : [updated, ...quotes];
     emit();
     markEdited(updated.id);
+    void import("@/lib/store/years-store").then((m) => m.yearsStore.refresh());
     const needsRequirementOrder = updated.status === "in-production" || updated.status === "in-procurement";
     if (prevStatus !== null && prevStatus !== updated.status && needsRequirementOrder) void createProcurementCopy(updated);
     return { ok: true, quote: updated };

@@ -19,12 +19,14 @@ import { REQUIREMENT_STATUS_STYLE } from "@/lib/purchase-orders/requirement-prog
 import { History } from "lucide-react";
 import { MfgHistoryDialog, componentRows, pieceLabelOf } from "@/components/purchase-orders/mfg-history-dialog";
 import { useCurrentUser } from "@/lib/auth/session";
+import { useYearScope } from "@/lib/store/years-store";
 
 export function ProformaPackingList({ mode = "packing", proforma = true }: { mode?: "packing" | "production" | "manufacturing"; proforma?: boolean }) {
   const isProd = mode === "production";
   const isMfg = mode === "manufacturing";
   const title = isProd ? "Production Work Order" : isMfg ? "Manufacturing" : "Packing";
   const orders = usePurchaseOrders();
+  const scope = useYearScope();
   const [search, setSearch] = useState("");
   const [woTab, setWoTab] = useState<"all" | WorkOrderStatus>("all");
   const [ledgerOpen, setLedgerOpen] = useState<Set<string>>(new Set());
@@ -62,7 +64,7 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
   const allRows = useMemo(() => {
     const q = search.toLowerCase();
     return orders
-      .filter((o) => !!o.material.proforma === proforma && (proforma && o.material.workOrders ? o.material.workOrders.length > 0 : isProd && proforma ? asPoStatus(o.status) === "in-production" : asPoStatus(o.status).toLowerCase() === (isProd || isMfg ? "in-production" : "packing")))
+      .filter((o) => scope.showsOrder(o) && !!o.material.proforma === proforma && (proforma && o.material.workOrders ? o.material.workOrders.length > 0 : isProd && proforma ? asPoStatus(o.status) === "in-production" : asPoStatus(o.status).toLowerCase() === (isProd || isMfg ? "in-production" : "packing")))
       .flatMap((po) =>
         isProd && proforma
           ? workOrdersOf(po).map((wo) => ({ po, wo }))
@@ -98,7 +100,7 @@ export function ProformaPackingList({ mode = "packing", proforma = true }: { mod
         }
         return { po: pi, wo, total, packed, steps, lastDay, dates: po.material.stepDates ?? {}, sent: po.material.packingSent };
       });
-  }, [orders, search, isProd, isMfg, proforma]);
+  }, [orders, search, isProd, isMfg, proforma, scope]);
   const woStatus = (wo?: WorkOrder): WorkOrderStatus => wo?.status ?? "pending";
   const lastStep = (steps: Record<MfgStep, number>): "none" | MfgStep => [...MFG_STEPS].reverse().find(([s]) => steps[s] > 0)?.[0] ?? "none";
   const rows = isProd && proforma && woTab !== "all" ? allRows.filter((r) => woStatus(r.wo) === woTab) : isMfg && stepTab !== "all" ? allRows.filter((r) => lastStep(r.steps) === stepTab) : allRows;

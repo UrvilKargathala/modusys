@@ -44,6 +44,7 @@ import { QUOTE_SPEC_COLUMNS, quoteSpecValues } from "@/lib/quotes/quote-spec-col
 import { useOrgUsers } from "@/lib/store/users-store";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { TablePagination, usePagination } from "@/components/shared/table-pagination";
+import { useYearScope } from "@/lib/store/years-store";
 
 const Q_HEADS: Record<string, string> = {
   quoteNumber: "Quote No.", customer: "Customer", date: "Date", productType: "Product Type", finalAmount: "Final Amount",
@@ -89,7 +90,10 @@ export default function QuotesPage() {
   const router = useRouter();
   const pathname = usePathname();
   const view: keyof typeof VIEWS = pathname.endsWith("/draft") ? "draft" : pathname.endsWith("/confirmed") ? "confirmed" : pathname.endsWith("/cancelled") ? "cancelled" : "all";
-  const quotes = useQuotes();
+  const allQuotes = useQuotes();
+  const scope = useYearScope();
+  const year = scope.year;
+  const quotes = useMemo(() => allQuotes.filter(scope.showsQuote), [allQuotes, scope]);
   const customers = useCustomers();
   const architects = useArchitects();
   const productTypes = useMaterialItems("product-type");
@@ -631,7 +635,7 @@ export default function QuotesPage() {
       <UnsavedQuotesNotice onContinue={(draft, isSaved) => router.push(`/quotes/new?${isSaved ? "id" : "draft"}=${encodeURIComponent(draft.quote.id)}`)} />
 
       {quotes.length === 0 ? (
-        <EmptyState icon={FileStack} message='No quotes yet. Click "Create New Quote" to price your first quote.' />
+        <EmptyState icon={FileStack} message={allQuotes.length === 0 ? 'No quotes yet. Click "Create New Quote" to price your first quote.' : `No quotes in ${year}. Pick another year to see earlier quotes.`} />
       ) : (
         <div className="flex flex-col gap-2">
           <div className="overflow-hidden">

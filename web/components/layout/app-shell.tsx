@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopNavbar } from "@/components/layout/top-navbar";
+import { YearBanner } from "@/components/layout/year-banner";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { TaskPanel } from "@/components/crm/tasks/task-panel";
 import { AssignmentGreeter } from "@/components/crm/tasks/assignment-greeter";
@@ -31,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopNavbar />
+          <YearBanner />
           <main className="flex-1 overflow-auto p-4 pb-20 lg:p-6 lg:pb-6">
             <PageEnter>{children}</PageEnter>
           </main>

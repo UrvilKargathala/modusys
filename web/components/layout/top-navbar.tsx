@@ -6,6 +6,7 @@ import { ChevronDown, LogOut, KeyRound, UserRound, Download } from "lucide-react
 import { pwaInstallStore, usePwaInstall, isStandalone } from "@/lib/store/pwa-install-store";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { YearSwitcher } from "@/components/layout/year-switcher";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -52,6 +53,7 @@ export function TopNavbar() {
       </Link>
 
       <div className="flex shrink-0 items-center gap-2">
+        <YearSwitcher />
         <GlobalSearch />
 
         <TeamChatButton />

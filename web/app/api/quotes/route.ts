@@ -3,6 +3,7 @@ import { prisma } from "@backend/server/prisma";
 import { quoteNoReader } from "@backend/server/quote-no";
 import { requireRole, requireUser } from "@backend/server/require-user";
 import { logAudit } from "@backend/server/audit";
+import { joinYearOfNewWork } from "@backend/server/years";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
   const quote = await prisma.quote.upsert({
     where: { id: b.id }, create: { id: b.id, ...data }, update: data,
   });
+  await joinYearOfNewWork(quote.date, quote.customerId, quote.architectId).catch(() => undefined);
 
   const h = b.history && typeof b.history === "object" ? b.history : null;
   const history = h
