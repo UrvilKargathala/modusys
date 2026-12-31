@@ -26,3 +26,12 @@ export function latestRows(items: TeamItem[], limit: number): LatestRow[] {
   }
   return rows.slice(-limit).reverse().map(({ id, by, at, text, files, customerId, customerName }) => ({ id, by, at, text, files, customerId, customerName }));
 }
+
+export function newRows(items: TeamItem[], userId: string, lastReadAt: string | null, limit: number): LatestRow[] {
+  const seen = lastReadAt ? Date.parse(lastReadAt) : 0;
+  const fresh = items.filter((item) => {
+    if (item.type !== "message" && !lastReadAt) return false;
+    return Date.parse(item.createdAt) > seen && (item.type === "message" ? item.senderId : item.createdById) !== userId;
+  });
+  return latestRows(fresh, limit);
+}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { latestRows } from "./latest";
+import { latestRows, newRows } from "./latest";
 import type { TeamItem } from "./team-chat";
 
 const message = (id: string, at: string, over: object = {}) =>
@@ -23,5 +23,12 @@ assert.deepEqual(latestRows(items, 9).map((r) => [r.id, r.text, r.files]), [
 ]);
 assert.deepEqual(latestRows(items, 2).map((r) => r.id), ["m5", "m4"]);
 assert.deepEqual(latestRows([], 5), []);
+
+const ids = (userId: string, lastReadAt: string | null, limit = 3) => newRows(items, userId, lastReadAt, limit).map((r) => r.id);
+assert.deepEqual(ids("me", "2026-12-29T09:00:04.000Z"), ["m5", "m4"]);
+assert.deepEqual(ids("a", "2026-12-29T07:00:00.000Z"), ["m3", "s1"]);
+assert.deepEqual(ids("me", null, 9), ["m5", "m4", "m3", "m1"]);
+assert.deepEqual(ids("me", "2026-12-29T07:00:00.000Z", 2), ["m5", "m4"]);
+assert.deepEqual(ids("me", "2026-12-29T09:00:09.000Z"), []);
 
 console.log("latest: ok");
