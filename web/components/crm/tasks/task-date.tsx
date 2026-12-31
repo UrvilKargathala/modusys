@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CalendarPlus } from "lucide-react";
 import { dmy } from "@/components/crm/services/service-date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,7 +71,9 @@ function DateForm({ task, onDone }: { task: Task; onDone: () => void }) {
   );
 }
 
-export function TaskDate({ task, now, canEdit, className }: { task: Task; now: Date; canEdit: boolean; className?: string }) {
+type TaskDateProps = { task: Task; now: Date; canEdit: boolean; age?: string; className?: string };
+
+export function TaskDate({ task, now, canEdit, age, className }: TaskDateProps) {
   const [open, setOpen] = useState(false);
   const look = "text-sm font-body";
 
@@ -79,10 +82,10 @@ export function TaskDate({ task, now, canEdit, className }: { task: Task; now: D
   }
 
   const due = taskDue(task.dueDate, now);
-  const text = due === "none" ? (canEdit ? "Set date" : "No date") : dueText(task.dueDate, now);
+  const text = due === "none" ? age ?? (canEdit ? "Set date" : "No date") : dueText(task.dueDate, now);
   const tone =
-    due === "overdue" ? "font-semibold text-error" : due === "today" ? "font-semibold text-grey-900" : due === "none" && canEdit ? "text-primary" : "text-grey-600";
-  const title = task.dueDate ? `Due ${dmy(task.dueDate)}` : undefined;
+    due === "overdue" ? "font-semibold text-error" : due === "today" ? "font-semibold text-grey-900" : due === "none" && canEdit && !age ? "text-primary" : "text-grey-600";
+  const title = task.dueDate ? `Due ${dmy(task.dueDate)}` : canEdit ? "Set a due date" : undefined;
 
   if (!canEdit) return <span title={title} className={cn(look, tone, className)}>{text}</span>;
 
@@ -90,10 +93,11 @@ export function TaskDate({ task, now, canEdit, className }: { task: Task; now: D
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         title={title}
-        aria-label={task.dueDate ? `Due ${dmy(task.dueDate)}, ${text}. Change the date of "${task.title}"` : `Set a due date for "${task.title}"`}
-        className={cn(look, tone, "-mx-1.5 w-fit rounded-md px-1.5 py-1 text-left outline-none hover:bg-grey-100 focus-visible:ring-2 focus-visible:ring-primary", className)}
+        aria-label={task.dueDate ? `Due ${dmy(task.dueDate)}, ${text}. Change the date of "${task.title}"` : `${text}. Set a due date for "${task.title}"`}
+        className={cn(look, tone, "-mx-1.5 flex w-fit items-center gap-1.5 rounded-md px-1.5 py-1 text-left outline-none hover:bg-grey-100 focus-visible:ring-2 focus-visible:ring-primary", className)}
       >
         {text}
+        {due === "none" && age && <CalendarPlus className="h-3.5 w-3.5 shrink-0 text-grey-400" />}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3">
         <DateForm task={task} onDone={() => setOpen(false)} />

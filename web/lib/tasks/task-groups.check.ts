@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Task } from "@/lib/store/tasks-store";
-import { dayFromToday, dueText } from "@/lib/tasks/due-text";
-import { groupByDue, groupByPerson, matchesSearch, newestDone } from "@/lib/tasks/task-groups";
+import { agoText, dayFromToday, dueText } from "@/lib/tasks/due-text";
+import { groupByPerson, groupToDo, inView, matchesSearch, newestDone, type TaskView } from "@/lib/tasks/task-groups";
 
 const now = new Date("2026-12-31T12:00:00+05:30");
 const task = (id: string, over: Partial<Task> = {}): Task => ({
@@ -20,13 +20,20 @@ const pending = [
   task("next-year", { dueDate: "2027-01-02" }),
 ];
 
-assert.deepEqual(ids(groupByDue(pending, now)), [
-  ["overdue", ["late-9", "late-1"]],
-  ["today", ["today"]],
-  ["upcoming", ["next-year"]],
-  ["none", ["none-urgent", "none-new", "none-old"]],
+assert.deepEqual(ids(groupToDo(pending, now)), [
+  ["first", ["late-9", "late-1", "today"]],
+  ["rest", ["next-year", "none-urgent", "none-new", "none-old"]],
 ]);
-assert.deepEqual(groupByDue([], now), []);
+assert.deepEqual(groupToDo(pending, now).map((g) => g.label), ["Do first", "Everything else"]);
+assert.deepEqual(groupToDo([task("only")], now).map((g) => g.label), ["To do"]);
+assert.deepEqual(groupToDo([], now), []);
+
+const mixed = [...pending, task("finished", { completed: true }), task("finished-late", { completed: true, dueDate: "2026-12-01" })];
+const seen = (view: TaskView) => mixed.filter((t) => inView(t, view, now)).map((t) => t.id);
+assert.deepEqual(seen("todo"), pending.map((t) => t.id));
+assert.deepEqual(seen("late"), ["late-1", "late-9"]);
+assert.deepEqual(seen("today"), ["today"]);
+assert.deepEqual(seen("done"), ["finished", "finished-late"]);
 
 const people = groupByPerson(pending, (id) => ({ a: "Asha", b: "Bina" })[id] ?? "Unknown", now);
 assert.deepEqual(ids(people), [
@@ -45,6 +52,10 @@ assert.deepEqual(
   ["9 days late", "1 day late", "Today", "Tomorrow", "02/01/2027"],
 );
 assert.equal(dueText("2027-01-01", new Date("2026-12-31T19:00:00Z")), "Today");
+assert.deepEqual(
+  ["2026-12-31T01:00:00Z", "2026-12-30T10:00:00Z", "2026-12-30T19:00:00Z", "2026-12-22T10:00:00Z"].map((d) => agoText(d, now)),
+  ["today", "yesterday", "today", "9 days ago"],
+);
 assert.equal(dayFromToday(1, now), "2027-01-01");
 
 assert.equal(matchesSearch("quote patel", "Send final Quote", "Patel Residence"), true);
