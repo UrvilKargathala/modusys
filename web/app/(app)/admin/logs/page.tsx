@@ -163,7 +163,7 @@ export default function AdminLogsPage() {
 
 function AdminLogsContent() {
   const currentUser = useCurrentUser();
-  if (currentUser.role !== "super-admin") redirect("/dashboard");
+  if (currentUser.role !== "super-admin") redirect("/crm");
   const router = useRouter();
   const pathname = usePathname();
   const tab: Tab = useSearchParams().get("tab") === "errors" ? "errors" : "activity";

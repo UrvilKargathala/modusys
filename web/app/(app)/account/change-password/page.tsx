@@ -54,7 +54,7 @@ export default function ChangePasswordPage() {
     const { user } = await res.json();
     setSessionUser(user);
     toastStore.show("Password updated");
-    router.push("/dashboard");
+    router.push("/crm");
   };
 
   return (

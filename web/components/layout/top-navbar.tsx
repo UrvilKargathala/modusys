@@ -40,7 +40,7 @@ export function TopNavbar() {
   return (
     <header className="relative flex h-16 items-center justify-between gap-4 lg:hidden border-b border-grey-100 bg-card px-4 md:px-6">
       <SnowEdge className="inset-x-0 top-full z-[21] -mt-1.5 w-full" />
-      <Link href="/dashboard" className="relative flex shrink-0 items-center gap-2 lg:hidden">
+      <Link href="/crm" className="relative flex shrink-0 items-center gap-2 lg:hidden">
         <SantaHat className="-left-2 -top-2.5 w-6" />
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--avatar,#B08B8B)] font-heading text-sm font-bold text-white">
           M

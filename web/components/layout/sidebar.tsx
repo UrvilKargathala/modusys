@@ -193,7 +193,7 @@ export function Sidebar() {
       </button>
 
       <div className={cn("flex items-center px-3 pt-3", collapsed ? "flex-col gap-2" : "justify-between pr-5")}>
-        <Link href="/dashboard" className="relative flex items-center gap-2 px-1" aria-label="Modusys">
+        <Link href="/crm" className="relative flex items-center gap-2 px-1" aria-label="Modusys">
           <SantaHat className="-left-1 -top-[9px] w-5" />
           {collapsed ? <BrandSymbol className="h-7 text-primary" /> : <BrandLogo className="h-6 text-grey-900" />}
         </Link>
