@@ -46,6 +46,12 @@ export function orderShowsInYear(
   return showsThroughYears(recordedIn, lastYear, year, !o.customerId || !customerIn || customerIn(o.customerId));
 }
 
+export function requirementOrderShowsInYear(ro: { createdAt?: string }, quote: Parameters<typeof quoteShowsInYear>[0] | undefined, year: number, currentYear: number, customerIn?: MemberCheck): boolean {
+  if (quote) return quoteShowsInYear(quote, year, currentYear, customerIn);
+  const recordedIn = yearOf(ro.createdAt);
+  return recordedIn === null || recordedIn === year;
+}
+
 export function memberCheck(records: { id: string; createdAt?: string }[], carried: readonly string[] | undefined, year: number): MemberCheck {
   const createdIn = new Map(records.map((r) => [r.id, yearOf(r.createdAt)]));
   const added = new Set(carried ?? []);

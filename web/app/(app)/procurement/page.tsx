@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { useColumnOrder } from "@/components/shared/use-column-order";
 import { editedRowClass, useRecentEdits } from "@/lib/store/recent-edits";
 import { EditedTag } from "@/components/shared/edited-tag";
+import { useYearScope } from "@/lib/store/years-store";
+import { requirementOrderShowsInYear } from "@shared/year";
 
 const th = "px-4 py-1.5 text-sm font-body font-semibold text-grey-900";
 const RO_HEADS: Record<string, string> = {
@@ -25,7 +27,8 @@ const RO_HEADS: Record<string, string> = {
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB") : "—");
 
 export default function ProcurementPage() {
-  const rows = useProcurementQuotes();
+  const everyRow = useProcurementQuotes();
+  const scope = useYearScope();
   const quotes = useQuotes();
   const quoteNo = useQuoteNo();
   const customers = useCustomers();
@@ -34,6 +37,10 @@ export default function ProcurementPage() {
   const ctx = useBuildCtx();
   const [statusFilter, setStatusFilter] = useState<RequirementStatus | "all">("all");
 
+  const rows = useMemo(
+    () => everyRow.filter((r) => requirementOrderShowsInYear(r, quotes.find((x) => x.id === r.quoteId), scope.year, scope.current, scope.customerIn)),
+    [everyRow, quotes, scope]
+  );
   const all = useMemo(() => {
     const q = search.toLowerCase();
     return rows
@@ -86,7 +93,7 @@ export default function ProcurementPage() {
         </div>
       </div>
       {list.length === 0 ? (
-        <EmptyState icon={ClipboardList} message={!procurementStore.isLoaded() ? "Loading…" : rows.length === 0 ? "No requirement orders yet. Set a confirmed quote's Status to Requirement Order to copy it here." : "No requirement orders match."} />
+        <EmptyState icon={ClipboardList} message={!procurementStore.isLoaded() ? "Loading…" : everyRow.length === 0 ? "No requirement orders yet. Set a confirmed quote's Status to Requirement Order to copy it here." : rows.length === 0 ? `No requirement orders in ${scope.year}. Pick another year to see earlier ones.` : "No requirement orders match."} />
       ) : (
         <div className="overflow-x-auto [&_tr>*:first-child]:pl-2 [&_tr>*:last-child]:pr-2 [&_tbody_tr]:h-7 [&_td]:align-middle [&_td]:leading-none">
           <table className="w-full text-left">
