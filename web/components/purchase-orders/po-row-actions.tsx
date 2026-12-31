@@ -70,7 +70,7 @@ export function PoRowActions({ po, proforma, base, showPacking = false, viewHref
                           ))}
                           <GlassDropdownMenuSeparator />
                           <div className="px-3.5 pb-1 pt-1.5 text-xs font-semibold text-grey-400">Excel</div>
-                          {PO_EXCEL_PARTS.filter((p) => !proforma || p.key !== "full" && p.key !== "ledger").map((p) => (
+                          {PO_EXCEL_PARTS.filter((p) => !proforma || p.key !== "full" && p.key !== "ledger" && p.key !== "cabinets").map((p) => (
                             <GlassDropdownMenuItem key={`xls-${p.key}`} className="text-sm" onSelect={() => window.open(`/purchase-orders/${po.id}/pdf?format=excel${p.key === "full" ? "" : `&part=${p.key}`}${woQuery ? `&${woQuery}` : ""}`, "_blank")}>
                               <FileSpreadsheet className="h-4 w-4 text-grey-400" />
                               {partLabel(p.label, proforma)}
