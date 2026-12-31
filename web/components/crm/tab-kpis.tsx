@@ -14,9 +14,11 @@ export type TabKpi = {
   hint?: string;
 };
 
-export function TabKpis({ label, items }: { label: string; items: TabKpi[] }) {
+const shown = (k: TabKpi) => (k.value === null ? "—" : String(k.value));
+
+export function TabKpis({ label, items, smallOnPhone = false }: { label: string; items: TabKpi[]; smallOnPhone?: boolean }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div role="group" aria-label={label} className={cn("grid grid-cols-2 gap-4 lg:grid-cols-4", smallOnPhone && "max-sm:gap-2")}>
       {items.map((k) => (
         <button
           key={k.label}
@@ -26,7 +28,8 @@ export function TabKpis({ label, items }: { label: string; items: TabKpi[] }) {
           onClick={k.onClick}
           className={cn("block rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-primary", k.active && "ring-2 ring-primary")}
         >
-          <KpiCard label={k.label} value={k.value === null ? "—" : String(k.value)} icon={k.icon} accent={k.accent} className="h-full" />
+          {smallOnPhone && <KpiCard compact label={k.label} value={shown(k)} icon={k.icon} accent={k.accent} className="h-full sm:hidden" />}
+          <KpiCard label={k.label} value={shown(k)} icon={k.icon} accent={k.accent} className={cn("h-full", smallOnPhone && "max-sm:hidden")} />
         </button>
       ))}
     </div>

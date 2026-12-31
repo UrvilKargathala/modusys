@@ -40,6 +40,10 @@ export type Task = {
 
 export type TaskUpload = { key: string; name: string; drive?: boolean } & Partial<FileChoice>;
 
+export type TaskLoadState = "loading" | "ready" | "error";
+
+export type TaskEdit = Partial<Pick<Task, "title" | "description" | "dueDate" | "priority" | "assigneeId" | "customerId">>;
+
 type NewTask = Pick<Task, "title" | "description" | "dueDate" | "priority" | "customerId"> & { assigneeIds: string[]; files?: TaskUpload[]; moveToStage?: string };
 
 const replaceTask = (updated: Task) => {
@@ -49,6 +53,7 @@ const replaceTask = (updated: Task) => {
 
 let tasks: Task[] = [];
 let hydrated = false;
+let loadState: TaskLoadState = "loading";
 let inflight: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
@@ -56,13 +61,21 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
+function setLoadState(next: TaskLoadState) {
+  if (loadState === next) return;
+  loadState = next;
+  emit();
+}
+
 async function refetch() {
   try {
     const res = await fetch("/api/tasks", { cache: "no-store" });
-    if (!res.ok) return;
+    if (!res.ok) throw new Error();
     tasks = (await res.json()) as Task[];
+    loadState = "ready";
     emit();
   } catch {
+    if (loadState !== "ready") setLoadState("error");
   }
 }
 
@@ -86,7 +99,14 @@ export const tasksStore = {
   getServerSnapshot() {
     return tasks;
   },
+  getLoadState() {
+    return loadState;
+  },
   refetch,
+  async retryLoad() {
+    setLoadState("loading");
+    await refetch();
+  },
   async createTask(input: NewTask) {
     ensureHydrated();
     const res = await fetch("/api/tasks", {
@@ -111,28 +131,19 @@ export const tasksStore = {
     tasks = [...tasks, ...created];
     emit();
   },
-  async toggleComplete(id: string) {
+  async toggleComplete(id: string): Promise<boolean> {
     ensureHydrated();
     const existing = tasks.find((t) => t.id === id);
-    if (!existing) return;
-    const nextCompleted = !existing.completed;
-    tasks = tasks.map((t) => (t.id === id ? { ...t, completed: nextCompleted } : t));
-    emit();
+    if (!existing) return false;
+    const completed = !existing.completed;
+    replaceTask({ ...existing, completed, completedAt: completed ? new Date().toISOString() : null });
     try {
-      const res = await fetch(`/api/tasks/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextCompleted ? "completed" : "pending" }),
-      });
-      if (!res.ok) {
-        await refetch();
-        return;
-      }
-      const updated = (await res.json()) as Task;
-      tasks = tasks.map((t) => (t.id === id ? updated : t));
-      emit();
+      await tasksStore.setCompleted(id, completed);
+      return true;
     } catch {
+      replaceTask(existing);
       await refetch();
+      return false;
     }
   },
   async setCompleted(id: string, completed: boolean) {
@@ -142,6 +153,18 @@ export const tasksStore = {
       body: JSON.stringify({ status: completed ? "completed" : "pending" }),
     });
     if (!res.ok) throw new Error("Could not update the task. Try again.");
+    replaceTask((await res.json()) as Task);
+  },
+  async updateTask(id: string, { customerId, ...edit }: TaskEdit) {
+    const res = await fetch(`/api/tasks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(customerId === undefined ? edit : { ...edit, linkedCustomerId: customerId }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error ?? "Could not save the task. Try again.");
+    }
     replaceTask((await res.json()) as Task);
   },
   uploadFile(file: File, onProgress: (percent: number) => void): Promise<string> {
@@ -191,6 +214,10 @@ export function useTasks() {
     tasksStore.getSnapshot,
     tasksStore.getServerSnapshot
   );
+}
+
+export function useTaskLoadState() {
+  return useSyncExternalStore(tasksStore.subscribe, tasksStore.getLoadState, () => "loading" as const);
 }
 
 export type TaskScope = "mine" | "all" | "assigned-by-me";
