@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { carryCandidates, yearOf, type CarryInput } from "@shared/year";
+import { ensureYearEndSnapshot, listTemplateSnapshots } from "./template-snapshots";
 
 const istDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
 
@@ -12,6 +13,7 @@ export type YearsView = {
   years: { year: number; createdAt: string }[];
   customers: Record<string, string[]>;
   architects: Record<string, string[]>;
+  snapshots: { year: number; takenAt: string }[];
 };
 
 async function carryInput(db: Prisma.TransactionClient, year: number): Promise<CarryInput> {
@@ -56,7 +58,9 @@ const group = (rows: { year: number; id: string }[]) => {
 
 export async function viewYears(): Promise<YearsView> {
   const current = await ensureCurrentYear();
-  const [years, customerYears, architectYears] = await Promise.all([
+  await ensureYearEndSnapshot(current);
+  const [snapshots, years, customerYears, architectYears] = await Promise.all([
+    listTemplateSnapshots(),
     prisma.businessYear.findMany({ orderBy: { year: "desc" } }),
     prisma.customerYear.findMany({ select: { customerId: true, year: true } }),
     prisma.architectYear.findMany({ select: { architectId: true, year: true } }),
@@ -66,6 +70,7 @@ export async function viewYears(): Promise<YearsView> {
     years: years.map((y) => ({ year: y.year, createdAt: y.createdAt.toISOString() })),
     customers: group(customerYears.map((r) => ({ year: r.year, id: r.customerId }))),
     architects: group(architectYears.map((r) => ({ year: r.year, id: r.architectId }))),
+    snapshots,
   };
 }
 

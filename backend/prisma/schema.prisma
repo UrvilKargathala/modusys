@@ -1077,3 +1077,10 @@ model ArchitectYear {
   @@id([architectId, year])
   @@index([year])
 }
+
+model TemplateSnapshot {
+  year      Int      @id
+  data      Json
+  takenById String?
+  takenAt   DateTime @default(now())
+}

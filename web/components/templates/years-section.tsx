@@ -45,6 +45,7 @@ export function YearsSection() {
         architects: architects.filter((a) => architectIn(a.id)).length,
         quotes: quoteYears.filter((y) => y === year).length,
         orders: orderYears.filter((y) => y === year).length,
+        saved: years.snapshots.find((s) => s.year === year)?.takenAt ?? null,
       };
     });
   }, [years, customers, architects, quotes, orders, current, next, nextExists]);
@@ -86,7 +87,7 @@ export function YearsSection() {
       {!canManage && <p role="status" className="rounded-lg border border-grey-100 bg-light-600 px-3 py-2 text-sm font-body text-grey-600">Only an admin can create a year or carry customers forward.</p>}
 
       <div className="overflow-x-auto rounded-lg border border-grey-100">
-        <table className="w-full min-w-[640px] text-left text-sm font-body">
+        <table className="w-full min-w-[760px] text-left text-sm font-body">
           <thead className="bg-light-600 text-xs text-grey-500">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">Year</th>
@@ -94,6 +95,7 @@ export function YearsSection() {
               <th scope="col" className="px-3 py-2 font-medium">Architects</th>
               <th scope="col" className="px-3 py-2 font-medium">Quotes</th>
               <th scope="col" className="px-3 py-2 font-medium">Purchases</th>
+              <th scope="col" className="px-3 py-2 font-medium">Templates</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Actions</th>
             </tr>
           </thead>
@@ -118,6 +120,13 @@ export function YearsSection() {
                 <td className="px-3 py-2.5 font-number text-grey-900">{r.architects}</td>
                 <td className="px-3 py-2.5 font-number text-grey-900">{r.quotes}</td>
                 <td className="px-3 py-2.5 font-number text-grey-900">{r.orders}</td>
+                <td className="px-3 py-2.5 text-xs text-grey-600">
+                  {r.year >= current ? "Live" : r.saved ? (
+                    <>
+                      Saved <span className="font-number">{new Date(r.saved).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
+                    </>
+                  ) : "Not saved"}
+                </td>
                 <td className="px-3 py-2.5">
                   <span className="flex flex-wrap items-center justify-end gap-2">
                     {r.year <= current && r.year !== selected && (

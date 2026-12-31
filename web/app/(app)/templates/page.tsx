@@ -12,6 +12,9 @@ import { UnitTypeSection } from "@/components/templates/unit-type-section";
 import { TemplateHub } from "@/components/templates/template-hub";
 import { ColourPaletteSection } from "@/components/templates/colour-palette-section";
 import { YearsSection } from "@/components/templates/years-section";
+import { YearSnapshotView } from "@/components/templates/year-snapshot-view";
+import { useSelectedYear } from "@/lib/store/year-store";
+import { SNAPSHOT_TABS, type SnapshotTab } from "@shared/template-snapshot";
 import { quoteTemplateStore, useOwnFactory } from "@/lib/store/quote-template-store";
 import { toastStore } from "@/lib/store/toast-store";
 
@@ -27,6 +30,7 @@ const topTabs = [
 
 function TemplatesPageContent() {
   const ownFactory = useOwnFactory();
+  const { year, isCurrent } = useSelectedYear();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -81,7 +85,9 @@ function TemplatesPageContent() {
 
         {topTabs.map((t) => (
           <TabsContent key={t.value} value={t.value} className="pt-6">
-            {t.value === "material-spec" ? (
+            {!isCurrent && SNAPSHOT_TABS.includes(t.value as SnapshotTab) ? (
+              <YearSnapshotView year={year} tab={t.value as SnapshotTab} />
+            ) : t.value === "material-spec" ? (
               <MaterialSpecSection />
             ) : t.value === "pricing-list" ? (
               <PricingListSection />

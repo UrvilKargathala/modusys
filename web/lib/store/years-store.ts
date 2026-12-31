@@ -13,15 +13,16 @@ export type YearsData = {
   years: { year: number; createdAt: string }[];
   customers: Record<string, string[]>;
   architects: Record<string, string[]>;
+  snapshots: { year: number; takenAt: string }[];
 };
 
-const EMPTY: YearsData = { state: "loading", current: 0, years: [], customers: {}, architects: {} };
+const EMPTY: YearsData = { state: "loading", current: 0, years: [], customers: {}, architects: {}, snapshots: [] };
 let data: YearsData = EMPTY;
 let hydrated = false;
 const listeners = new Set<() => void>();
 
 function set(next: Omit<YearsData, "state">) {
-  data = { state: "ready", current: next.current, years: next.years, customers: next.customers, architects: next.architects };
+  data = { state: "ready", current: next.current, years: next.years, customers: next.customers, architects: next.architects, snapshots: next.snapshots ?? [] };
   for (const l of listeners) l();
 }
 
