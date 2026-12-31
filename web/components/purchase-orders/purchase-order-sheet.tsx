@@ -119,7 +119,7 @@ const FIXED_W: Record<string, string> = {
   "Width-1": "w-[5%]", "Width-2": "w-[5%]", "Height-1": "w-[5%]", "Height-2": "w-[5%]",
 };
 const PO_W: Record<string, string> = {
-  Sr: "w-[3%]", Description: "w-[19%]", Design: "w-[6%]", Width: "w-[4.5%]", "Depth/Thk": "w-[5%]", Depth: "w-[5%]", Height: "w-[4.5%]", Qty: "w-[3%]", "Sq.Ft": "w-[4.5%]",
+  Sr: "w-[3%]", Description: "w-[19%]", "Cabinet Name": "w-[19%]", Design: "w-[6%]", Width: "w-[4.5%]", "Depth/Thk": "w-[5%]", Depth: "w-[5%]", Height: "w-[4.5%]", Qty: "w-[3%]", "Sq.Ft": "w-[4.5%]",
   Material: "w-[7.5%]", "External Colour": "w-[12.5%]", "Internal Colour": "w-[14%]", Remarks: "w-[12%]",
 };
 function Header({ group, headers, fixed = false, po = false }: { group: PoGroup; headers: string[]; fixed?: boolean; po?: boolean }) {
@@ -476,7 +476,7 @@ function LedgerTable({ po, vendors }: { po: PurchaseOrder; vendors?: Vendor[] })
   );
 }
 
-const DIRECT_CABINET_HEADERS = ["Sr", "Cabinet Type", "Cabinet Name", "Width", "Depth", "Height", "Qty", "Design", "Remarks", "Material", "External Colour", "Internal Colour"];
+const PO_CABINET_HEADERS = ["Sr", "Cabinet Name", "Design", "Width", "Depth", "Height", "Qty", "Sq.Ft", "Material", "External Colour", "Internal Colour", "Remarks"];
 const DIRECT_CABINET_HEADERS_PRICED = ["Sr", "Cabinet Type", "Cabinet Name", "Width", "Depth", "Height", "Qty", "Design", "Remarks", "Material", "External Colour", "Internal Colour", "Sq.Ft", "Rate", "Amount"];
 function CabinetsTable({ po, title, vendor, vendors, edge }: { po: PurchaseOrder; title: string; vendor?: Vendor; vendors?: Vendor[]; edge?: Map<string, EdgeBand> }) {
   const nos = listedCabinets(po);
@@ -485,25 +485,30 @@ function CabinetsTable({ po, title, vendor, vendors, edge }: { po: PurchaseOrder
     <section className="break-inside-auto">
       <Band group="carcass" title={title} count={nos.length} unit="cabinets" />
       <table className="w-full table-fixed border-collapse text-[10px] po-mid">
-        <thead><Header group="carcass" headers={edge ? [...withGrain(noPrice(DIRECT_CABINET_HEADERS_PRICED)), ...EDGE_HEADERS] : po.material.proforma ? DIRECT_CABINET_HEADERS_PRICED : DIRECT_CABINET_HEADERS} fixed po={!po.material.proforma} /></thead>
+        <thead><Header group="carcass" headers={edge ? [...withGrain(noPrice(DIRECT_CABINET_HEADERS_PRICED)), ...EDGE_HEADERS] : po.material.proforma ? DIRECT_CABINET_HEADERS_PRICED : PO_CABINET_HEADERS} fixed po={!po.material.proforma} /></thead>
         <tbody>
           {nos.map((no, i) => {
             const c: Partial<PoCabinet> = po.material.cabinets?.[String(no)] ?? { label: `Cabinet ${no}` };
             const rows = po.lines.filter((l) => l.srNo === no && l.group === "carcass");
             const common = (k: "internalColour" | "externalColour" | "material") => mostUsed(rows.map((l) => l[k])) || c[k] || "";
-            const showComponents = !!po.material.proforma && rows.length > 0;
+            const proforma = !!po.material.proforma;
+            const showComponents = proforma && rows.length > 0;
+            const type = c.label || c.designType || "";
+            const design = <td className={`${cell} ${c.design ? RED_FILL : ""}`}><Nums>{c.design ?? ""}</Nums></td>;
+            const remarks = <td className={`${cell} ${c.remark ? "bg-error-200 text-error" : ""}`}><Nums>{c.remark ?? ""}</Nums></td>;
+            const sqft = <td className={`${cell} text-right po-num`}>{proforma || rows.length > 0 ? rows.reduce((t, l) => t + l.sqft, 0).toFixed(edge ? 3 : 2) : ""}</td>;
             return (
               <Fragment key={no}>
               <tr className={`po-row-bold ${i % 2 ? "bg-light-600" : ""}`}>
                 <td className={`${cell} po-num`}>{no}</td>
-                <td className={cell}><Nums>{c.label || c.designType || ""}</Nums></td>
-                <td className={cell}><Nums>{c.cabinetName ?? ""}</Nums></td>
+                {proforma && <td className={cell}><Nums>{type}</Nums></td>}
+                <td className={cell}><Nums>{proforma ? c.cabinetName ?? "" : c.cabinetName?.trim() || type}</Nums></td>
+                {!proforma && design}
                 <td className={`${cell} text-right po-num`}>{num(c.width ?? 0)}</td>
                 <td className={`${cell} text-right po-num`}>{num(c.depth ?? 0)}</td>
                 <td className={`${cell} text-right po-num`}>{num(c.height ?? 0)}</td>
                 <td className={`${cell} text-right po-num`}>{num(c.qty ?? 0)}</td>
-                <td className={`${cell} ${c.design ? RED_FILL : ""}`}><Nums>{c.design ?? ""}</Nums></td>
-                <td className={`${cell} ${c.remark ? "bg-error-200 text-error" : ""}`}><Nums>{c.remark ?? ""}</Nums></td>
+                {proforma ? <>{design}{remarks}</> : sqft}
                 <td className={cell}><Nums>{common("material")}</Nums></td>
                 <td
                   className={cell}
@@ -512,10 +517,11 @@ function CabinetsTable({ po, title, vendor, vendors, edge }: { po: PurchaseOrder
                   <Nums>{common("externalColour")}</Nums>
                 </td>
                 <td className={cell} style={highlightInternal(po, { group: "carcass", internalColour: common("internalColour") }) ? { backgroundColor: highlightInternal(po, { group: "carcass", internalColour: common("internalColour") }), color: "#000" } : undefined}><Nums>{common("internalColour")}</Nums></td>
+                {!proforma && remarks}
                 {edge && <td className={cell} />}
-                {po.material.proforma && (
+                {proforma && (
                   <>
-                    <td className={`${cell} text-right po-num`}>{rows.reduce((t, l) => t + l.sqft, 0).toFixed(edge ? 3 : 2)}</td>
+                    {sqft}
                     {!edge && (
                       <>
                         <td className={cell} />
