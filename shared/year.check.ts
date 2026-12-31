@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { carryCandidates, isCustomerOpen, isOrderOpen, isQuoteOpen, linkedArchitects, memberCheck, orderShowsInYear, quoteShowsInYear, recordYear, showsThroughYears, yearList, yearOf } from "./year";
+import { requirementOrderShowsInYear, carryCandidates, isCustomerOpen, isOrderOpen, isQuoteOpen, linkedArchitects, memberCheck, orderShowsInYear, quoteShowsInYear, recordYear, showsThroughYears, yearList, yearOf } from "./year";
 
 assert.equal(yearOf("2026-12-31"), 2026);
 assert.equal(yearOf("2027-01-01"), 2027);
@@ -73,6 +73,15 @@ assert.equal(quoteShowsInYear({ date: "2026-12-20", status: "draft", customerId:
 assert.equal(quoteShowsInYear({ date: "2026-12-20", status: "draft", customerId: "old-done" }, 2026, 2027, in2026), true);
 assert.equal(quoteShowsInYear({ date: "2026-12-20", status: "draft", customerId: null }, 2027, 2027, in2027), true);
 assert.equal(orderShowsInYear({ poDate: "2026-11-01", status: "pending", customerId: "old-done" }, 2027, 2027, in2027), false);
+
+const ro = { createdAt: "2026-11-10T10:00:00.000Z" };
+assert.equal(requirementOrderShowsInYear(ro, { date: "2026-11-01", status: "in-procurement", customerId: "old-open" }, 2027, 2027, in2027), true);
+assert.equal(requirementOrderShowsInYear(ro, { date: "2026-11-01", status: "in-procurement", customerId: "old-done" }, 2027, 2027, in2027), false);
+assert.equal(requirementOrderShowsInYear(ro, { date: "2026-11-01", status: "completed", updatedAt: "2026-12-01T10:00:00.000Z" }, 2027, 2027), false);
+assert.equal(requirementOrderShowsInYear(ro, { date: "2026-11-01", status: "completed", updatedAt: "2026-12-01T10:00:00.000Z" }, 2026, 2027), true);
+assert.equal(requirementOrderShowsInYear(ro, undefined, 2026, 2027), true);
+assert.equal(requirementOrderShowsInYear(ro, undefined, 2027, 2027), false);
+assert.equal(requirementOrderShowsInYear({}, undefined, 2027, 2027), true);
 
 assert.equal(isCustomerOpen("quotation"), true);
 assert.equal(isCustomerOpen("cancel-order"), false);
