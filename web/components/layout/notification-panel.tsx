@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { notificationPanelStore, useNotificationPanelOpen } from "@/lib/store/notification-panel-store";
 import { Bell, Check, CheckCheck, BellOff, ArrowRight, type LucideIcon } from "lucide-react";
+import { ComputerAlertsRow } from "@/components/layout/computer-alerts-row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -218,6 +219,8 @@ export function NotificationPanel({
             ))}
           </div>
         </div>
+
+        <ComputerAlertsRow />
 
         <div className="max-h-[28rem] overflow-y-auto overflow-x-hidden border-t border-dashed border-grey-200">
           {shown.length === 0 ? (

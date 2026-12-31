@@ -7,6 +7,7 @@ import { requireRole } from "@backend/server/require-user";
 import { passwordMeetsAllRequirements } from "@/components/auth/password-requirements";
 import { logSecurityAudit } from "@backend/server/audit-log";
 import { logAudit } from "@backend/server/audit";
+import { removeComputersOf } from "@backend/server/push";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     },
   });
 
+  await removeComputersOf(user.id);
   await logSecurityAudit({
     actorUserId: auth.user.id,
     actorName: auth.user.name,

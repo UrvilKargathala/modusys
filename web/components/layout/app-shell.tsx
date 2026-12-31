@@ -14,6 +14,7 @@ import { PageEnter } from "@/components/layout/page-enter";
 import { Snowfall } from "@/components/festive/snowfall";
 import { LeaveGuard } from "@/components/layout/leave-guard";
 import { SaveShortcut } from "@/components/layout/save-shortcut";
+import { ComputerAlerts } from "@/components/layout/computer-alerts";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NoNumberArrows />
         <LeaveGuard />
         <SaveShortcut />
+        <ComputerAlerts />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopNavbar />

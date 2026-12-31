@@ -1,7 +1,9 @@
 import "server-only";
 import { Prisma, type TeamMessage } from "@prisma/client";
 import { prisma } from "./prisma";
+import { TEAM_CHAT_PAGE } from "@shared/notification-link";
 import { CHAT_FILE_FOLDER, createMentionTasks } from "./mentions";
+import { pushToComputers } from "./push";
 import { deleteUploadIfUnused, headObject } from "./s3";
 import { serializeService, serializeTask } from "./serialize";
 import { SERVICE_WITH_FILES } from "./services";
@@ -379,7 +381,21 @@ export async function postTeamMessage(user: User, input: z.infer<typeof teamMess
 
   const taskIds = await createMentionTasks({ actor: user, userIds: mentioned, text: input.text, kind: parts[0].kind ?? "chat", customerId, place: "Team Chat", files: uploads.files });
   if (taskIds.length > 0) await prisma.teamMessage.update({ where: { id: last.id }, data: { taskIds } });
+  void alertComputers(user, parts[0], customerId, mentioned);
   return { id: last.id };
+}
+
+async function alertComputers(user: User, first: Prisma.TeamMessageUncheckedCreateInput, customerId: string | null, mentioned: string[]) {
+  try {
+    const customer = customerId ? await prisma.customer.findUnique({ where: { id: customerId }, select: { name: true } }) : null;
+    const line = previewLine(first.kind ?? "chat", first.text || first.pdfName || null);
+    pushToComputers(
+      { title: `${user.name} in Team Chat`, body: customer ? `${customer.name}: ${line}` : line, url: TEAM_CHAT_PAGE, tag: "team-chat" },
+      [user.id, ...mentioned]
+    );
+  } catch (e) {
+    console.error("[push] team chat alert failed", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function removeTeamMessage(message: TeamMessage) {

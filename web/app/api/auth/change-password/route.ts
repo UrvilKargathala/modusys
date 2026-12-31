@@ -7,6 +7,7 @@ import { createSessionToken, SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from
 import { passwordMeetsAllRequirements } from "@/components/auth/password-requirements";
 import { logSecurityAudit } from "@backend/server/audit-log";
 import { logAudit } from "@backend/server/audit";
+import { removeComputersOf } from "@backend/server/push";
 import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from "@backend/server/login-throttle";
 
 export const runtime = "nodejs";
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
     },
   });
 
+  await removeComputersOf(updated.id);
   await logSecurityAudit({
     actorUserId: updated.id,
     actorName: updated.name,

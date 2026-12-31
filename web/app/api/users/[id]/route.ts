@@ -5,6 +5,7 @@ import { requireUser } from "@backend/server/require-user";
 import { logSecurityAudit } from "@backend/server/audit-log";
 import { isAnotherEmployeesEmail } from "@backend/server/employee-email";
 import { logAudit } from "@backend/server/audit";
+import { removeComputersOf } from "@backend/server/push";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,6 +59,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     }
   }
   const user = await prisma.user.update({ where: { id }, data });
+  if (body.status === "inactive") await removeComputersOf(id);
 
   if (changingRole && before && before.role !== user.role) {
     await logSecurityAudit({
