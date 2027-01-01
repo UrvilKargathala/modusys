@@ -8,6 +8,9 @@ import { customerMessagesStore, useReadSummary, type CustomerMessage } from "@/l
 import { useOrgUsers } from "@/lib/store/users-store";
 import { CURRENT_USER_ID } from "@/lib/auth/session";
 import { toastStore } from "@/lib/store/toast-store";
+import { customersStore } from "@/lib/store/customers-store";
+import { downloadFiles, ZipTooBigError } from "@/lib/files/download-files";
+import { ZIP_MAX_BYTES, zipFileName } from "@/lib/files/zip-names";
 import { ForwardDialog } from "@/components/crm/pipeline/customer-panel/forward-dialog";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "@/components/crm/team-chat/chat-avatar";
@@ -292,8 +295,23 @@ function MessageActions({
     setOpen(false);
   };
 
+  const downloadZip = async () => {
+    const owner = team ? "Team Chat" : customersStore.getSnapshot().find((c) => c.id === message.customerId)?.name ?? "";
+    const files = downloadUrls.map(({ url, name }, i) => ({ id: `${message.id}-${i}`, url, name: name || `file-${i + 1}` }));
+    toastStore.show(`Preparing a ZIP of ${files.length} files`, "info");
+    try {
+      const { failed } = await downloadFiles(files, zipFileName(owner), new AbortController().signal, () => {});
+      if (failed.length === files.length) toastStore.show("Could not download the files. Try again.", "error");
+      else if (failed.length > 0) toastStore.show(`Not in the ZIP: ${failed.join(", ")}`, "error");
+      else toastStore.show(`${files.length} files downloaded as one ZIP`, "success");
+    } catch (e) {
+      toastStore.show(e instanceof ZipTooBigError ? `That is over ${formatFileSize(ZIP_MAX_BYTES)}. Use Select files to download fewer.` : "Could not download the files. Try again.", "error");
+    }
+  };
+
   const download = async () => {
     setOpen(false);
+    if (downloadUrls.length > 1) return downloadZip();
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     try {
       for (let i = 0; i < downloadUrls.length; i++) {
