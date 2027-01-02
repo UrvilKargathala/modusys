@@ -660,6 +660,14 @@
 .quote-dense .unit-row select,
 .quote-dense .unit-row button[aria-haspopup] { height: 24px; }
 
+.quote-dense .unit-row button[aria-haspopup],
+.unit-row.unit-top button[aria-haspopup] { height: auto; min-height: 24px; padding: 2px 6px; }
+.quote-dense .unit-row button[aria-haspopup] > span,
+.unit-row.unit-top button[aria-haspopup] > span { overflow: visible; white-space: normal; overflow-wrap: break-word; text-align: left; }
+.quote-view .unit-row button[aria-haspopup] > svg { display: none; }
+.quote-view .unit-row button[aria-haspopup] { cursor: default; }
+.quote-view .unit-row button[aria-haspopup] > span[title] { pointer-events: auto; }
+
 .unit-top,
 .unit-top input,
 .unit-top select,

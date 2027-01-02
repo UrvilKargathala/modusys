@@ -40,7 +40,7 @@ export function VariantIdSelect({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={cn("flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-grey-100 bg-card px-3 py-2 text-sm font-body text-grey-900 outline-none focus:border-primary", triggerClassName)}>
         {selected ? (
-          <span title={describe(selected)} className="min-w-0 truncate font-number">
+          <span title={`${selected.variantId}\n${describe(selected)}`} className="min-w-0 truncate font-number">
             {selected.variantId}
           </span>
         ) : (
