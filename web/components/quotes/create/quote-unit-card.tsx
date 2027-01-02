@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Check, ChevronDown, ChevronRight, Copy, GripVertical, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -140,6 +141,7 @@ export function QuoteUnitCard({
   const hardwareItems = useHardwarePriceItems();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pendingUnitTypeId, setPendingUnitTypeId] = useState<string | null>(null);
+  const isViewMode = useSearchParams().get("mode") === "view";
   const [qtyDraft, setQtyDraft] = useState<string | null>(null);
   const [qtyAsk, setQtyAsk] = useState<number | null>(null);
   const commitQty = () => {
@@ -280,13 +282,18 @@ export function QuoteUnitCard({
           </Button>
         </div>
 
-        <Input
-          aria-label="Remarks"
-          className="bg-card"
-          placeholder="Internal note"
-          value={unit.remark ?? ""}
-          onChange={(e) => onChange({ remark: typedNote(e) })}
-        />
+        {isViewMode ? (
+          <span className="min-w-0 break-words px-2 font-number text-xs text-grey-900">{unit.remark}</span>
+        ) : (
+          <Input
+            aria-label="Remarks"
+            className="bg-card"
+            placeholder="Internal note"
+            title={unit.remark || undefined}
+            value={unit.remark ?? ""}
+            onChange={(e) => onChange({ remark: typedNote(e) })}
+          />
+        )}
       </div>
 
       {!unit.collapsed && (

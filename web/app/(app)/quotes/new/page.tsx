@@ -399,8 +399,13 @@ function CreateQuotePage() {
           className={cn(
             "px-2 py-2",
             readonly &&
-              "pointer-events-none [&_button[aria-label^='Collapse'],&_button[aria-label^='Expand'],&_[role=tab],&_input[aria-label^=Search]]:pointer-events-auto"
+              "quote-view pointer-events-none [&_button[aria-label^='Collapse'],&_button[aria-label^='Expand'],&_[role=tab],&_input[aria-label^=Search]]:pointer-events-auto"
           )}
+          onClickCapture={(e) => {
+            if (!readonly || !(e.target as HTMLElement).closest(".unit-row button[aria-haspopup]")) return;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
         >
           <div role="tabpanel" className={cn("flex-col gap-5", tab === "items" ? "flex" : "hidden")}>
             <PanelCalculatorContext.Provider value={PanelCalculatorForm}>

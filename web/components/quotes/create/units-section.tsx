@@ -296,7 +296,7 @@ export function UnitsSection({
           const def = FURN[v];
           return (
             <div key={v} className="-mx-2 overflow-x-auto">
-              <div className="min-w-[1140px]">
+              <div className={def.level ? "min-w-[1290px]" : "min-w-[1180px]"}>
                 {title({ carcass: "Carcass", shutter: "Shutter", panel: "Other Panel" }[v], rows.length)}
                 {withTick(rows.map((r) => r.item.id), `every ${v} line shown`, <FurnitureTableHeader showComponentName showLevelType={def.level} nameLabel={def.label} withNo sort={sort} onSort={onSort} />)}
                 <DndContext sensors={sensors} collisionDetection={closestCenter}>
@@ -378,7 +378,7 @@ export function UnitsSection({
     return (
       <div className="quote-dense">
         <div className="-mx-2 overflow-x-auto">
-          <div className="min-w-[1100px]">
+          <div className="min-w-[1220px]">
             {withTick(shown.flatMap((x) => x.lines.map((r) => r.item.id)), "every line shown", (
             <div className="grid items-center gap-x-1.5 bg-[var(--table-head)] px-2 py-1 text-xs font-medium text-grey-900" style={{ gridTemplateColumns: grid }}>
               <span /><span>Sr No</span><span>Cabinet Type</span>{ro ? <><span>Cabinet Name</span><span>Unit Name</span></> : <span>Unit</span>}
@@ -653,7 +653,7 @@ export function UnitsSection({
             const newId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
             return (
               <div className="-mx-2 overflow-x-auto">
-                <div className="min-w-[1140px]">
+                <div className={furn?.level ? "min-w-[1290px]" : "min-w-[1180px]"}>
                   {withTick(shownIds, "every line shown", furn ? <FurnitureTableHeader showComponentName showLevelType={furn.level} nameLabel={furn.label} withNo sort={sort} onSort={onSort} /> : <HardwareTableHeader withNo sort={sort} onSort={onSort} />)}
                   <DndContext sensors={sensors} collisionDetection={closestCenter}>
                     <SortableContext items={[...shownShutter, ...shownHardware].map((r) => r.item.id)} strategy={verticalListSortingStrategy}>

@@ -37,8 +37,8 @@ export function furnitureTableColumns(showComponentName: boolean, showLevelType:
   return [
     withNo ? "44px" : withTick ? "36px" : "20px",
     showComponentName && "minmax(110px,1.1fr)",
-    "56px", "56px", "40px", "minmax(90px,0.8fr)", "72px", "52px",
-    "minmax(100px,1fr)", "minmax(100px,1fr)", "minmax(100px,1fr)",
+    "56px", "56px", "40px", "minmax(140px,1.7fr)", "72px", "52px",
+    "minmax(80px,0.7fr)", "minmax(100px,1fr)", "minmax(100px,1fr)",
     "76px", "84px",
     showLevelType && "100px",
     "76px",
@@ -65,7 +65,7 @@ export function FurnitureTableHeader({ showComponentName, showLevelType, nameLab
 export function FurnitureTable({ showComponentName, showLevelType = false, nameLabel, tick, children }: { showComponentName: boolean; showLevelType?: boolean; nameLabel: string; tick?: ReactNode; children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-md border border-grey-100 bg-card">
-      <div className={showLevelType ? "min-w-[1230px]" : "min-w-[1120px]"}>
+      <div className={showLevelType ? "min-w-[1270px]" : "min-w-[1160px]"}>
         <FurnitureTableHeader showComponentName={showComponentName} showLevelType={showLevelType} nameLabel={nameLabel} tick={tick} />
         {children}
       </div>
@@ -261,7 +261,7 @@ export function FurnitureLineItemRow({
           <VariantIdSelect selectedId={match?.id} triggerClassName="gap-1 px-1.5" onSelect={(v) => reprice({ thicknessId: v.thicknessId, rawMaterialTypeId: v.rawMaterialTypeId, internalColourId: v.internalColourId, externalColourId: v.externalColourId })} />
           <MaterialReferenceSelect category="thickness" value={value.thicknessId} onChange={(id) => requestMaterialChange("thicknessId", id)} triggerClassName="gap-1 px-1.5 font-number" />
           <span className="num text-center text-sm text-grey-700">{totalSqFt !== undefined ? totalSqFt.toFixed(2) : "—"}</span>
-          <MaterialReferenceSelect category="raw-material-type" wide sorted value={value.rawMaterialTypeId} onChange={(id) => requestMaterialChange("rawMaterialTypeId", id)} />
+          <MaterialReferenceSelect category="raw-material-type" wide sorted hoverFull value={value.rawMaterialTypeId} onChange={(id) => requestMaterialChange("rawMaterialTypeId", id)} />
           <MaterialReferenceSelect {...colourPick("external-colour", "externalColourId")} wide sorted />
           <MaterialReferenceSelect {...colourPick("internal-colour", "internalColourId")} wide sorted />
           <Input
