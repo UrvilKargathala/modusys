@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, KeyRound, UserRound, Download } from "lucide-react";
+import { ChevronDown, LogOut, KeyRound, UserCog, UserRound, Download } from "lucide-react";
 import { pwaInstallStore, usePwaInstall, isStandalone } from "@/lib/store/pwa-install-store";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { GlobalSearch } from "@/components/layout/global-search";
@@ -81,6 +81,10 @@ export function TopNavbar() {
                 {currentUser.name || "Not signed in"}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link href="/account" />} className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm">
+                <UserCog className="h-4 w-4 shrink-0 text-grey-400" />
+                Profile & Settings
+              </DropdownMenuItem>
               {pwaVariant && !isStandalone() && (
                 <DropdownMenuItem
                   onClick={() => pwaInstallStore.show()}
