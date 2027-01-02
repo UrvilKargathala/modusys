@@ -176,21 +176,21 @@ export function ArchitectFormDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="a-prefix">Prefix</Label>
-              <Input id="a-prefix" placeholder="e.g. Mr" {...register("prefix")} />
+              <Input id="a-prefix" {...register("prefix")} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="a-first">First Name *</Label>
-              <Input id="a-first" placeholder="e.g. Kavita" {...register("firstName")} />
+              <Input id="a-first" {...register("firstName")} />
               {errors.firstName && <span className="text-xs font-body text-error">{errors.firstName.message}</span>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="a-last">Last Name *</Label>
-              <Input id="a-last" placeholder="e.g. Rao" {...register("lastName")} />
+              <Input id="a-last" {...register("lastName")} />
               {errors.lastName && <span className="text-xs font-body text-error">{errors.lastName.message}</span>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="a-mobile">Mobile Number</Label>
-              <Input id="a-mobile" placeholder="+91 98765 43210" className="font-number" {...register("mobile")} />
+              <Input id="a-mobile" className="font-number" {...register("mobile")} />
               {errors.mobile && <span className="text-xs font-body text-error">{errors.mobile.message}</span>}
             </div>
           </div>
@@ -270,7 +270,7 @@ export function ArchitectFormDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="a-office">Office Number</Label>
-              <Input id="a-office" placeholder="+91 22 2650 1122" className="font-number" {...register("office")} />
+              <Input id="a-office" className="font-number" {...register("office")} />
               {errors.office && <span className="text-xs font-body text-error">{errors.office.message}</span>}
             </div>
             <div className="flex flex-col gap-1.5">
@@ -283,7 +283,6 @@ export function ArchitectFormDialog({
             <Label htmlFor="a-instagram">Instagram ID</Label>
             <Input
               id="a-instagram"
-              placeholder="@handle"
               {...register("instagram")}
               onBlur={(e) => {
                 const v = e.target.value;
@@ -294,7 +293,7 @@ export function ArchitectFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="a-address">Address</Label>
-            <Input id="a-address" placeholder="Street, area" {...register("address")} />
+            <Input id="a-address" {...register("address")} />
           </div>
 
           <div className="grid grid-cols-3 gap-4">

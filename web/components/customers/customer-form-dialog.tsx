@@ -181,17 +181,17 @@ export function CustomerFormDialog({
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="c-prefix">Prefix</Label>
-                <Input id="c-prefix" placeholder="e.g. Mr" {...register("prefix")} />
+                <Input id="c-prefix" {...register("prefix")} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="c-first">Name *</Label>
-                <Input id="c-first" placeholder="Rahul" {...register("firstName")} />
+                <Input id="c-first" {...register("firstName")} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="c-last">Surname</Label>
-                <Input id="c-last" placeholder="Verma" {...register("lastName")} />
+                <Input id="c-last" {...register("lastName")} />
               </div>
             </div>
             {errors.firstName && <span className="text-xs font-body text-error">{errors.firstName.message}</span>}
@@ -201,12 +201,12 @@ export function CustomerFormDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="c-mobile">Mobile Number</Label>
-              <Input id="c-mobile" placeholder="+91 98765 43210" className="font-number" {...register("mobile")} />
+              <Input id="c-mobile" className="font-number" {...register("mobile")} />
               {errors.mobile && <span className="text-xs font-body text-error">{errors.mobile.message}</span>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="c-email">Email</Label>
-              <Input id="c-email" placeholder="name@email.com" {...register("email")} />
+              <Input id="c-email" {...register("email")} />
               {errors.email && <span className="text-xs font-body text-error">{errors.email.message}</span>}
             </div>
           </div>
@@ -239,12 +239,12 @@ export function CustomerFormDialog({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="c-gst">GST No</Label>
-            <Input id="c-gst" placeholder="22AAAAA0000A1Z5" className="font-number" {...register("gst")} />
+            <Input id="c-gst" className="font-number" {...register("gst")} />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="c-address">Address</Label>
-            <Input id="c-address" placeholder="Street, area" {...register("address")} />
+            <Input id="c-address" {...register("address")} />
           </div>
 
           <div className="grid grid-cols-3 gap-4">
