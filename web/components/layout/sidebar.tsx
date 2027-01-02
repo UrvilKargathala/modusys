@@ -278,6 +278,10 @@ export function Sidebar() {
             <DropdownMenuGroup>
               <DropdownMenuLabel className="px-2.5 py-2 text-sm font-medium text-grey-700">{user.name || "Not signed in"}</DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link href="/account" />} className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm">
+                <UserCog className="h-4 w-4 shrink-0 text-grey-400" />
+                Profile & Settings
+              </DropdownMenuItem>
               {pwaVariant && !isStandalone() && (
                 <DropdownMenuItem onClick={() => pwaInstallStore.show()} className="flex items-center gap-2.5 whitespace-nowrap px-2.5 py-2 text-sm">
                   <Download className="h-4 w-4 shrink-0 text-grey-400" />
